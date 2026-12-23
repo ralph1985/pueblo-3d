@@ -1,6 +1,62 @@
 {
-  "id": "common",
-  "nombre": "Pueblo 3D",
-  "estado": "pendiente",
-  "descripcion": "Motor compartido para recreaciones experimentales de municipios con datos geográficos abiertos."
+  "id": "palomares",
+  "nombre": "Palomares del Campo",
+  "estado": "listo",
+  "descripcion": "Recreación experimental de Palomares del Campo (Cuenca) en 3D a partir de datos geográficos abiertos.",
+  "casco": {
+    "sur": 39.9413,
+    "norte": 39.9506,
+    "oeste": -2.6062,
+    "este": -2.5929
+  },
+  "entorno": {
+    "sur": 39.91,
+    "norte": 39.9817,
+    "oeste": -2.6452,
+    "este": -2.5516
+  },
+  "origen": {
+    "lat": 39.945842,
+    "lon": -2.598374
+  },
+  "inicio": {
+    "lat": 39.946304,
+    "lon": -2.598943,
+    "rumbo": 40
+  },
+  "nombresOsm": {
+    "way/804566556": "Nuestra Señora de la Asunción"
+  },
+  "puntosInteres": [
+    {
+      "nombre": "Plaza del Coso",
+      "tipo": "place=square",
+      "lat": 39.946304,
+      "lon": -2.598943
+    },
+    {
+      "nombre": "Piscina municipal",
+      "tipo": "leisure=swimming_pool",
+      "lat": 39.944022,
+      "lon": -2.59407,
+      "contorno": [
+        [
+          39.944098,
+          -2.594154
+        ],
+        [
+          39.944013,
+          -2.593925
+        ],
+        [
+          39.943933,
+          -2.593989
+        ],
+        [
+          39.944013,
+          -2.594231
+        ]
+      ]
+    }
+  ]
 }
