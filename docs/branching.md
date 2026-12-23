@@ -13,6 +13,15 @@ noentiendox/pueblo-3d:main → main → common ┬→ palomares
 
 `origin` apunta al fork `ralph1985/pueblo-3d` y `upstream` al original `noentiendox/pueblo-3d`.
 
+## Protección en GitHub
+
+| Ramas | Reglas activas |
+| --- | --- |
+| `main` | Bloquea la eliminación y el force push. Admite el push normal en fast-forward sin PR ni CI. |
+| `common`, `palomares`, `belmontejo` | Bloquean la eliminación y el force push. Cada PR requiere la comprobación `quality` de GitHub Actions, todas las conversaciones resueltas y un merge commit. Se requieren cero aprobaciones y no se exige historial lineal. |
+
+Las reglas se aplican también a administradores. Comprueba los [rulesets del fork](https://github.com/ralph1985/pueblo-3d/rules) si cambia la configuración o se renombra el job. Antes de publicar `main`, quien sincroniza comprueba que el SHA coincide con `upstream/main`.
+
 ## Sincronización
 
 1. Comprueba que el árbol está limpio y ejecuta `git fetch upstream main` y `git fetch origin`.
