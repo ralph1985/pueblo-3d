@@ -1,6 +1,6 @@
 {
-  "id": "common",
-  "nombre": "Pueblo 3D",
+  "id": "belmontejo",
+  "nombre": "Belmontejo",
   "estado": "pendiente",
-  "descripcion": "Motor compartido para recreaciones experimentales de municipios con datos geográficos abiertos."
+  "descripcion": "Proyecto experimental de Belmontejo en 3D, pendiente de datos geográficos verificados."
 }
