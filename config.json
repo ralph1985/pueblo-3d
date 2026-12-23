@@ -1,6 +1,35 @@
 {
   "id": "belmontejo",
   "nombre": "Belmontejo",
-  "estado": "pendiente",
-  "descripcion": "Proyecto experimental de Belmontejo en 3D, pendiente de datos geográficos verificados."
+  "estado": "listo",
+  "descripcion": "Recreación experimental y aproximada de Belmontejo (Cuenca) en 3D a partir de datos geográficos abiertos.",
+  "casco": {
+    "sur": 39.8175,
+    "norte": 39.8258,
+    "oeste": -2.3507,
+    "este": -2.3388
+  },
+  "entorno": {
+    "sur": 39.7895,
+    "norte": 39.854,
+    "oeste": -2.387,
+    "este": -2.3035
+  },
+  "origen": {
+    "lat": 39.82171158,
+    "lon": -2.34518795
+  },
+  "inicio": {
+    "lat": 39.8218602,
+    "lon": -2.3445918,
+    "rumbo": 338
+  },
+  "nombresOsm": {
+    "node/5585160510": "Plaza de la Fuente",
+    "node/3733221866": "Fuente y abrevadero del pueblo",
+    "way/369543545": "Iglesia de Nuestra Señora de la Asunción",
+    "way/998233833": "Piscina municipal",
+    "way/998233835": "Pista deportiva de la piscina",
+    "way/998233838": "Frontón"
+  }
 }
