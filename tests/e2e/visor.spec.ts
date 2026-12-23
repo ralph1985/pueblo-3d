@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { devices, expect, test, type Page } from '@playwright/test';
-import { instalarFixture } from './fixture';
+import { instalarFixture, ROTULO_BORDE } from './fixture';
 import { hardware, municipio, pending, preview, scene } from './settings';
 
 type Point = { x: number; z: number };
@@ -144,9 +144,22 @@ test('WebGL 2 y gestos con iPhone emulado', async ({browser}) => {
   const context = await browser.newContext(devices['iPhone 13']);
   try {
     const page = await context.newPage();
+    if (pending) {
+      await page.addInitScript(nombre => {
+        const strokeText = CanvasRenderingContext2D.prototype.strokeText;
+        CanvasRenderingContext2D.prototype.strokeText = function(texto, x, y, maxWidth) {
+          if (texto === nombre) {
+            const mitad = Math.min(this.measureText(texto).width, maxWidth ?? Infinity) / 2;
+            (window as any).__rotuloVisible = x - mitad >= 2 && x + mitad <= this.canvas.clientWidth - 2;
+          }
+          strokeText.call(this, texto, x, y, maxWidth);
+        };
+      }, ROTULO_BORDE);
+    }
     const errores = await iniciar(page,'go');
     await page.getByRole('button',{name:'Abrir plano'}).tap();
     await expect(page.getByRole('button',{name:'Cerrar plano'})).toBeVisible();
+    if (pending) await expect.poll(() => page.evaluate(() => (window as any).__rotuloVisible)).toBe(true);
     await page.getByRole('button',{name:'Cerrar plano'}).tap();
     await page.getByRole('button',{name:'Vista aérea',exact:true}).tap();
     await expect(page.getByRole('button',{name:'Bajar a la calle',exact:true})).toBeVisible();
