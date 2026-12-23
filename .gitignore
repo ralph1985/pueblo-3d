@@ -2,5 +2,6 @@
 node_modules
 dist/
 data/raw/
+.venv/
 __pycache__/
 *.tsbuildinfo

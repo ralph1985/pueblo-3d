@@ -1,10 +1,15 @@
+import http.client
 import json
 import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(RAIZ, 'data', 'raw')
@@ -13,6 +18,11 @@ UA = 'pueblo3d/0.1'
 CONFIG = json.load(open(os.path.join(RAIZ, 'config.json')))
 S, N, W, E = (CONFIG['casco'][k] for k in ('sur', 'norte', 'oeste', 'este'))
 MS, MN, MW, ME = (CONFIG['entorno'][k] for k in ('sur', 'norte', 'oeste', 'este'))
+ZONA = {k: CONFIG[k] for k in ('nombre', 'casco', 'entorno')}
+MANIFIESTO = os.path.join(RAW, 'descargas.json')
+ARCHIVOS = ('catastro_partes.gml', 'catastro_edificios.gml', 'catastro_parcelas.gml',
+            'mdt5.asc', 'mdt25.asc', 'orto.jpg', 'osm.json')
+LIMITE_RESPUESTA = 24 * 1024 * 1024
 
 OVERPASS = [
     'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
@@ -21,30 +31,85 @@ OVERPASS = [
 ]
 
 
-def pedir(url, datos=None, intentos=4, espera=5, timeout=180):
+def pedir(url, validar, datos=None, intentos=4, espera=5, timeout=180):
     ultimo = None
     for i in range(intentos):
+        pausa = espera * (i + 1)
         try:
             req = urllib.request.Request(url, data=datos, headers={'User-Agent': UA})
             with urllib.request.urlopen(req, timeout=timeout) as r:
-                return r.read()
-        except Exception as ex:
+                contenido = r.read(LIMITE_RESPUESTA + 1)
+            if len(contenido) > LIMITE_RESPUESTA:
+                raise ValueError('respuesta mayor de 24 MiB')
+            return validar(contenido)
+        except urllib.error.HTTPError as ex:
+            if ex.code not in (408, 425, 429) and not 500 <= ex.code <= 599:
+                raise
             ultimo = ex
-            print(f'  fallo ({ex}); reintento en {espera * (i + 1)} s', file=sys.stderr)
-            time.sleep(espera * (i + 1))
+            retry_after = ex.headers.get('Retry-After')
+            if retry_after:
+                try:
+                    segundos = (int(retry_after) if retry_after.isdecimal() else
+                                (parsedate_to_datetime(retry_after) - datetime.now(timezone.utc)).total_seconds())
+                    pausa = max(pausa, segundos)
+                except (TypeError, ValueError, OverflowError):
+                    pass
+        except (OSError, http.client.HTTPException, ValueError, ET.ParseError) as ex:
+            ultimo = ex
+        if i + 1 == intentos or pausa > 60:
+            break
+        print(f'  fallo ({ultimo}); reintento en {pausa:.0f} s', file=sys.stderr)
+        time.sleep(pausa)
     raise RuntimeError(f'No se pudo descargar {url[:120]}…: {ultimo}')
 
 
-def guardar(nombre, contenido):
-    ruta = os.path.join(RAW, nombre)
-    with open(ruta, 'wb') as f:
+def escribir(ruta, contenido):
+    temporal = ruta + '.part'
+    with open(temporal, 'wb') as f:
         f.write(contenido)
+    os.replace(temporal, ruta)
+
+
+def leer_manifiesto():
+    try:
+        with open(MANIFIESTO, encoding='utf-8') as f:
+            meta = json.load(f)
+        if meta['zona'] == ZONA:
+            return meta['archivos']
+    except (OSError, ValueError, KeyError):
+        pass
+    return {}
+
+
+def guardar_manifiesto(archivos):
+    meta = {'zona': ZONA, 'archivos': archivos}
+    escribir(MANIFIESTO, (json.dumps(meta, ensure_ascii=False, indent=2) + '\n').encode())
+
+
+def comprobar_archivo(archivos, nombre):
+    ruta = os.path.join(RAW, nombre)
+    return nombre in archivos and os.path.isfile(ruta) and os.path.getsize(ruta) == archivos[nombre]['bytes']
+
+
+def verificar_descargas():
+    archivos = leer_manifiesto()
+    faltan = [nombre for nombre in ARCHIVOS if not comprobar_archivo(archivos, nombre)]
+    if faltan:
+        raise SystemExit('Ejecuta python3 scripts/fetch.py para preparar esta zona. Faltan: ' + ', '.join(faltan))
+
+
+def guardar(nombre, contenido, fuente):
+    escribir(os.path.join(RAW, nombre), contenido)
+    archivos = leer_manifiesto()
+    archivos[nombre] = {'fuente': fuente, 'descargaUtc': datetime.now(timezone.utc).isoformat(timespec='seconds'),
+                        'bytes': len(contenido)}
+    guardar_manifiesto(archivos)
     print(f'  → {nombre} ({len(contenido) / 1024:.0f} KB)')
 
 
 def hace_falta(nombre, force):
-    if not force and os.path.exists(os.path.join(RAW, nombre)):
-        print(f'{nombre}: ya existe, no se descarga')
+    if not force and comprobar_archivo(leer_manifiesto(), nombre):
+        print(f'{nombre}: ya existe para esta zona')
         return False
     print(f'{nombre}: descargando…')
     return True
@@ -54,18 +119,27 @@ def catastro(tipo, nombre, force, nx=2, ny=2, servicio='BU'):
     if not hace_falta(nombre, force):
         return
     miembros = {}
+    fuente = f'https://ovc.catastro.meh.es/INSPIRE/wfs{servicio}.aspx'
+
+    def validar(contenido):
+        raiz = ET.fromstring(contenido)
+        if raiz.tag.rsplit('}', 1)[-1] != 'FeatureCollection':
+            raise ValueError(f'Catastro no devolvió una FeatureCollection: {contenido[:220]!r}')
+        devueltos = raiz.get('numberReturned', '')
+        encontrados = raiz.get('numberMatched', '')
+        if devueltos.isdecimal() and encontrados.isdecimal() and int(devueltos) < int(encontrados):
+            raise ValueError(f'Tesela truncada por Catastro: {devueltos}/{encontrados}')
+        return contenido.decode('iso-8859-1')
     for j in range(ny):
         for i in range(nx):
             s = S + (N - S) * j / ny
             n = S + (N - S) * (j + 1) / ny
             w = W + (E - W) * i / nx
             e = W + (E - W) * (i + 1) / nx
-            url = (f'https://ovc.catastro.meh.es/INSPIRE/wfs{servicio}.aspx?service=WFS&version=2.0.0'
+            url = (f'{fuente}?service=WFS&version=2.0.0'
                    f'&request=GetFeature&typeNames={servicio}:{tipo}&srsName=EPSG::4326'
                    f'&bbox={s:.5f},{w:.5f},{n:.5f},{e:.5f}')
-            txt = pedir(url).decode('iso-8859-1')
-            if 'ExceptionReport' in txt[:2000]:
-                raise RuntimeError(f'Catastro devolvió una excepción:\n{txt[:1000]}')
+            txt = pedir(url, validar)
             trozos = re.findall(r'<gml:featureMember>.*?</gml:featureMember>|<member>.*?</member>', txt, re.S)
             for t in trozos:
                 gid = re.search(r'gml:id="([^"]+)"', t).group(1)
@@ -75,24 +149,24 @@ def catastro(tipo, nombre, force, nx=2, ny=2, servicio='BU'):
     cab = txt[:txt.find('>', txt.find('<' + raiz)) + 1]
     gml = cab + '\n' + '\n'.join(miembros.values()) + f'\n</{raiz}>\n'
     print(f'  {len(miembros)} elementos únicos')
-    guardar(nombre, gml.encode('iso-8859-1'))
+    guardar(nombre, gml.encode('iso-8859-1'), fuente)
 
 
 def mdt(cobertura, bbox, nombre, force):
     if not hace_falta(nombre, force):
         return
     s, n, w, e = bbox
-    url = ('https://servicios.idee.es/wcs-inspire/mdt?SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1'
+    fuente = 'https://servicios.idee.es/wcs-inspire/mdt'
+    url = (f'{fuente}?SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1'
            f'&COVERAGEID={cobertura}&SUBSET=Lat({s},{n})&SUBSET=Long({w},{e})&FORMAT=ArcGrid')
-    txt = pedir(url).decode('ascii', 'replace')
-    i = txt.find('ncols')
-    if i < 0:
-        raise RuntimeError(f'El WCS no devolvió una rejilla ArcGrid: {txt[:300]!r}')
-    txt = txt[i:]
-    j = txt.find('--wcs')
-    if j >= 0:
-        txt = txt[:j]
-    guardar(nombre, txt.strip().encode() + b'\n')
+
+    def validar(contenido):
+        _, marca, rejilla = contenido.partition(b'ncols')
+        if not marca:
+            raise ValueError(f'El WCS no devolvió ArcGrid: {contenido[:220]!r}')
+        return (marca + rejilla.split(b'--wcs', 1)[0]).strip() + b'\n'
+
+    guardar(nombre, pedir(url, validar), fuente)
 
 
 def ortofoto(nombre, force, ancho=2800):
@@ -101,13 +175,16 @@ def ortofoto(nombre, force, ancho=2800):
     import math
     lat0 = (S + N) / 2
     alto = round(ancho * (N - S) * 110574 / ((E - W) * 111320 * math.cos(math.radians(lat0))))
-    url = ('https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap'
+    fuente = 'https://www.ign.es/wms-inspire/pnoa-ma'
+    url = (f'{fuente}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap'
            '&LAYERS=OI.OrthoimageCoverage&STYLES=&CRS=EPSG:4326'
            f'&BBOX={S},{W},{N},{E}&WIDTH={ancho}&HEIGHT={alto}&FORMAT=image/jpeg')
-    datos = pedir(url, timeout=300)
-    if not datos.startswith(b'\xff\xd8'):
-        raise RuntimeError(f'El WMS no devolvió un JPEG: {datos[:300]!r}')
-    guardar(nombre, datos)
+    def validar(contenido):
+        if not contenido.startswith(b'\xff\xd8') or not contenido.endswith(b'\xff\xd9'):
+            raise ValueError(f'El WMS no devolvió un JPEG completo: {contenido[:220]!r}')
+        return contenido
+
+    guardar(nombre, pedir(url, validar, timeout=300), fuente)
 
 
 def osm(nombre, force):
@@ -129,26 +206,31 @@ def osm(nombre, force):
 );
 out geom;"""
     datos = urllib.parse.urlencode({'data': q}).encode()
+    def validar(contenido):
+        j = json.loads(contenido)
+        if not isinstance(j, dict) or j.get('remark') or not j.get('elements'):
+            raise ValueError('respuesta Overpass vacía o incompleta')
+        return contenido
+
     ultimo = None
-    for ronda in range(3):
-        for srv in OVERPASS:
-            try:
-                print(f'  Overpass: {srv}')
-                r = pedir(srv, datos, intentos=1, timeout=200)
-                j = json.loads(r)
-                if not j.get('elements'):
-                    raise RuntimeError('respuesta vacía')
-                guardar(nombre, r)
-                return
-            except Exception as ex:
-                ultimo = ex
-        time.sleep(15 * (ronda + 1))
+    for srv in OVERPASS:
+        print(f'  Overpass: {srv}')
+        try:
+            r = pedir(srv, validar, datos, intentos=1, timeout=150)
+        except (OSError, RuntimeError) as ex:
+            ultimo = ex
+            print(f'  fallo: {ex}', file=sys.stderr)
+        else:
+            guardar(nombre, r, srv)
+            return
     raise RuntimeError(f'Ningún servidor Overpass respondió: {ultimo}')
 
 
 def main():
     force = '--force' in sys.argv
     os.makedirs(RAW, exist_ok=True)
+    if force:
+        guardar_manifiesto({})
     catastro('BuildingPart', 'catastro_partes.gml', force)
     catastro('Building', 'catastro_edificios.gml', force)
     catastro('CadastralParcel', 'catastro_parcelas.gml', force, 5, 5, servicio='CP')

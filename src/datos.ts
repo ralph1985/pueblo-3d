@@ -12,11 +12,12 @@ export type Fachada = {
 };
 export type Calle = { id: number; tipo: string; nombre?: string; ancho: number; firme?: string; p: number[] };
 export type Zona = { id?: number; tipo: string; nombre?: string; p: number[]; huecos?: number[][] };
-export type Poi = { nombre: string; tipo: string; x: number; y: number; z: number };
+export type Poi = { nombre: string; tipo: string | null; x: number; y: number; z: number };
 type MetaRejilla = { x0: number; z0: number; paso: number; nx: number; nz: number; offset: number };
 export type Rejilla = MetaRejilla & { v: Int16Array };
 type Json = {
-  origen: { lat: number; lon: number; alt: number };
+  origen: { lat: number; lon: number; alt: number; nombre?: string };
+  inicio?: { x: number; z: number; rumbo: number };
   terreno: { casco: MetaRejilla; entorno: MetaRejilla; colorCasco?: number };
   edificios: Edificio[]; calles: Calle[]; cauces: Calle[]; zonas: Zona[]; pois: Poi[];
   arboles?: number[][];

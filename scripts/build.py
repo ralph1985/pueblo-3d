@@ -12,7 +12,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(RAIZ, 'data', 'raw')
 OUT = os.path.join(RAIZ, 'public', 'data')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fetch import S, N, W, E, MS, MN, MW, ME, CONFIG
+from fetch import S, N, W, E, MS, MN, MW, ME, CONFIG, verificar_descargas
 
 PASO_CASCO = 5
 PASO_ENTORNO = 25
@@ -64,6 +64,36 @@ def dist_seg(p, a, b):
     l2 = dx * dx + dz * dz
     t = 0 if l2 == 0 else max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l2))
     return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz)
+
+
+def recortar_linea(pts, limites):
+    """Conserva los tramos dentro del casco, incluidos los segmentos que lo cruzan."""
+    x0, z0, x1, z1 = limites
+    tramos = []
+    actual = []
+    for (ax, az), (bx, bz) in zip(pts, pts[1:]):
+        dx, dz = bx - ax, bz - az
+        if dx == 0 and dz == 0:
+            continue
+        entra, sale = 0.0, 1.0
+        for p, q in ((-dx, ax - x0), (dx, x1 - ax), (-dz, az - z0), (dz, z1 - az)):
+            if p < 0:
+                entra = max(entra, q / p)
+            elif p > 0:
+                sale = min(sale, q / p)
+            elif q < 0:
+                entra, sale = 1.0, 0.0
+                break
+        if entra >= sale:
+            actual = []
+            continue
+        a = (ax + entra * dx, az + entra * dz)
+        b = (bx, bz) if sale == 1 else (ax + sale * dx, az + sale * dz)
+        if not actual or actual[-1] != a:
+            actual = [a]
+            tramos.append(actual)
+        actual.append(b)
+    return tramos
 
 
 def simplificar(pts, tol, cerrado):
@@ -798,7 +828,8 @@ def cerramientos(proy, edificios, tap, zonas):
         cx, cz = sum(q[0] for q in r) / len(r), sum(q[1] for q in r) / len(r)
         if any(dentro((cx, cz), z_) for z_ in publicas):
             continue
-        rustica = ref.startswith('50281')
+        # Provincia y municipio (5 cifras), sector (letra), polígono y parcela.
+        rustica = re.fullmatch(r'\d{5}[A-Z]\d{8}', ref) is not None
         con_casa = any(b[0] <= x <= b[2] and b[1] <= z <= b[3] and dentro((x, z), r) for x, z in centros)
         if rustica and not con_casa:
             continue
@@ -1048,6 +1079,7 @@ def edificios_osm(osm, proy, partes):
 
 
 def main():
+    verificar_descargas()
     osm = json.load(open(os.path.join(RAW, 'osm.json')))['elements']
 
     lat0 = round(CONFIG.get('origen', {}).get('lat', (S + N) / 2), 6)
@@ -1072,7 +1104,10 @@ def main():
     partes += edificios_osm(osm, proy, partes)
     especiales = []
     for e in osm:
-        tipo_esp = {'place_of_worship': 'iglesia', 'townhall': 'ayuntamiento'}.get(e.get('tags', {}).get('amenity'))
+        tags = e.get('tags', {})
+        tipo_esp = {'place_of_worship': 'iglesia', 'townhall': 'ayuntamiento'}.get(tags.get('amenity'))
+        if tags.get('building') == 'church':
+            tipo_esp = 'iglesia'
         if tipo_esp and e['type'] != 'node':
             tg, geo = geom_osm(e, proy)
             if tg == 'area':
@@ -1120,6 +1155,8 @@ def main():
 
     idx = IndiceAristas([p['rings'][0] for p in partes])
     calles, cauces, zonas, pois = [], [], [], []
+    limites_casco = (*proy.xz(N, W), *proy.xz(S, E))
+    nombres_osm = CONFIG.get('nombresOsm', {})
     for e in osm:
         t = e.get('tags', {})
         tipo, geo = geom_osm(e, proy)
@@ -1127,7 +1164,9 @@ def main():
             continue
         hw = t.get('highway')
         if hw and tipo == 'linea' and hw in ANCHOS:
-            pts = simplificar(geo, 0.3, False)
+            tramos = recortar_linea(geo, limites_casco)
+            if not tramos:
+                continue
             defecto = ANCHOS[hw]
             if 'width' in t:
                 try:
@@ -1135,26 +1174,29 @@ def main():
                 except ValueError:
                     ancho, fuente = defecto, 'tipo'
             elif hw in CALLES_URBANAS:
-                ancho, fuente = ancho_fachadas(geo, idx, defecto)
+                ancho, fuente = ancho_fachadas(max(tramos, key=len), idx, defecto)
             else:
                 ancho, fuente = defecto, 'tipo'
-            c = {'id': e['id'], 'tipo': hw, 'ancho': r1(ancho), 'anchoFuente': fuente,
-                 'p': [r1(v) for q in pts for v in (q[0], altura(*q), q[1])]}
+            c = {'id': e['id'], 'tipo': hw, 'ancho': r1(ancho), 'anchoFuente': fuente}
             if t.get('name'):
                 c['nombre'] = t['name']
+            if t.get('ref'):
+                c['ref'] = t['ref']
             if t.get('surface'):
                 c['firme'] = t['surface']
-            calles.append(c)
+            for tramo in tramos:
+                pts = simplificar(tramo, 0.3, False)
+                calles.append({**c, 'p': [r1(v) for q in pts for v in (q[0], altura(*q), q[1])]})
             continue
         if 'waterway' in t and tipo == 'linea':
-            pts = simplificar(geo, 0.5, False)
-            c = {'id': e['id'], 'tipo': t['waterway'],
-                 'p': [r1(v) for q in pts for v in (q[0], altura(*q), q[1])]}
+            c = {'id': e['id'], 'tipo': t['waterway']}
             if t.get('intermittent') == 'yes':
                 c['intermitente'] = True
             if t.get('name'):
                 c['nombre'] = t['name']
-            cauces.append(c)
+            for tramo in recortar_linea(geo, limites_casco):
+                pts = simplificar(tramo, 0.5, False)
+                cauces.append({**c, 'p': [r1(v) for q in pts for v in (q[0], altura(*q), q[1])]})
             continue
         z = zona_de(t)
         if z and tipo == 'area':
@@ -1169,7 +1211,8 @@ def main():
                 if t.get('name'):
                     zz['nombre'] = t['name']
                 zonas.append(zz)
-        nombre = t.get('name')
+        referencia_osm = f"{e['type']}/{e['id']}"
+        nombre = nombres_osm.get(referencia_osm, t.get('name'))
         if nombre and not hw:
             if tipo == 'punto':
                 pos = geo
@@ -1180,10 +1223,25 @@ def main():
             clase = next((f'{k}={t[k]}' for k in ('amenity', 'tourism', 'historic', 'place',
                                                    'natural', 'leisure', 'waterway', 'building')
                           if k in t), None)
-            if clase and clase.startswith('waterway'):
+            if clase == 'building=church':
+                clase = 'amenity=place_of_worship'
+            if not clase or clase.startswith('waterway'):
                 continue
             pois.append({'nombre': nombre, 'tipo': clase, 'x': r1(pos[0]),
-                         'y': r1(altura(*pos)), 'z': r1(pos[1]), 'osm': f"{e['type']}/{e['id']}"})
+                         'y': r1(altura(*pos)), 'z': r1(pos[1]), 'osm': referencia_osm})
+
+    servicios = [p for p in pois if p['tipo'].startswith('amenity=')]
+    pois = [p for p in pois if not (p['tipo'].startswith('building=') and
+            any(p['nombre'] == s['nombre'] and math.hypot(p['x'] - s['x'], p['z'] - s['z']) < 60 for s in servicios))]
+    for punto in CONFIG.get('puntosInteres', []):
+        x, z = proy.xz(punto['lat'], punto['lon'])
+        if not (S <= punto['lat'] <= N and W <= punto['lon'] <= E):
+            raise ValueError(f'Punto de interés fuera del casco: {punto["nombre"]}')
+        pois.append({'nombre': punto['nombre'], 'tipo': punto['tipo'],
+                     'x': r1(x), 'y': r1(altura(x, z)), 'z': r1(z)})
+        if punto['tipo'] == 'leisure=swimming_pool' and 'contorno' in punto:
+            contorno = orientar([proy.xz(*q) for q in punto['contorno']], True)
+            zonas.append({'nombre': punto['nombre'], 'tipo': 'piscina', 'p': plano(contorno)})
 
     bosques = [list(zip(z_['p'][0::2], z_['p'][1::2])) for z_ in zonas if z_['tipo'] == 'bosque']
     anillo = lambda z_: list(zip(z_['p'][0::2], z_['p'][1::2]))
@@ -1286,6 +1344,11 @@ def main():
             ],
         },
     }
+    if inicio := CONFIG.get('inicio'):
+        x, z = proy.xz(inicio['lat'], inicio['lon'])
+        if not en_rejilla(casco, x, z):
+            raise ValueError('El punto de aparición debe estar dentro de la rejilla del casco')
+        doc['inicio'] = {'x': r1(x), 'z': r1(z), 'rumbo': inicio['rumbo']}
     ruta = os.path.join(OUT, 'pueblo.json')
     with open(ruta, 'w', encoding='utf-8') as f:
         json.dump(doc, f, ensure_ascii=False, separators=(',', ':'))

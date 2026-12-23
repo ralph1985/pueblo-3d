@@ -8,6 +8,10 @@ import type { Paredes } from './colision';
 const OJOS = 1.65, RADIO = 0.35, ANDAR = 4.5, CORRER = 8.5, RAPIDO = 18, VUELO = 85;
 
 function inicio(d: Datos) {
+  if (d.inicio) {
+    const { x, z, rumbo } = d.inicio;
+    return { x, z, yaw: -rumbo * Math.PI / 180 };
+  }
   let mejor = { x: 0, z: 0, yaw: 0, dist: Infinity };
   for (const c of d.calles) {
     if (c.tipo === 'footway' || c.tipo === 'track' || c.tipo === 'path') continue;
@@ -42,7 +46,7 @@ function lugar(d: Datos, x: number, z: number): string {
     let n = '', dmin = radio;
     for (const p of d.pois) {
       if (p.tipo === 'place=village' || p.tipo === 'place=square') continue;
-      const esp = EDIFICIO_DE[p.tipo];
+      const esp = p.tipo && EDIFICIO_DE[p.tipo];
       const r = esp ? distEdificio(d, esp, x, z) : Math.hypot(p.x - x, p.z - z);
       if (r < dmin) { dmin = r; n = p.nombre; }
     }

@@ -1,5 +1,23 @@
 {
-  "nombre": "Pedraza",
-  "casco": { "sur": 41.1284, "norte": 41.1344, "oeste": -3.8166, "este": -3.8056 },
-  "entorno": { "sur": 41.0940, "norte": 41.1690, "oeste": -3.8610, "este": -3.7610 }
+  "nombre": "Palomares del Campo",
+  "casco": { "sur": 39.9413, "norte": 39.9506, "oeste": -2.6062, "este": -2.5929 },
+  "entorno": { "sur": 39.9100, "norte": 39.9817, "oeste": -2.6452, "este": -2.5516 },
+  "origen": { "lat": 39.945842, "lon": -2.598374 },
+  "inicio": { "lat": 39.946304, "lon": -2.598943, "rumbo": 40 },
+  "nombresOsm": { "way/804566556": "Nuestra Señora de la Asunción" },
+  "puntosInteres": [
+    { "nombre": "Plaza del Coso", "tipo": "place=square", "lat": 39.946304, "lon": -2.598943 },
+    {
+      "nombre": "Piscina municipal",
+      "tipo": "leisure=swimming_pool",
+      "lat": 39.944022,
+      "lon": -2.594070,
+      "contorno": [
+        [39.944098, -2.594154],
+        [39.944013, -2.593925],
+        [39.943933, -2.593989],
+        [39.944013, -2.594231]
+      ]
+    }
+  ]
 }

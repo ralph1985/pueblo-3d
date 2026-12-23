@@ -3,6 +3,8 @@ import { useSyncExternalStore } from 'react';
 export const URL_ = new URLSearchParams(location.search);
 
 export const TACTIL = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
+export const CALIDAD_BAJA = URL_.get('calidad') === 'baja';
+export const SOMBRAS = !TACTIL && !CALIDAD_BAJA;
 
 export const entrada = {
   yaw: 0, pitch: 0,

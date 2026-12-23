@@ -3,7 +3,7 @@ import { Color } from 'three';
 import { azar, caja, dentro, pares, type Calle, type Datos } from '../datos';
 import { Malla, matiz, type V3 } from './malla';
 import { Pared } from './pared';
-import { poste, prisma } from './piezas';
+import { prisma } from './piezas';
 import { type Segmento } from './edificios';
 
 const CALLES_CASCO = new Set(['residential', 'living_street', 'pedestrian', 'service', 'tertiary', 'unclassified', 'primary']);
@@ -185,59 +185,20 @@ export function mallaUrbano(d: Datos, suelo: (x: number, z: number) => number) {
 
 function piscina(m: Malla, r: [number, number][], suelo: (x: number, z: number) => number, segs: Segmento[]) {
   const cx = r.reduce((a, p) => a + p[0] / 4, 0), cz = r.reduce((a, p) => a + p[1] / 4, 0);
-  const y = Math.max(...r.map(([x, z]) => suelo(x, z))) + 0.2;
-  const l1 = Math.hypot(r[1][0] - r[0][0], r[1][1] - r[0][1]), l2 = Math.hypot(r[2][0] - r[1][0], r[2][1] - r[1][1]);
-  const [ux, uz] = l1 >= l2 ? [(r[1][0] - r[0][0]) / l1, (r[1][1] - r[0][1]) / l1] : [(r[2][0] - r[1][0]) / l2, (r[2][1] - r[1][1]) / l2];
-  const largo = Math.max(l1, l2), ancho = Math.min(l1, l2), vx = -uz, vz = ux;
-  const en = (s: number, t: number, yy = y): V3 => [cx + ux * s + vx * t, yy, cz + uz * s + vz * t];
-  const rect = (s0: number, s1: number, t0: number, t1: number, yy: number, c: string) => m.quad(en(s0, t0, yy), en(s1, t0, yy), en(s1, t1, yy), en(s0, t1, yy), c, ARRIBA);
-  const L = largo / 2, A = ancho / 2, P = 3;
-  const GRAVA = '#6e5844', E = L + P + 9, K0 = L + P + 1.5, K1 = L + P + 6.5, KA = 2.5;
-  rect(-L - P, E, -A - P, -A, y, GRAVA); rect(-L - P, E, A, A + P, y, GRAVA);
-  rect(-L - P, -L, -A, A, y, GRAVA); rect(L, K0, -A, A, y, GRAVA); rect(K1, E, -A, A, y, GRAVA);
-  rect(K0, K1, -A, -KA, y, GRAVA); rect(K0, K1, KA, A, y, GRAVA);
-  for (let k = 0; k < 220; k++) {
-    const ss = -L - P + azar(k * 1.7) * (E + L + P), tt = -A - P + azar(k * 3.1 + 7) * (2 * A + 2 * P);
-    if ((Math.abs(ss) < L && Math.abs(tt) < A) || (ss > K0 && ss < K1 && Math.abs(tt) < KA)) continue;
-    rect(ss - 0.12, ss + 0.12, tt - 0.12, tt + 0.12, y + 0.004, azar(k) < 0.5 ? '#7d6650' : '#5c4938');
+  const agua = Math.max(...r.map(([x, z]) => suelo(x, z))) + 0.06;
+  const vaso = r.map(([x, z]): V3 => [x, agua, z]);
+  m.quad(vaso[0], vaso[1], vaso[2], vaso[3], '#4fb0d6', ARRIBA);
+  for (let k = 0; k < r.length; k++) {
+    const [x0, z0] = r[k], [x1, z1] = r[(k + 1) % r.length];
+    const ancho = Math.hypot(x1 - x0, z1 - z0);
+    if (ancho < 0.01) continue;
+    const dx = (z0 - z1) * 0.3 / ancho, dz = (x1 - x0) * 0.3 / ancho;
+    const borde = agua + 0.08;
+    m.quad([x0, borde, z0], [x1, borde, z1], [x1 + dx, borde, z1 + dz], [x0 + dx, borde, z0 + dz], '#f1eee6', ARRIBA);
+    m.quad([x0, borde, z0], [x1, borde, z1], [x1, agua, z1], [x0, agua, z0], '#6fb6cf',
+      [cx - (x0 + x1) / 2, 0, cz - (z0 + z1) / 2]);
+    segs.push([x0, z0, x1, z1]);
   }
-  const borde: [number, number][] = [[-L - P, -A - P], [E, -A - P], [E, A + P], [-L - P, A + P]];
-  for (let k = 0; k < 4; k++) {
-    const [s0, t0] = borde[k], [s1, t1] = borde[(k + 1) % 4];
-    const a = en(s0, t0), b = en(s1, t1);
-    m.quad(a, b, [b[0], suelo(b[0], b[2]) - 0.3, b[2]], [a[0], suelo(a[0], a[2]) - 0.3, a[2]], '#b9b0a0', [a[0] + b[0] - 2 * cx, 0, a[2] + b[2] - 2 * cz]);
-  }
-  const vaso = (s0: number, s1: number, t0: number, t1: number, hondo: number) => {
-    rect(s0 - 0.35, s1 + 0.35, t0 - 0.35, t0, y + 0.02, '#f1eee6'); rect(s0 - 0.35, s1 + 0.35, t1, t1 + 0.35, y + 0.02, '#f1eee6');
-    rect(s0 - 0.35, s0, t0, t1, y + 0.02, '#f1eee6'); rect(s1, s1 + 0.35, t0, t1, y + 0.02, '#f1eee6');
-    const c: [number, number][] = [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
-    const [vx_, , vz_] = en((s0 + s1) / 2, (t0 + t1) / 2);
-    for (let k = 0; k < 4; k++) {
-      const [a0, b0] = c[k], [a1, b1] = c[(k + 1) % 4];
-      const p = en(a0, b0), qq = en(a1, b1);
-      m.quad(en(a0, b0, y), en(a1, b1, y), en(a1, b1, y - hondo), en(a0, b0, y - hondo), '#6fb6cf', [vx_ - (p[0] + qq[0]) / 2, 0, vz_ - (p[2] + qq[2]) / 2]);
-      segs.push([p[0], p[2], qq[0], qq[2]]);
-    }
-    rect(s0, s1, t0, t1, y - 0.12, '#4fb0d6');
-    for (let s = s0 + 2.5; s < s1 - 1; s += 2.5) rect(s - 0.06, s + 0.06, t0, t1, y - 0.11, '#7ccbe6');
-  };
-  vaso(-L, L, -A, A, 0.12);
-  vaso(K0, K1, -KA, KA, 0.3);
-  for (const s of [-L + 1.2, L - 1.2]) for (const dt of [-0.25, 0.25]) {
-    const a = en(s + dt, -A - 0.25, y), b = en(s + dt, -A + 0.15, y + 0.85);
-    poste(m, a[0], a[2], y, y + 0.85, 0.05, '#c9ced2');
-    poste(m, b[0], b[2], y - 1, y + 0.85, 0.05, '#c9ced2');
-    const [mx, , mz] = en(s + dt, -A - 0.05);
-    prisma(m, mx, mz, vx, vz, 0.42, 0.05, y + 0.83, y + 0.89, '#c9ced2');
-  }
-  {
-    const [x, , z] = en(-L - P + 0.6, -A - P + 0.6);
-    poste(m, x, z, y, y + 2.3, 0.07, '#c9ced2');
-    prisma(m, x, z, ux, uz, 0.35, 0.08, y + 2.25, y + 2.31, '#c9ced2');
-    prisma(m, x, z, ux, uz, 0.6, 0.6, y, y + 0.03, '#9aa3a8');
-    segs.push([x - 0.1, z, x + 0.1, z], [x, z - 0.1, x, z + 0.1]);
-  }
-  palmera(m, ...((q) => [q[0], q[2]] as [number, number])(en(-L - P - 2.5, A + P + 1.5)), suelo, segs);
 }
 
 export function palmera(m: Malla, x: number, z: number, suelo: (x: number, z: number) => number, segs: Segmento[]) {
