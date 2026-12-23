@@ -145,6 +145,14 @@ test('WebGL 2 y gestos con iPhone emulado', async ({browser}) => {
   try {
     const page = await context.newPage();
     const errores = await iniciar(page,'go');
+    await page.getByRole('button',{name:'Abrir plano'}).tap();
+    await expect(page.getByRole('button',{name:'Cerrar plano'})).toBeVisible();
+    await page.getByRole('button',{name:'Cerrar plano'}).tap();
+    await page.getByRole('button',{name:'Vista aérea',exact:true}).tap();
+    await expect(page.getByRole('button',{name:'Bajar a la calle',exact:true})).toBeVisible();
+
+    // Los taps de Playwright y los arrastres CDP usan flujos de entrada independientes.
+    await cargar(page,'go');
     const start = await position(page);
     const cdp = await context.newCDPSession(page);
     const touch = (type: 'touchStart'|'touchMove'|'touchEnd', x=0, y=0) => cdp.send('Input.dispatchTouchEvent',{
@@ -163,11 +171,7 @@ test('WebGL 2 y gestos con iPhone emulado', async ({browser}) => {
     await touch('touchMove',right+45,look-5);
     await touch('touchEnd');
     await expect.poll(async () => Math.abs((await angle(page))-a0)).toBeGreaterThan(.1);
-    await page.getByRole('button',{name:'Abrir plano'}).tap();
-    await expect(page.getByRole('button',{name:'Cerrar plano'})).toBeVisible();
-    await page.getByRole('button',{name:'Cerrar plano'}).tap();
-    await page.getByRole('button',{name:'Vista aérea',exact:true}).tap();
-    await expect(page.getByRole('button',{name:'Bajar a la calle',exact:true})).toBeVisible();
+    await cdp.detach();
     expect(errores).toEqual([]);
   } finally { await context.close(); }
 });
