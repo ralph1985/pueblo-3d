@@ -1,33 +1,49 @@
 import { useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { cargarDatos, type Datos } from './datos';
-import { SENS_DEDO, SENS_RATON, TACTIL, capturarRaton, entrada, getUi, girar, setUi, useUi, ventanaAbierta } from './entrada';
+import { CALIDAD_BAJA, SENS_DEDO, SENS_RATON, SOMBRAS, TACTIL, capturarRaton, entrada, getUi, girar, setUi, useUi, ventanaAbierta } from './entrada';
 import { Mundo } from './mundo/Mundo';
 import { Mapa } from './ui/Mapa';
+import avisoLicencia from '../NOTICE?raw';
+
+declare const __MUNICIPIO__: { nombre: string; estado: 'listo' | 'pendiente' };
 
 export default function App() {
   const [datos, setDatos] = useState<Datos | null>(null);
   useEffect(() => {
-    cargarDatos().then((d) => { setDatos(d); setUi({ cargado: true }); }, (e) => setUi({ error: String(e) }));
+    if (__MUNICIPIO__.estado === 'listo') {
+      cargarDatos(__MUNICIPIO__.nombre).then((d) => { setDatos(d); setUi({ cargado: true }); }, (e) => setUi({ error: String(e) }));
+    }
   }, []);
+  if (__MUNICIPIO__.estado === 'pendiente') {
+    return (
+      <main className="entrada">
+        <div className="tarjeta">
+          <h1>{document.title}</h1>
+          <p>Escenario pendiente de datos geográficos verificados.</p>
+        </div>
+      </main>
+    );
+  }
   return (
     <>
       {datos && (
-        <Canvas shadows={!TACTIL} dpr={[1, TACTIL ? 1.5 : 2]} camera={{ fov: TACTIL ? 72 : 68, near: 0.1, far: 9000 }}
-          gl={{ antialias: true, powerPreference: 'high-performance' }}>
+        <Canvas shadows={SOMBRAS ? 'percentage' : false} dpr={[1, CALIDAD_BAJA ? 1 : TACTIL ? 1.5 : 2]}
+          camera={{ fov: TACTIL ? 72 : 68, near: 0.1, far: 9000 }}
+          gl={{ antialias: !CALIDAD_BAJA, powerPreference: 'high-performance' }}>
           <Mundo datos={datos} />
         </Canvas>
       )}
       {TACTIL ? <MandosTactiles /> : <RatonEscritorio />}
       <Rotulo />
       {datos && <Mapa datos={datos} />}
-      {datos && <Creditos texto={datos.attribution.texto} />}
-      <Entrada />
+      {datos && <Creditos atribucion={datos.attribution} />}
+      <Entrada nombre={datos?.origen.nombre} />
     </>
   );
 }
 
-function Entrada() {
+function Entrada({ nombre }: { nombre?: string }) {
   const dentro = useUi((u) => u.dentro), cargado = useUi((u) => u.cargado), error = useUi((u) => u.error);
   if (dentro) return null;
   const entrar = () => {
@@ -39,9 +55,9 @@ function Entrada() {
   return (
     <div className="entrada" onClick={entrar}>
       <div className="tarjeta">
-        <h1>Pueblo 3D</h1>
-        <p className="sub">demo</p>
-        <p>Un pueblo generado a partir de datos abiertos.</p>
+        <h1>{nombre ? `${nombre} en 3D` : document.title}</h1>
+        <p className="sub">Experimento no comercial</p>
+        <p>Representación aproximada a partir de datos geográficos abiertos.</p>
         <button disabled={!cargado}>{error ? 'No se han podido cargar los datos' : cargado ? 'Entrar' : 'Cargando…'}</button>
         <p className="nota">Datos: Catastro, IGN y OpenStreetMap.</p>
       </div>
@@ -116,11 +132,22 @@ function Rotulo() {
   return <div className="rotulo">{lugar}</div>;
 }
 
-function Creditos({ texto }: { texto: string }) {
+function Creditos({ atribucion }: { atribucion: Datos['attribution'] }) {
   const [abierto, setAbierto] = useState(false);
   return (
-    <div className={`creditos${abierto ? ' abierto' : ''}`} onClick={(e) => { e.stopPropagation(); setAbierto(!abierto); }}>
-      {abierto ? texto : '© Catastro · IGN (CC BY 4.0) · OpenStreetMap (ODbL)'}
+    <div className={`creditos${abierto ? ' abierto' : ''}`}>
+      <button type="button" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+        © Catastro · IGN (CC BY 4.0) · OpenStreetMap (ODbL)
+      </button>
+      {abierto && (
+        <div>
+          <p>{atribucion.texto}</p>
+          <ul>
+            {atribucion.fuentes.map(({ nombre, url }) => <li key={url}><a href={url}>{nombre}</a></li>)}
+          </ul>
+          <p>{avisoLicencia.trim()} · <a href="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial 1.0.0</a></p>
+        </div>
+      )}
     </div>
   );
 }

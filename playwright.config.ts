@@ -1,0 +1,27 @@
+import { defineConfig } from '@playwright/test';
+import { hardware, pending, preview, scene } from './tests/e2e/settings';
+
+export default defineConfig({
+  testDir: './tests/e2e',
+  fullyParallel: false,
+  workers: 1,
+  timeout: 120_000,
+  expect: { timeout: 20_000 },
+  reporter: 'list',
+  use: {
+    browserName: 'chromium',
+    channel: hardware ? 'chromium' : undefined,
+    launchOptions: { args: hardware
+      ? ['--use-gl=angle', '--use-angle=gl-egl']
+      : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+    trace: 'retain-on-failure',
+  },
+  webServer: [
+    { command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 43517 --strictPort',
+      url: preview, timeout: 90_000 },
+    ...(pending ? [{
+      command: 'vite build --mode e2e --outDir .playwright-dist && vite preview --mode e2e --outDir .playwright-dist --host 127.0.0.1 --port 43518 --strictPort',
+      url: scene, timeout: 90_000,
+    }] : []),
+  ],
+});

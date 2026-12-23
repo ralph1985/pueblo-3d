@@ -1,63 +1,36 @@
 # Pueblo 3D
 
-por noentiendox
+Motor para explorar recreaciones aproximadas de municipios generadas con datos abiertos. Proyecto experimental no comercial, basado en [Pueblo 3D, por noentiendox](https://github.com/noentiendox/pueblo-3d).
 
-Demo de un pueblo en 3D para pasear desde el navegador, generado entero a partir de datos abiertos:
-Catastro, IGN y OpenStreetMap. No lleva modelos 3D ni texturas: casas, tejados, fachadas, calles,
-relieve y árboles salen del código.
+El repositorio mantiene un espejo en `main`, el motor compartido en `common` y una rama por municipio. Una rama pendiente muestra el estado del escenario sin cargar mapas. Consulta el [flujo de ramas](docs/branching.md) y cómo [añadir o regenerar un municipio](docs/municipios.md).
 
-El ejemplo es Pedraza (Segovia). Se puede generar cualquier otro pueblo de España cambiando `config.json`.
-
-## Stack
-
-| Parte | Tecnología |
-|---|---|
-| Datos | Python (librería estándar + Pillow) |
-| Web | TypeScript, GLSL, Three.js, React Three Fiber, React, Vite |
-
-## Arrancar
-
-Hace falta Node 20 o más.
+## Arranque
 
 ```sh
-npm install
+nvm use
+npm ci
 npm run dev
 ```
 
-Controles: WASD o flechas para andar, ratón para mirar, Mayús para correr, V para la vista aérea,
-R para ir rápido y M para el plano. En el móvil, joystick a la izquierda y arrastrar a la derecha.
+El visor necesita WebGL 2. Usa WASD o flechas para andar, ratón para mirar, Mayús para correr, V para la vista aérea, R para ir rápido y M para el plano. En móvil, arrastra a la izquierda para desplazarte y a la derecha para mirar. `?calidad=baja` reduce sombras, suavizado y detalle.
 
-## Otro pueblo
+## Comprobar cambios
 
-1. Edita `config.json`: nombre, recuadro del casco (`casco`, unos 700 × 700 m) y del horizonte
-   (`entorno`, unos 8 × 8 km), en grados.
-2. `npm run datos` (hace falta Python 3 con Pillow). Descarga a `data/raw/` y genera `public/data/`.
-3. `npm run dev`.
-
-Opcional: `python3 scripts/fachadas.py` baja las fotos de fachada del Catastro para orientar las fachadas.
-
-## Estructura
-
-```
-config.json          zona a generar
-scripts/fetch.py     descarga Catastro (WFS INSPIRE), MDT y ortofoto del IGN, y OpenStreetMap
-scripts/build.py     cruza las fuentes y genera public/data/pueblo.json y terreno.bin
-src/datos.ts         carga de los datos y altura del suelo
-src/mundo/           escena: terreno, edificios, calles, tapias, árboles, mobiliario, jugador
-src/ui/              plano
+```sh
+npm run typecheck
+npm run validate:data
+npm run test:unit
+npm run build
+npx playwright install chromium
+npm run test:e2e
 ```
 
-Ejes: x hacia el este, y hacia arriba, z hacia el sur, en metros. El origen es el centro de la zona.
+Las pruebas estáticas y unitarias no consultan servidores cartográficos. Playwright controla un Chromium real, verifica WebGL 2 y por defecto usa **SwiftShader por software**. Si la rama contiene una escena, prueba el resultado compilado. En una rama pendiente comprueba la pantalla vacía de producción y monta una escena cartesiana mínima exclusivamente en una compilación de pruebas, separada en `.playwright-dist/`. `PW_GL=hardware npm run test:e2e` permite comprobar un controlador OpenGL/EGL compatible en Linux y exige un renderizador distinto de SwiftShader y llvmpipe. No uses los FPS de software como referencia de rendimiento en un dispositivo real.
 
-## Fuentes y licencias
+`npm run preview` sirve el build estático localmente. Los datos se generan aparte mediante Python y Pillow. El [despliegue en Vercel](docs/deployment.md) es opcional y utiliza exclusivamente los datos versionados.
 
-| Fuente | Qué aporta | Licencia |
-|---|---|---|
-| Catastro (INSPIRE) | Planta y plantas de cada edificio, parcelas | Uso libre citando a la D.G. del Catastro |
-| IGN MDT 5 m y 25 m | Relieve | CC BY 4.0 · © IGN |
-| IGN PNOA | Color de tejados y suelo, árboles | CC BY 4.0 · © IGN |
-| OpenStreetMap | Calles, nombres, usos del suelo | ODbL · © colaboradores de OpenStreetMap |
+## Fuentes y licencia
 
-El código es © 2026 noentiendox, con licencia [PolyForm Noncommercial 1.0.0](LICENSE.md): se puede usar, estudiar y modificar
-sin fines comerciales; para cualquier uso comercial hace falta permiso. Los datos de `public/data/` derivan de
-esas fuentes y mantienen sus licencias.
+Catastro INSPIRE aporta edificios y parcelas, el IGN aporta MDT05, MDT25 y PNOA (CC BY 4.0), y OpenStreetMap aporta vías, usos del suelo y puntos de interés (ODbL 1.0). Cada escenario conserva las atribuciones y los enlaces a las fuentes. Los datos y las aproximaciones de cada municipio se documentan aparte.
+
+El código original es © 2026 noentiendox y conserva la licencia [PolyForm Noncommercial 1.0.0](LICENSE.md) y el aviso [NOTICE](NOTICE). Antes de cualquier reutilización, comprueba los términos aplicables al código y a los datos.

@@ -1,0 +1,26 @@
+# Flujo de ramas
+
+```text
+noentiendox/pueblo-3d:main → main → common ┬→ palomares
+                                          └→ belmontejo
+```
+
+| Rama | Responsabilidad |
+| --- | --- |
+| `main` | Espejo exacto de `upstream/main`, sin commits propios |
+| `common` | Motor, UI, GIS, CI, pruebas y documentación compartida |
+| `palomares`, `belmontejo` | Configuración, fuentes verificadas, ajustes y datos del municipio |
+
+`origin` apunta al fork `ralph1985/pueblo-3d` y `upstream` al original `noentiendox/pueblo-3d`.
+
+## Sincronización
+
+1. Comprueba que el árbol está limpio y ejecuta `git fetch upstream main` y `git fetch origin`.
+2. Avanza `main` con `git switch main` y `git merge --ff-only upstream/main`. Si no puede avanzar en fast-forward, para y revisa la divergencia. Verifica que los SHA coinciden antes de publicar `main` mediante un push normal.
+3. Abre una PR de `main` a `common`. Revisa CI y usa **Create a merge commit**. Si hay conflictos, prepara una rama de integración desde `common`, integra `main` en ella resolviendo el conflicto y abre la PR contra `common`. Conserva `main` intacta.
+4. Abre una PR de `common` hacia cada municipio y usa **Create a merge commit**. Si hay conflictos, usa una rama temporal desde el municipio, integra `common` y revisa los cambios de configuración, datos y registros antes de abrir la PR. No resuelvas los conflictos sustituyendo un municipio por el escenario de otra rama.
+5. Comprueba la ascendencia con `git merge-base --is-ancestor common <rama-municipal>` tras integrar la versión objetivo y repite las pruebas aplicables de la rama resultante.
+
+Las funcionalidades genéricas empiezan en una rama temporal desde `common`. Las específicas empiezan en una rama temporal desde el municipio. Si una mejora municipal resulta reutilizable, extrae el parche mínimo a una rama temporal desde `common`. Las integraciones permanentes preservan los padres con merge commits. No uses squash, rebase, force push ni fusiones una rama municipal completa en otra rama.
+
+Antes de fusionar, revisa el diff, la base, los datos, las licencias y el resultado de CI. Los cambios de datos van acompañados de un registro municipal actualizado. Los cambios visuales incluyen evidencia de escritorio y móvil. [Auditoría de la migración inicial](migration-audit.md)

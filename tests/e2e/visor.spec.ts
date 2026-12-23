@@ -1,0 +1,173 @@
+import { readFileSync } from 'node:fs';
+import { devices, expect, test, type Page } from '@playwright/test';
+import { instalarFixture } from './fixture';
+import { hardware, municipio, pending, preview, scene } from './settings';
+
+type Point = { x: number; z: number };
+type Geometry = { id: string; p: number[] };
+
+function inside({x,z}: Point, polygon: number[]) {
+  let yes = false;
+  for (let i = 0, j = polygon.length - 2; i < polygon.length; j = i, i += 2) {
+    const [a,b] = [polygon[i + 1], polygon[j + 1]];
+    if ((a > z) !== (b > z) && x < (polygon[j] - polygon[i]) * (z - a) / (b - a) + polygon[i]) yes = !yes;
+  }
+  return yes;
+}
+
+const position = (page: Page) => page.evaluate(() => (window as any).__jugador as Point & { v: number });
+const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+const angle = (page: Page) => page.evaluate(() => (window as any).__testAngle as number);
+
+async function iniciar(page: Page, params = '') {
+  if (pending) await instalarFixture(page);
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(this: HTMLCanvasElement, kind: string, ...args: unknown[]) {
+      const gl = (getContext as Function).call(this,kind,...args);
+      if (kind === 'webgl2' && gl) (window as any).__testGL = gl;
+      return gl;
+    } as typeof getContext;
+    const rotate = CanvasRenderingContext2D.prototype.rotate;
+    CanvasRenderingContext2D.prototype.rotate = function(value) {
+      if (this.canvas.parentElement?.classList.contains('mapa')) (window as any).__testAngle = value;
+      return rotate.call(this,value);
+    };
+  });
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', e => { if (e.type() === 'error') errors.push(e.text()); });
+  page.on('response', r => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
+  await cargar(page, params);
+  return errors;
+}
+
+async function cargar(page: Page, params = '') {
+  await page.goto(`${scene}/?perf&calidad=baja&${params}`);
+  await page.waitForFunction(() => (window as any).__perf?.triangulos > 0, null, {timeout: 30_000});
+  const gl = await page.evaluate(() => {
+    const ctx = (window as any).__testGL as WebGL2RenderingContext;
+    const ext = ctx.getExtension('WEBGL_debug_renderer_info');
+    return [ctx.getParameter(ctx.VERSION), ext ? ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '', ctx.isContextLost()];
+  });
+  expect(gl[0]).toMatch(/^WebGL 2/);
+  expect(gl[1]).toMatch(hardware ? /^(?!.*(swiftshader|llvmpipe|software)).+$/i : /swiftshader/i);
+  expect(gl[2]).toBe(false);
+  return gl;
+}
+
+function colision() {
+  if (pending) return { start: {x: 0, z: -2.2}, hit: {x: 0, z: -5}, edificios: [] };
+  const doc = JSON.parse(readFileSync('public/data/pueblo.json','utf8')) as { edificios: Geometry[]; inicio: Point };
+  const edges: { start: Point; hit: Point }[] = [];
+  for (const e of doc.edificios) {
+    for (let i = 0; i < e.p.length; i += 2) {
+      const j = (i + 2) % e.p.length;
+      const dx = e.p[j] - e.p[i], dz = e.p[j + 1] - e.p[i + 1];
+      const length = Math.hypot(dx,dz);
+      if (length < 4) continue;
+      const hit = {x:e.p[i] + dx/2,z:e.p[i+1] + dz/2};
+      for (const sign of [-1,1]) {
+        const unit = {x:-sign*dz/length,z:sign*dx/length};
+        const start = {x:hit.x + 2.8*unit.x,z:hit.z + 2.8*unit.z};
+        if (inside({x:hit.x-unit.x,z:hit.z-unit.z},e.p) && !doc.edificios.some(p => inside(start,p.p))) {
+          edges.push({start,hit});
+        }
+      }
+    }
+  }
+  const spawn = doc.inicio ?? {x:0,z:0};
+  edges.sort((a,b) => dist(a.hit,spawn)-dist(b.hit,spawn));
+  expect(edges.length).toBeGreaterThan(0);
+  return { ...edges[0], edificios: doc.edificios };
+}
+
+test('la rama pendiente muestra su estado y no solicita datos', async ({page}) => {
+  test.skip(!pending, 'municipio con escena');
+  const data: string[] = [];
+  page.on('request', r => { if (r.url().includes('/data/')) data.push(r.url()); });
+  await page.goto(preview);
+  await expect(page.getByText('Escenario pendiente de datos geográficos verificados.')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Entrar',exact:true})).toHaveCount(0);
+  expect(data).toEqual([]);
+});
+
+test('WebGL 2, ratón, teclado, plano, vista aérea y colisión en escritorio', async ({page}) => {
+  const errores = await iniciar(page);
+  await expect(page).toHaveTitle(`${pending ? 'Escena de prueba' : municipio.nombre} en 3D`);
+  await page.getByRole('button',{name:'Entrar',exact:true}).click();
+  await expect.poll(() => page.evaluate(() => !!document.pointerLockElement)).toBe(true);
+  await expect.poll(() => angle(page)).toEqual(expect.any(Number));
+  const previo = await angle(page);
+  if (hardware) {
+    await page.mouse.move(640,360);
+    await page.mouse.move(780,400,{steps:3});
+  } else {
+    // Chromium headless puede capturar el puntero sin enviar deltas nativos.
+    await page.evaluate(() => document.pointerLockElement?.dispatchEvent(new MouseEvent('mousemove',{
+      bubbles:true,movementX:140,movementY:40,
+    })));
+  }
+  await expect.poll(async () => Math.abs((await angle(page)) - previo)).toBeGreaterThan(.1);
+  await page.keyboard.press('m');
+  await expect(page.getByRole('button',{name:'Cerrar plano'})).toBeVisible();
+  await page.keyboard.press('m');
+  await expect(page.getByRole('button',{name:'Abrir plano'})).toBeVisible();
+
+  await cargar(page,'go');
+  await expect.poll(() => position(page)).toBeTruthy();
+  const spawn = await position(page);
+  await page.keyboard.down('w');
+  try {
+    await expect.poll(async () => dist(await position(page),spawn)).toBeGreaterThan(1);
+  } finally { await page.keyboard.up('w'); }
+  await page.keyboard.press('v');
+  await expect(page.getByRole('button',{name:/Bajar a la calle/})).toBeVisible();
+  await expect.poll(async () => (await position(page)).v).toBeGreaterThan(40);
+  await page.keyboard.press('v');
+
+  const {start,hit,edificios} = colision();
+  const yaw = Math.atan2(start.x-hit.x,start.z-hit.z)*180/Math.PI;
+  await cargar(page,`go&pos=${start.x},${start.z}&yaw=${yaw}`);
+  await page.keyboard.down('w');
+  try {
+    await expect.poll(async () => dist(await position(page),hit)).toBeLessThan(.61);
+    await page.waitForTimeout(1000);
+  } finally { await page.keyboard.up('w'); }
+  const final = await position(page);
+  expect(dist(final,hit)).toBeGreaterThan(.25);
+  expect(!edificios.some(e => inside(final,e.p))).toBe(true);
+  expect(errores).toEqual([]);
+});
+
+test('WebGL 2 y gestos con iPhone emulado', async ({browser}) => {
+  const context = await browser.newContext(devices['iPhone 13']);
+  try {
+    const page = await context.newPage();
+    const errores = await iniciar(page,'go');
+    const start = await position(page);
+    const cdp = await context.newCDPSession(page);
+    const touch = (type: 'touchStart'|'touchMove'|'touchEnd', x=0, y=0) => cdp.send('Input.dispatchTouchEvent',{
+      type, touchPoints:type === 'touchEnd' ? [] : [{x,y,id:1}],
+    });
+    const view = await page.evaluate(() => ({width:innerWidth,height:innerHeight}));
+    const left = Math.round(view.width*.23), right = Math.round(view.width*.76);
+    const joystick = Math.round(view.height*.76), look = Math.round(view.height*.62);
+    await touch('touchStart',left,joystick);
+    await touch('touchMove',left,joystick-57);
+    try {
+      await expect.poll(async () => dist(await position(page),start)).toBeGreaterThan(.8);
+    } finally { await touch('touchEnd'); }
+    const a0 = await angle(page);
+    await touch('touchStart',right,look);
+    await touch('touchMove',right+45,look-5);
+    await touch('touchEnd');
+    await expect.poll(async () => Math.abs((await angle(page))-a0)).toBeGreaterThan(.1);
+    await page.getByRole('button',{name:'Abrir plano'}).tap();
+    await expect(page.getByRole('button',{name:'Cerrar plano'})).toBeVisible();
+    await page.getByRole('button',{name:'Cerrar plano'}).tap();
+    await page.getByRole('button',{name:'Vista aérea',exact:true}).tap();
+    await expect(page.getByRole('button',{name:'Bajar a la calle',exact:true})).toBeVisible();
+    expect(errores).toEqual([]);
+  } finally { await context.close(); }
+});

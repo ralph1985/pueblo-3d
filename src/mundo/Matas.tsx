@@ -47,7 +47,7 @@ const TROZO_M = 60, LEJOS = 280;
 
 export function Matas({ datos, suelo }: { datos: Datos; suelo: (x: number, z: number) => number }) {
   const lista = useMemo(() => puestos(datos), [datos]);
-  const geo = useMemo(() => new IcosahedronGeometry(1, 0).toNonIndexed(), []);
+  const geo = useMemo(() => new IcosahedronGeometry(1, 0), []);
   const mat = useMemo(() => new MeshStandardMaterial({ flatShading: true, roughness: 1 }), []);
   const trozos = useMemo(() => {
     const r = new Map<string, number[][]>();

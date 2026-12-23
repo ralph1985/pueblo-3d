@@ -12,7 +12,7 @@ const FORMAS: Forma[] = [
 ];
 
 function geometria(f: Forma): BufferGeometry {
-  const copa = new IcosahedronGeometry(1, f.detalle).toNonIndexed();
+  const copa = new IcosahedronGeometry(1, f.detalle);
   copa.scale(...f.copa);
   copa.translate(0, f.alturaCopa + f.copa[1] * 0.4, 0);
   const tronco = new CylinderGeometry(0.09, 0.14, f.tronco + 0.4, 5).toNonIndexed();

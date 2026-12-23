@@ -1,8 +1,25 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import config from './config.json' with { type: 'json' }
 
-export default defineConfig({
-  base: './',
-  plugins: [react()],
-  build: { chunkSizeWarningLimit: 1500 },
+const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+export default defineConfig(({ mode }) => {
+  const prueba = mode === 'e2e'
+  const municipio = prueba
+    ? { id: 'fixture', nombre: 'Escena de prueba', estado: 'listo', descripcion: 'Escena sintética de pruebas' }
+    : config
+  const titulo = municipio.id === 'common' ? municipio.nombre : `${municipio.nombre} en 3D`
+  return {
+    base: './',
+    publicDir: prueba ? false : 'public',
+    define: { __MUNICIPIO__: JSON.stringify({ nombre: municipio.nombre, estado: municipio.estado }) },
+    plugins: [react(), {
+      name: 'municipio-metadata',
+      transformIndexHtml: (html) => html.replace('__PUEBLO_TITLE__', () => escapeHtml(titulo))
+        .replace('__PUEBLO_DESCRIPTION__', () => escapeHtml(municipio.descripcion)),
+    }],
+    build: { chunkSizeWarningLimit: 1500, outDir: prueba ? '.playwright-dist' : 'dist' },
+  }
 })

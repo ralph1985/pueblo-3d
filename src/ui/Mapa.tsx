@@ -88,7 +88,12 @@ export function Mapa({ datos }: { datos: Datos }) {
   const parar = (e: React.PointerEvent) => e.stopPropagation();
   return (
     <>
-      <div className={grande ? 'mapa grande' : 'mapa'} onPointerDown={parar} onClick={() => setUi({ mapa: !grande })}>
+      <div className={grande ? 'mapa grande' : 'mapa'} role="button" tabIndex={0}
+        aria-label={grande ? 'Cerrar plano' : 'Abrir plano'} aria-expanded={grande}
+        onPointerDown={parar} onClick={() => setUi({ mapa: !grande })}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setUi({ mapa: !grande }); }
+        }}>
         <canvas ref={ref} />
         {!grande && <span className="norte">N</span>}
         {grande && <span className="cerrar">{TACTIL ? 'Toca para cerrar' : 'M o clic para cerrar'}</span>}

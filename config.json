@@ -1,5 +1,6 @@
 {
-  "nombre": "Pedraza",
-  "casco": { "sur": 41.1284, "norte": 41.1344, "oeste": -3.8166, "este": -3.8056 },
-  "entorno": { "sur": 41.0940, "norte": 41.1690, "oeste": -3.8610, "este": -3.7610 }
+  "id": "common",
+  "nombre": "Pueblo 3D",
+  "estado": "pendiente",
+  "descripcion": "Motor compartido para recreaciones experimentales de municipios con datos geográficos abiertos."
 }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BackSide, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, type DirectionalLight, type Mesh, MeshStandardMaterial, ShaderMaterial } from 'three';
 import { alturaSuelo, caja, dentro, type Datos } from '../datos';
-import { TACTIL } from '../entrada';
+import { CALIDAD_BAJA, SOMBRAS } from '../entrada';
 import { mallaCalles } from './calles';
 import { Paredes } from './colision';
 import { Arboles } from './Arboles';
@@ -45,7 +45,7 @@ function lineas(v: number[]) {
   return g;
 }
 
-const CERCA = 150;
+const CERCA = CALIDAD_BAJA ? 70 : 150;
 
 function Detalles({ trozos, sombras }: { trozos: { x: number; z: number; g: BufferGeometry }[]; sombras: boolean }) {
   const refs = useRef<(Mesh | null)[]>([]);
@@ -144,7 +144,7 @@ export function Mundo({ datos }: { datos: Datos }) {
       montaje: performance.now() - t0, tiempos,
     };
   }, [datos]);
-  const sombras = !TACTIL;
+  const sombras = SOMBRAS;
 
   return (
     <>
@@ -178,7 +178,7 @@ export function Mundo({ datos }: { datos: Datos }) {
         <lineBasicMaterial color="#2a2623" />
       </lineSegments>
       <Arboles datos={datos} suelo={suelo} sombras={sombras} />
-      <Matas datos={datos} suelo={suelo} />
+      {!CALIDAD_BAJA && <Matas datos={datos} suelo={suelo} />}
       <Jugador datos={datos} paredes={paredes} libre={libre} sol={sol} />
     </>
   );

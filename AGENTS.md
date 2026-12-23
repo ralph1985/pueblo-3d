@@ -1,0 +1,16 @@
+# Instrucciones de trabajo
+
+Este fork mantiene visores 3D experimentales y no comerciales generados con cartografía abierta. El original es `noentiendox/pueblo-3d` (`upstream`) y el fork es `ralph1985/pueblo-3d` (`origin`).
+
+- `main` es un espejo de `upstream/main`. Actualízala solo mediante fast-forward. Quedan prohibidos el código propio, los datos municipales y los cambios de documentación o CI en `main`.
+- `common` contiene el motor, las herramientas GIS, las pruebas, la CI y la documentación común. Los nombres, coordenadas, recursos y comportamientos propios de un municipio van en su rama.
+- `palomares` y `belmontejo` heredan de `common`. Guarda la identidad y los ajustes geográficos en `config.json`, los datos generados en `public/data/` y la procedencia en `docs/municipios/<id>.md`.
+- Sigue `upstream/main → main → common → municipio`. Usa PR y merge commit de `main` a `common` y de `common` a cada municipio. Trabaja en ramas temporales con commits en inglés. No uses squash, rebase ni force push para integraciones permanentes. Extrae solo la mejora reutilizable de una rama municipal.
+- El visor usa React, Three.js, React Three Fiber, TypeScript y Vite en `src/`. NVM y `.nvmrc` fijan Node.js. Usa `npm ci`, `npm run typecheck`, `npm run build`, `npm run validate:data`, `npm run test:unit` y `npm run test:e2e`. Distingue WebGL 2 con SwiftShader de las pruebas con GPU real.
+- Para un municipio nuevo, parte de `common` y registra una configuración pendiente sin coordenadas ni escena. Verifica los límites y los puntos de interés antes de pasar a `listo`. No inventes datos geográficos. Sigue [la guía GIS](docs/municipios.md) para el entorno virtual Python, la descarga forzada y la validación. Versiona solo los resultados públicos necesarios y sus registros de procedencia.
+- Usa Catastro, IGN y OpenStreetMap según sus términos. Conserva `LICENSE.md`, `NOTICE` y las atribuciones del visor. La licencia del código es PolyForm Noncommercial 1.0.0.
+- Conserva la navegación por teclado y táctil, los nombres accesibles de los controles y la legibilidad en móvil. Comprueba el coste de geometría, carga y memoria antes de añadir detalle al motor.
+- Vercel es opcional, con un proyecto y una rama de producción por municipio. Mantén GIS fuera del build, excluye ramas cruzadas y bloquea escenarios pendientes. Sigue [la guía de despliegue](docs/deployment.md) y exige autorización para publicar.
+- Antes de fusionar, revisa el diff y la base de la PR, las atribuciones y datos si se modificaron, el resultado de CI y la preservación de la configuración municipal. Pide autorización cuando corresponda.
+
+El [flujo de ramas](docs/branching.md) desarrolla estas reglas. Actualiza este archivo si cambia alguna instrucción estable.

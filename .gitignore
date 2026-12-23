@@ -2,5 +2,9 @@
 node_modules
 dist/
 data/raw/
+.venv/
 __pycache__/
 *.tsbuildinfo
+.playwright-dist/
+playwright-report/
+test-results/

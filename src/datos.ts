@@ -12,11 +12,12 @@ export type Fachada = {
 };
 export type Calle = { id: number; tipo: string; nombre?: string; ancho: number; firme?: string; p: number[] };
 export type Zona = { id?: number; tipo: string; nombre?: string; p: number[]; huecos?: number[][] };
-export type Poi = { nombre: string; tipo: string; x: number; y: number; z: number };
+export type Poi = { nombre: string; tipo: string | null; x: number; y: number; z: number };
 type MetaRejilla = { x0: number; z0: number; paso: number; nx: number; nz: number; offset: number };
 export type Rejilla = MetaRejilla & { v: Int16Array };
 type Json = {
-  origen: { lat: number; lon: number; alt: number };
+  origen: { lat: number; lon: number; alt: number; nombre?: string };
+  inicio?: { x: number; z: number; rumbo: number };
   terreno: { casco: MetaRejilla; entorno: MetaRejilla; colorCasco?: number };
   edificios: Edificio[]; calles: Calle[]; cauces: Calle[]; zonas: Zona[]; pois: Poi[];
   arboles?: number[][];
@@ -35,12 +36,18 @@ export type TipoTapia = {
 };
 export type Datos = Json & { casco: Rejilla; entorno: Rejilla; colorCasco?: Uint8Array };
 
-export async function cargarDatos(): Promise<Datos> {
+export async function cargarDatos(nombre: string): Promise<Datos> {
   const base = import.meta.env.BASE_URL;
+  const recurso = async (archivo: string) => {
+    const r = await fetch(`${base}data/${archivo}`);
+    if (!r.ok) throw new Error(`${archivo}: HTTP ${r.status}`);
+    return r;
+  };
   const [json, bin] = await Promise.all([
-    fetch(`${base}data/pueblo.json`).then((r) => r.json() as Promise<Json>),
-    fetch(`${base}data/terreno.bin`).then((r) => r.arrayBuffer()),
+    recurso('pueblo.json').then((r) => r.json() as Promise<Json>),
+    recurso('terreno.bin').then((r) => r.arrayBuffer()),
   ]);
+  if (json.origen.nombre !== nombre) throw new Error('Los datos corresponden a otra configuración municipal');
   const rejilla = (m: MetaRejilla): Rejilla => ({ ...m, v: new Int16Array(bin, m.offset, m.nx * m.nz) });
   const c = json.terreno.casco, oc = json.terreno.colorCasco;
   return {
