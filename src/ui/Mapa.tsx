@@ -60,19 +60,23 @@ export function Mapa({ datos }: { datos: Datos }) {
       }
       g.imageSmoothingEnabled = true;
       g.drawImage(plano, ox, oz, plano.width * esc, plano.height * esc);
-      if (grande) {
+      if (grande && w > 8) {
         g.font = '600 13px system-ui, sans-serif'; g.textAlign = 'center';
         const puestos: [number, number, number][] = [];
+        const margen = 4;
+        const anchoMaximo = w - 2 * margen;
         for (const p of datos.pois) {
           if (p.tipo === 'place=village' || p.tipo === 'tourism=attraction') continue;
           const x = ox + (p.x - c.x0) * esc, y = oz + (p.z - c.z0) * esc;
           g.fillStyle = '#2e261d'; g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill();
-          const mw = g.measureText(p.nombre).width / 2 + 3;
+          const semiancho = Math.min(g.measureText(p.nombre).width, anchoMaximo) / 2;
+          const tx = Math.min(w - margen - semiancho, Math.max(margen + semiancho, x));
+          const mw = semiancho + 3;
           let ty = y - 8;
-          while (puestos.some(([px, py, pw]) => Math.abs(px - x) < pw + mw && Math.abs(py - ty) < 15)) ty += 15;
-          puestos.push([x, ty, mw]);
-          g.lineWidth = 3; g.strokeStyle = 'rgba(255,250,240,0.9)'; g.strokeText(p.nombre, x, ty);
-          g.fillText(p.nombre, x, ty);
+          while (puestos.some(([px, py, pw]) => Math.abs(px - tx) < pw + mw && Math.abs(py - ty) < 15)) ty += 15;
+          puestos.push([tx, ty, mw]);
+          g.lineWidth = 3; g.strokeStyle = 'rgba(255,250,240,0.9)'; g.strokeText(p.nombre, tx, ty, anchoMaximo);
+          g.fillText(p.nombre, tx, ty, anchoMaximo);
         }
       }
       const x = ox + px * esc, y = oz + pz * esc;
