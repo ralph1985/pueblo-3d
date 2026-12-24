@@ -14,4 +14,11 @@ Este fork mantiene visores 3D experimentales y no comerciales generados con cart
 - Vercel es opcional, con un proyecto y una rama de producción por municipio. Mantén GIS fuera del build, excluye ramas cruzadas y bloquea escenarios pendientes. Sigue [la guía de despliegue](docs/deployment.md) y exige autorización para publicar.
 - Antes de fusionar, revisa el diff y la base de la PR, las atribuciones y datos si se modificaron, el resultado de CI y la preservación de la configuración municipal. Pide autorización cuando corresponda.
 
+## Worktrees locales
+
+- Mantén `~/dev/pueblo-3d` en la rama `common` como checkout principal.
+- Mantén `palomares` en `~/dev/pueblo-3d-palomares` y `belmontejo` en `~/dev/pueblo-3d-belmontejo` como worktrees del mismo repositorio.
+- Crea los worktrees adicionales, incluidos los temporales, directamente en `~/dev`, con nombres que empiecen por `pueblo-3d-`. Por ejemplo, desde el checkout principal ejecuta `git worktree add -b docs/ejemplo ~/dev/pueblo-3d-docs-ejemplo common`.
+- Retira los worktrees temporales cuando termines con ellos. Comprueba primero que no quedan cambios locales que debas conservar y usa `git worktree remove`.
+
 El [flujo de ramas](docs/branching.md) desarrolla estas reglas. Actualiza este archivo si cambia alguna instrucción estable.
