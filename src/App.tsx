@@ -3,16 +3,24 @@ import { Canvas } from '@react-three/fiber';
 import { cargarDatos, type Datos } from './datos';
 import { CALIDAD_BAJA, SENS_DEDO, SENS_RATON, SOMBRAS, TACTIL, capturarRaton, entrada, getUi, girar, setUi, useUi, ventanaAbierta } from './entrada';
 import { Mundo } from './mundo/Mundo';
+import { cargarModeloEdificio, type ModeloMunicipal } from './modelos/modelo';
+import { modoGeometria } from './modelos/modo';
 import { Mapa } from './ui/Mapa';
 import avisoLicencia from '../NOTICE?raw';
 
-declare const __MUNICIPIO__: { nombre: string; estado: 'listo' | 'pendiente' };
+declare const __MUNICIPIO__: { nombre: string; estado: 'listo' | 'pendiente'; modeloLidar?: string; modeloEdificio?: string };
 
 export default function App() {
-  const [datos, setDatos] = useState<Datos | null>(null);
+  const [escena, setEscena] = useState<{ datos: Datos; modelo?: ModeloMunicipal }>();
+  const datos = escena?.datos;
   useEffect(() => {
     if (__MUNICIPIO__.estado === 'listo') {
-      cargarDatos(__MUNICIPIO__.nombre).then((d) => { setDatos(d); setUi({ cargado: true }); }, (e) => setUi({ error: String(e) }));
+      const modo = modoGeometria(new URLSearchParams(location.search));
+      const archivoLidar = modo === 'original' ? undefined : __MUNICIPIO__.modeloLidar;
+      const modulo = modo === 'personalizado' ? __MUNICIPIO__.modeloEdificio : undefined;
+      Promise.all([cargarDatos(__MUNICIPIO__.nombre, archivoLidar), cargarModeloEdificio(modulo)])
+        .then(([datos, modelo]) => { setEscena({ datos, modelo }); setUi({ cargado: true }); },
+          (e) => setUi({ error: String(e) }));
     }
   }, []);
   if (__MUNICIPIO__.estado === 'pendiente') {
@@ -31,7 +39,7 @@ export default function App() {
         <Canvas shadows={SOMBRAS ? 'percentage' : false} dpr={[1, CALIDAD_BAJA ? 1 : TACTIL ? 1.5 : 2]}
           camera={{ fov: TACTIL ? 72 : 68, near: 0.1, far: 9000 }}
           gl={{ antialias: !CALIDAD_BAJA, powerPreference: 'high-performance' }}>
-          <Mundo datos={datos} />
+          <Mundo datos={datos} modelo={escena?.modelo} />
         </Canvas>
       )}
       {TACTIL ? <MandosTactiles /> : <RatonEscritorio />}

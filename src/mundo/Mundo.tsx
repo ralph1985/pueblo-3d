@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BackSide, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, type DirectionalLight, type Mesh, MeshStandardMaterial, ShaderMaterial } from 'three';
 import { alturaSuelo, caja, dentro, type Datos } from '../datos';
+import type { ModeloMunicipal } from '../modelos/modelo';
 import { CALIDAD_BAJA, SOMBRAS } from '../entrada';
 import { mallaCalles } from './calles';
 import { Paredes } from './colision';
@@ -95,7 +96,7 @@ function Medidor({ montaje, tiempos }: { montaje: number; tiempos: Record<string
   return null;
 }
 
-export function Mundo({ datos }: { datos: Datos }) {
+export function Mundo({ datos, modelo }: { datos: Datos; modelo?: ModeloMunicipal }) {
   const sol = useRef<DirectionalLight>(null);
   const { casco, entorno, edificios, detalles, tapias, urbano, mobiliario, cables, calles, paredes, libre, suelo, muros, montaje, tiempos } = useMemo(() => {
     const t0 = performance.now(), tiempos: Record<string, number> = {};
@@ -103,7 +104,7 @@ export function Mundo({ datos }: { datos: Datos }) {
     const marca = (k: string) => { const n = performance.now(); tiempos[k] = Math.round(n - tt); tt = n; };
     const suelo = (x: number, z: number) => alturaSuelo(datos, x, z);
     marca('suelos');
-    const ed = mallaEdificios(datos.edificios, suelo, datos);
+    const ed = mallaEdificios(datos.edificios, suelo, datos, modelo);
     marca('edificios');
     const tap = mallaTapias(datos, suelo);
     marca('tapias');
@@ -116,7 +117,7 @@ export function Mundo({ datos }: { datos: Datos }) {
     const mob = mallaMobiliario(datos, suelo);
     marca('mobiliario');
     const paredes = new Paredes([...ed.segmentos, ...tap.segmentos, ...urb.segmentos, ...mob.segmentos, ...troncos]);
-    const plantas = datos.edificios.map((e) => ({ p: e.p, b: caja(e.p) }));
+    const plantas = [...datos.edificios.map(e => e.p), ...ed.plantasExtra].map(p => ({ p, b: caja(p) }));
     const enSala = (x: number, z: number) => SALAS.some((q) => dentro(x, z, q.p));
     const enEdificio = (x: number, z: number) => !enSala(x, z) && plantas.some((q) => x >= q.b.x0 && x <= q.b.x1 && z >= q.b.z0 && z <= q.b.z1 && dentro(x, z, q.p));
     const libre = (x: number, z: number): [number, number] => {
@@ -143,7 +144,7 @@ export function Mundo({ datos }: { datos: Datos }) {
       paredes, libre, suelo,
       montaje: performance.now() - t0, tiempos,
     };
-  }, [datos]);
+  }, [datos, modelo]);
   const sombras = SOMBRAS;
 
   return (

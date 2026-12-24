@@ -49,6 +49,12 @@ vec3 aparejo(vec3 c, vec4 a) {
     c *= 0.95 + 0.07 * t;
     float fu = fract(uu / w), fv = fract(v / 0.46 + (fract(u * 0.9) - 0.5) * (t - 0.5) * 0.12);
     if (fu < 0.03 || fu > 0.975 || fv < 0.05) c = vec3(0.12, 0.12, 0.12);
+  } else if (tipo == 7.) {
+    float fila = floor(v / 0.37), col = floor(u / 0.23);
+    float canal = cos(fract(u / 0.23) * 6.28318);
+    float junta = smoothstep(0.02, 0.17, fract(v / 0.37));
+    float grano = ruido(vec2(u, v) * 9.);
+    c *= (0.82 + 0.22 * h21(vec2(col, fila))) * (0.94 + 0.19 * canal + 0.07 * grano) * (0.81 + 0.19 * junta);
   } else if (tipo == 5.) {
     float fila = floor(v / 0.2), uu = u + mod(fila, 2.) * 0.2;
     c *= 0.95 + 0.07 * h21(vec2(fila, floor(uu / 0.4)));

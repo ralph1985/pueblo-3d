@@ -1,3 +1,6 @@
+import type { OrigenEscena } from './geografia';
+import { MAX_BYTES_LIDAR, nombreArchivoLidar, validarModeloLidar, type Fuente, type ParteLidar } from './lidar.ts';
+
 export type Edificio = {
   id: string; p: number[]; huecos?: number[][]; plantas: number | null; sotanos?: number;
   h0: number; h1: number; color: string | null; uso?: string; estado?: string; ano?: number;
@@ -16,7 +19,7 @@ export type Poi = { nombre: string; tipo: string | null; x: number; y: number; z
 type MetaRejilla = { x0: number; z0: number; paso: number; nx: number; nz: number; offset: number };
 export type Rejilla = MetaRejilla & { v: Int16Array };
 type Json = {
-  origen: { lat: number; lon: number; alt: number; nombre?: string };
+  origen: OrigenEscena;
   inicio?: { x: number; z: number; rumbo: number };
   terreno: { casco: MetaRejilla; entorno: MetaRejilla; colorCasco?: number };
   edificios: Edificio[]; calles: Calle[]; cauces: Calle[]; zonas: Zona[]; pois: Poi[];
@@ -26,7 +29,7 @@ type Json = {
   sinContencion?: number[][];
   marquesinas?: number[][];
   mobiliario?: { t: string; x: number; z: number; r?: number }[];
-  attribution: { texto: string; fuentes: { nombre: string; licencia: string; url: string }[] };
+  attribution: { texto: string; fuentes: Fuente[] };
 };
 export type TipoTapia = {
   tipo?: 'piedra' | 'encalada' | 'sillar' | 'tapial' | 'poyete' | 'verja' | 'barandilla' | 'jardin' | 'malla' | 'terraza';
@@ -34,24 +37,41 @@ export type TipoTapia = {
   porton?: 'no' | 'madera' | 'verde' | 'gris' | 'arco'; porton_en?: [number, number]; porton_w?: number; porton_h?: number;
  reja_color?: string; reja_h?: number;
 };
-export type Datos = Json & { casco: Rejilla; entorno: Rejilla; colorCasco?: Uint8Array };
+export type Datos = Json & { casco: Rejilla; entorno: Rejilla; colorCasco?: Uint8Array; partesLidar?: ReadonlyMap<string, ParteLidar> };
 
-export async function cargarDatos(nombre: string): Promise<Datos> {
+export async function cargarDatos(nombre: string, archivoLidar?: string): Promise<Datos> {
   const base = import.meta.env.BASE_URL;
   const recurso = async (archivo: string) => {
     const r = await fetch(`${base}data/${archivo}`);
     if (!r.ok) throw new Error(`${archivo}: HTTP ${r.status}`);
     return r;
   };
-  const [json, bin] = await Promise.all([
-    recurso('pueblo.json').then((r) => r.json() as Promise<Json>),
+  const leerLidar = async (archivo: string | undefined, escena: Promise<Json>) => {
+    if (!archivo) return;
+    try {
+      if (!nombreArchivoLidar(archivo)) throw new Error('Nombre de archivo LiDAR inválido');
+      const [respuesta, json] = await Promise.all([recurso(archivo), escena]);
+      if (Number(respuesta.headers.get('Content-Length')) > MAX_BYTES_LIDAR) throw new Error('Archivo LiDAR demasiado grande');
+      const binario = await respuesta.arrayBuffer();
+      if (binario.byteLength > MAX_BYTES_LIDAR) throw new Error('Archivo LiDAR demasiado grande');
+      return validarModeloLidar(JSON.parse(new TextDecoder().decode(binario)), json);
+    } catch (error) {
+      console.warn(`Modelo LiDAR ${archivo} omitido`, error);
+    }
+  };
+  const escenario = recurso('pueblo.json').then(r => r.json() as Promise<Json>);
+  const [json, bin, modelo] = await Promise.all([
+    escenario,
     recurso('terreno.bin').then((r) => r.arrayBuffer()),
+    leerLidar(archivoLidar, escenario),
   ]);
   if (json.origen.nombre !== nombre) throw new Error('Los datos corresponden a otra configuración municipal');
   const rejilla = (m: MetaRejilla): Rejilla => ({ ...m, v: new Int16Array(bin, m.offset, m.nx * m.nz) });
   const c = json.terreno.casco, oc = json.terreno.colorCasco;
   return {
-    ...json, casco: rejilla(c), entorno: rejilla(json.terreno.entorno),
+    ...json, partesLidar: modelo?.partes,
+    attribution: modelo ? { ...json.attribution, fuentes: [...json.attribution.fuentes, modelo.fuente] } : json.attribution,
+    casco: rejilla(c), entorno: rejilla(json.terreno.entorno),
     colorCasco: oc !== undefined ? new Uint8Array(bin, oc, c.nx * c.nz * 3) : undefined,
   };
 }

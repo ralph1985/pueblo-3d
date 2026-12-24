@@ -1,5 +1,7 @@
 import { Color, ShapeUtils, Vector2 } from 'three';
 import { azar, caja, dentro, registrarSuelo, type Datos, type Edificio, type Fachada } from '../datos';
+import { integrarModelo, segmentosDePlanta } from '../modelos/geometria';
+import type { ModeloMunicipal } from '../modelos/modelo';
 import { Malla, matiz, type V3 } from './malla';
 import { Pared } from './pared';
 
@@ -172,9 +174,10 @@ export function abrirSala(d: Datos | undefined, segs: Segmento[], sala: [number,
   registrarSuelo(d, { ...bb, dentro: (x, z) => dentro(x, z, p), y: () => y0 });
 }
 
-export function mallaEdificios(eds: Edificio[], suelo: (x: number, z: number) => number, datos?: Datos) {
+export function mallaEdificios(eds: Edificio[], suelo: (x: number, z: number) => number, datos?: Datos, modelo?: ModeloMunicipal) {
   const m = new Malla();
   const segmentos: Segmento[] = [];
+  const plantasExtra: number[][] = [];
   const esMedianera = medianeras(eds);
   const fs = fichas(eds);
   const trozos = new Map<string, Detalle>();
@@ -195,8 +198,29 @@ export function mallaEdificios(eds: Edificio[], suelo: (x: number, z: number) =>
     if (area(ext) < 0) ext.reverse();
     for (const h of huecos) if (area(h) > 0) h.reverse();
 
-    const f = fs[idx];
     const t = azar(e.id);
+    const dibujar = modelo?.edificios && Object.hasOwn(modelo.edificios, e.id) ? modelo.edificios[e.id] : undefined;
+    const personalizado = datos && dibujar && integrarModelo(m, e.id, pieza => dibujar(pieza, datos, e));
+    const lidar = datos?.partesLidar?.get(e.id);
+    if (lidar || personalizado) {
+      segmentos.push(...segmentosDePlanta(e.p));
+      for (const hueco of e.huecos ?? []) segmentos.push(...segmentosDePlanta(hueco));
+      if (personalizado) {
+        segmentos.push(...personalizado.segmentos);
+        plantasExtra.push(...personalizado.plantas);
+        return;
+      }
+      if (lidar) {
+        tejado(e.color, t, false, cTeja);
+        matiz(e.color ?? '#b6afa2', t, 0.03, cFach);
+        for (const [tris, color] of [[lidar.cubierta, cTeja], [lidar.muros, cFach]] as const) {
+          for (let i = 0; i < tris.length; i += 3) m.tri(tris[i], tris[i + 1], tris[i + 2], color);
+        }
+      }
+      return;
+    }
+
+    const f = fs[idx];
     const rnd = (k: string) => azar(e.id + k);
     const nave = esNave(e);
     const ruina = e.estado === 'ruina' || f.e === 'ruina';
@@ -364,7 +388,15 @@ export function mallaEdificios(eds: Edificio[], suelo: (x: number, z: number) =>
       }
     }
   });
-  return { malla: m, segmentos, detalles: [...trozos.values()] };
+  if (datos && modelo?.elementos) {
+    const dibujar = modelo.elementos;
+    const extras = integrarModelo(m, 'elementos de escena', pieza => dibujar(pieza, datos));
+    if (extras) {
+      segmentos.push(...extras.segmentos);
+      plantasExtra.push(...extras.plantas);
+    }
+  }
+  return { malla: m, segmentos, plantasExtra, detalles: [...trozos.values()] };
 }
 
 function fachada(m: Malla, P: Pared, c: Ctx, principal: boolean, nave: boolean, sem: string) {
