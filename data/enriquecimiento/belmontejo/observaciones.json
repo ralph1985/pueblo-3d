@@ -1,0 +1,371 @@
+{
+  "origen": {
+    "lat": 39.821712,
+    "lon": -2.345188,
+    "alt": 850.1,
+    "nombre": "Belmontejo"
+  },
+  "partes": {
+    "6184801WK5068S_part1": [
+      {
+        "huella": {
+          "p": [
+            -92.3,
+            -45.1,
+            -94.1,
+            -40.2,
+            -91.2,
+            -39.1,
+            -92,
+            -36.9,
+            -87.7,
+            -35.2,
+            -85,
+            -42.3
+          ],
+          "huecos": []
+        },
+        "atributo": "colorCubierta",
+        "observacion": {
+          "valor": "#ad7661",
+          "fuentes": [
+            "dron",
+            "pnoa-orto",
+            "catastro"
+          ],
+          "fecha": "2018-12-24",
+          "confianza": "media",
+          "estado": "estimado",
+          "fotos": [
+            "605336463400977a",
+            "16ce612f1878f30c"
+          ],
+          "detalle": "Teja rojiza visible y correspondencia con el contorno quebrado al sur de la iglesia",
+          "principal": "dron"
+        }
+      },
+      {
+        "huella": {
+          "p": [
+            -92.3,
+            -45.1,
+            -94.1,
+            -40.2,
+            -91.2,
+            -39.1,
+            -92,
+            -36.9,
+            -87.7,
+            -35.2,
+            -85,
+            -42.3
+          ],
+          "huecos": []
+        },
+        "atributo": "colorFachada",
+        "observacion": {
+          "valor": "#c3af93",
+          "fuentes": [
+            "dron",
+            "pnoa-orto",
+            "catastro"
+          ],
+          "fecha": "2018-12-24",
+          "confianza": "media",
+          "estado": "estimado",
+          "fotos": [
+            "605336463400977a",
+            "16ce612f1878f30c"
+          ],
+          "detalle": "Referencia cromática del paño claro visible bajo los aleros. Tonalidad estilizada",
+          "principal": "dron"
+        }
+      }
+    ],
+    "6184801WK5068S_part2": [
+      {
+        "huella": {
+          "p": [
+            -83.7,
+            -41.9,
+            -81.5,
+            -47.9,
+            -88.8,
+            -50.5,
+            -90.2,
+            -46.9,
+            -91.4,
+            -47.4,
+            -92.3,
+            -45.1,
+            -85,
+            -42.3
+          ],
+          "huecos": []
+        },
+        "atributo": "colorCubierta",
+        "observacion": {
+          "valor": "#ad7661",
+          "fuentes": [
+            "dron",
+            "pnoa-orto",
+            "catastro"
+          ],
+          "fecha": "2018-12-24",
+          "confianza": "media",
+          "estado": "estimado",
+          "fotos": [
+            "605336463400977a",
+            "16ce612f1878f30c"
+          ],
+          "detalle": "Teja rojiza visible y correspondencia con el contorno quebrado al sur de la iglesia",
+          "principal": "dron"
+        }
+      },
+      {
+        "huella": {
+          "p": [
+            -83.7,
+            -41.9,
+            -81.5,
+            -47.9,
+            -88.8,
+            -50.5,
+            -90.2,
+            -46.9,
+            -91.4,
+            -47.4,
+            -92.3,
+            -45.1,
+            -85,
+            -42.3
+          ],
+          "huecos": []
+        },
+        "atributo": "colorFachada",
+        "observacion": {
+          "valor": "#c3af93",
+          "fuentes": [
+            "dron",
+            "pnoa-orto",
+            "catastro"
+          ],
+          "fecha": "2018-12-24",
+          "confianza": "media",
+          "estado": "estimado",
+          "fotos": [
+            "605336463400977a",
+            "16ce612f1878f30c"
+          ],
+          "detalle": "Referencia cromática del paño claro visible bajo los aleros. Tonalidad estilizada",
+          "principal": "dron"
+        }
+      }
+    ],
+    "6185501WK5068N_part1": [
+      {
+        "huella": {
+          "p": [
+            -44.6,
+            -73.8,
+            -48.9,
+            -74.3,
+            -48.7,
+            -76.8,
+            -57.7,
+            -77.5,
+            -58.5,
+            -69.6,
+            -45.3,
+            -68.2
+          ],
+          "huecos": []
+        },
+        "atributo": "colorCubierta",
+        "observacion": {
+          "valor": "#a28b72",
+          "fuentes": [
+            "dron",
+            "pnoa-orto",
+            "catastro"
+          ],
+          "fecha": "2018-12-24",
+          "confianza": "media",
+          "estado": "estimado",
+          "fotos": [
+            "605336463400977a"
+          ],
+          "detalle": "Teja envejecida visible en el volumen frente al acceso del cementerio",
+          "principal": "dron"
+        }
+      }
+    ],
+    "6185503WK5068N_part1": [
+      {
+        "huella": {
+          "p": [
+            -58.5,
+            -69.6,
+            -60.2,
+            -58.2,
+            -46.6,
+            -56.5,
+            -45.3,
+            -68.2
+          ],
+          "huecos": []
+        },
+        "atributo": "colorCubierta",
+        "observacion": {
+          "valor": "#a28b72",
+          "fuentes": [
+            "dron",
+            "pnoa-orto",
+            "catastro"
+          ],
+          "fecha": "2018-12-24",
+          "confianza": "media",
+          "estado": "estimado",
+          "fotos": [
+            "605336463400977a"
+          ],
+          "detalle": "Teja envejecida visible en el volumen frente al acceso del cementerio",
+          "principal": "dron"
+        }
+      },
+      {
+        "huella": {
+          "p": [
+            -58.5,
+            -69.6,
+            -60.2,
+            -58.2,
+            -46.6,
+            -56.5,
+            -45.3,
+            -68.2
+          ],
+          "huecos": []
+        },
+        "atributo": "colorFachada",
+        "observacion": {
+          "valor": "#ae9c88",
+          "fuentes": [
+            "dron",
+            "pnoa-orto",
+            "catastro"
+          ],
+          "fecha": "2018-12-24",
+          "confianza": "media",
+          "estado": "estimado",
+          "fotos": [
+            "605336463400977a"
+          ],
+          "detalle": "Paños de fachada visibles de tono beige agrisado",
+          "principal": "dron"
+        }
+      },
+      {
+        "huella": {
+          "p": [
+            -58.5,
+            -69.6,
+            -60.2,
+            -58.2,
+            -46.6,
+            -56.5,
+            -45.3,
+            -68.2
+          ],
+          "huecos": []
+        },
+        "atributo": "formaCubierta",
+        "observacion": {
+          "valor": "cuatro aguas",
+          "fuentes": [
+            "dron",
+            "pnoa-orto",
+            "catastro"
+          ],
+          "fecha": "2018-12-24",
+          "confianza": "media",
+          "estado": "estimado",
+          "fotos": [
+            "605336463400977a"
+          ],
+          "detalle": "Se observan limas y una cumbrera corta en el volumen principal",
+          "principal": "dron"
+        }
+      },
+      {
+        "huella": {
+          "p": [
+            -58.5,
+            -69.6,
+            -60.2,
+            -58.2,
+            -46.6,
+            -56.5,
+            -45.3,
+            -68.2
+          ],
+          "huecos": []
+        },
+        "atributo": "materialFachada",
+        "observacion": {
+          "valor": "mampostería",
+          "fuentes": [
+            "dron",
+            "pnoa-orto",
+            "catastro"
+          ],
+          "fecha": "2018-12-24",
+          "confianza": "media",
+          "estado": "estimado",
+          "fotos": [
+            "605336463400977a"
+          ],
+          "detalle": "Piedra de pequeño formato visible en el paño orientado hacia la cámara",
+          "principal": "dron"
+        }
+      }
+    ],
+    "16034A50100285_part3": [
+      {
+        "huella": {
+          "p": [
+            -241.6,
+            113.7,
+            -233.9,
+            69.3,
+            -245.6,
+            64.2,
+            -255.2,
+            111.4,
+            -253.6,
+            111.6
+          ],
+          "huecos": []
+        },
+        "atributo": "colorCubierta",
+        "observacion": {
+          "valor": "#c5c6bf",
+          "fuentes": [
+            "dron",
+            "pnoa-orto",
+            "pnoa-mdsn-e025"
+          ],
+          "fecha": "2018-12-24",
+          "confianza": "media",
+          "estado": "estimado",
+          "detalle": "Paleta estilizada clara. Coincidencia de familia cromática entre DNG y PNOA",
+          "fotos": [
+            "84e06713853969a1"
+          ],
+          "calidad": 25,
+          "principal": "dron"
+        }
+      }
+    ]
+  }
+}
