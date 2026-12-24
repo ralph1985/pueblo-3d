@@ -2,6 +2,8 @@
   "id": "belmontejo",
   "nombre": "Belmontejo",
   "estado": "listo",
+  "modeloLidar": "iglesia-lidar.json",
+  "modeloEdificio": "belmontejo",
   "descripcion": "Recreación experimental y aproximada de Belmontejo (Cuenca) en 3D a partir de datos geográficos abiertos.",
   "casco": {
     "sur": 39.8175,

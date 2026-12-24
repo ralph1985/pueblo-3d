@@ -58,3 +58,49 @@ La aparición se sitúa en la parte abierta de la Plaza de la Fuente, en `39.821
 Las alturas de edificios, fachadas, cubiertas, tipos de árbol y cerramientos se aproximan mediante las reglas del generador. No se usaron fotografías de fachadas ni un inventario de arbolado. Los rótulos del casco siguen la cobertura de OSM y CartoCiudad. La fuente y el abrevadero tienen un rótulo, sin modelado individual de sus caños, y las plazas se señalan con puntos. En pantallas estrechas los rótulos más largos pueden quedar recortados por el borde del plano. Se conserva la incertidumbre sobre la puerta del Ayuntamiento. Quedan fuera el consultorio como punto independiente y la ermita del área recreativa de San Benito, cuya posición no se corroboró en la cartografía utilizada.
 
 Los créditos del visor identifican Catastro, IGN (CC BY 4.0) y OpenStreetMap (ODbL). El código y el carácter experimental no comercial del proyecto mantienen las condiciones de `LICENSE.md` y `NOTICE`.
+
+## Iglesia de Nuestra Señora de la Asunción
+
+Prototipo local de la rama `experiment/belmontejo-church`. El centro del edificio está en torno a 39,82236° N y 2,34641° O. La parcela y el edificio INSPIRE corresponden a **6185602WK5068N**. La ortofoto PNOA orienta el conjunto y la vía OSM identifica el punto de interés. [Catastro INSPIRE BU](https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?service=WFS&request=GetCapabilities) · [PNOA máxima actualidad](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&REQUEST=GetCapabilities) · [OSM](https://www.openstreetmap.org/way/369543545)
+
+| Parte en `pueblo.json` | Huella en ETRS89 / UTM 30N | Interpretación |
+| --- | ---: | --- |
+| `6185602WK5068N_part1` | 432,7 m² | Nave, cabecera y saliente norte, con la portada en el paño sur. |
+| `6185602WK5068N_part2` | 38,3 m² | Planta noreste del campanario, de aproximadamente 6 × 6,4 m. |
+
+El WFS para el recorte de comprobación del 24 de diciembre de 2026 devuelve los dos polígonos con los sufijos de parte intercambiados respecto al GML de la escena. Se verificaron las áreas y los centroides en UTM. Para el LiDAR se usa el GML de la generación original del 23 de diciembre. Al regenerar, coteja cada polígono geográficamente antes de vincular los IDs. El módulo personalizado coteja todos los vértices en el origen de referencia, admitiendo cambios de sentido y vértice inicial del anillo con una tolerancia de 45 cm.
+
+### Altimetría y reproducción
+
+Se consultó el catálogo de tercera cobertura para el entorno de la cuadrícula UTM km 555 / 4408. La conexión HTTP con el CNIG se cerró antes de recibir resultados, por lo que queda pendiente confirmar la edición y obtener la nube LAZ de la tesela. Se usaron dos recortes de 70 × 70 m del WCS del IGN, con coordenadas ETRS89 / UTM 30N. El MDS normalizado de edificación `mdsn_e025` tiene paso de 2,5 m y cotas relativas cuantizadas a metros. El MDS de 5 m `mds05` aporta una comprobación independiente de la envolvente absoluta y también puede incluir vegetación. La malla comparativa combina el MDSn con el MDT05 de la escena. El WCS del recorte no identifica el año del vuelo. Los datos se atribuyen a PNOA-LiDAR (IGN/CNIG), obra derivada bajo CC BY 4.0. [Producto MDSn](https://pnoa.ign.es/pnoa-lidar/modelo-digital-de-superficie-normalizado) · [WCS](https://wcs-mds.idee.es/mds?SERVICE=WCS&REQUEST=GetCapabilities) · [Catálogo LiDAR](https://centrodedescargas.cnig.es/CentroDescargas/modelos-digitales-elevaciones)
+
+| Volumen | Evidencia | Cota aproximada en el modelo personalizado |
+| --- | --- | --- |
+| Nave y saliente norte | 61 muestras en la parte principal. En la nave predominan 5–8 m sobre el terreno, con puntos en torno a 886 m sobre su eje. La parte principal incluye muestras altas próximas al borde del campanario. | Cumbrera de nave a 886,6 m, aleros resultantes de faldones aproximados y cresta del saliente norte a 886,1 m. |
+| Campanario | Cuatro muestras interiores de 5, 7, 10 y 12 m. En la parte principal, las muestras inmediatamente al sur del límite llegan a 13 m relativos y 889,7 m de cota estimada. El MDS de 5 m alcanza 889 m en el entorno de la torre. | Alero a 887,9 m y cumbrera corta a 889,6 m. La planta del campanario se toma de Catastro y se contrasta con las vistas aéreas, con independencia de la celda LiDAR que recibe el máximo. |
+
+Las cotas decimales anteriores fijan la geometría del visor. Su incertidumbre es del orden del metro o mayor por el paso de malla, el ajuste entre fuentes y el relieve en ladera. La comparación LiDAR interpola las muestras dentro de cada parte, incluido el salto de cota repartido entre ambas al muestrear cerca del lindero. La cubierta de la torre se interpreta con las fotos, que muestran cuatro faldones y una cumbrera corta. La huella y la malla LiDAR tienen sus propios modos de comparación para revisar esta divergencia.
+
+Conserva `data/raw/catastro_partes.gml` de la generación de la escena o asegúrate de reproducir sus IDs y polígonos. Los GeoTIFF y el recorte GML de comprobación quedan fuera de Git. El JSON derivado guarda tamaños y SHA-256 de los dos insumos usados para la malla.
+
+```sh
+mkdir -p data/raw/lidar
+curl -fLG 'https://wcs-mds.idee.es/mds' \
+  --data 'SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=mdsn_e025&FORMAT=image/tiff' \
+  --data 'SUBSET=x(555900,555970)&SUBSET=y(4408210,4408280)' \
+  -o data/raw/lidar/mdsn.tif
+.venv/bin/python scripts/modelo_lidar.py \
+  --catastro data/raw/catastro_partes.gml --ref 6185602WK5068N \
+  --raster data/raw/lidar/mdsn.tif \
+  --fuente 'https://pnoa.ign.es/pnoa-lidar/modelo-digital-de-superficie-normalizado' \
+  --salida public/data/iglesia-lidar.json
+npm run validate:models
+```
+
+### Arquitectura y revisión
+
+Las vistas diurnas y aéreas facilitadas muestran la mampostería cálida, los sillares, la teja envejecida, la portada sur con dintel y hojas de madera tachonadas, y los contrafuertes ataludados. La vista cercana del campanario permite distinguir dos vanos de medio punto con campanas en la cara este, una saetera y una ventana enrejada. Se modeló además el hueco visible en el lateral de la torre y la pequeña ventana del testero oeste. La vista de conjunto permite situar las limas y el cambio de faldón sobre el cuerpo norte. La vista nocturna sirve de contraste para el volumen general. Las fotografías se consultaron localmente como referencia y quedan fuera del repositorio y del visor. Las dimensiones de vanos, herrajes, aleros y contrafuertes son estimaciones visuales. Los interiores, las caras o detalles sin evidencia suficiente y la forma exacta del remate metálico quedan sin reconstruir.
+
+El módulo `src/modelos/belmontejo/` usa las mallas, el aparejo, los perfiles de revolución y el contrato de colisiones del visor. La cubierta de cada parte y los cinco contrafuertes se representan con geometría agrupada. Las cinco plantas adicionales aportan 20 segmentos de colisión, además de los anillos catastrales que conserva el motor. Los vanos se representan como huecos con profundidad y el exterior sigue siendo el límite transitable.
+
+La compilación y los validadores de datos y modelos pasaron. En Chromium con entrada táctil emulada y WebGL 2 por software se entró en las tres vistas y se activó la vista aérea. Los grupos de edificios suman 29 207 triángulos en `?modelo=original`, 29 467 en `?modelo=lidar` y 29 987 en `?modelo=personalizado`. Los tres modos usan 86 mallas en la escena. La iglesia personalizada aporta 896 triángulos, 780 más que la versión original. El módulo diferido pesa 3,65 kB comprimidos. La fluidez y la revisión arquitectónica sobre un móvil real quedan pendientes. [Guía de modelos personalizados](../modelos-personalizados.md)
