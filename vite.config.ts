@@ -10,11 +10,12 @@ export default defineConfig(({ mode }) => {
   const municipio = prueba
     ? { id: 'fixture', nombre: 'Escena de prueba', estado: 'listo', descripcion: 'Escena sintética de pruebas' }
     : config
+  const opciones: { id: string; modeloLidar?: string; modeloEdificio?: string } = municipio
   const titulo = municipio.id === 'common' ? municipio.nombre : `${municipio.nombre} en 3D`
   return {
     base: './',
     publicDir: prueba ? false : 'public',
-    define: { __MUNICIPIO__: JSON.stringify({ nombre: municipio.nombre, estado: municipio.estado }) },
+    define: { __MUNICIPIO__: JSON.stringify({ nombre: municipio.nombre, estado: municipio.estado, modeloLidar: opciones.modeloLidar, modeloEdificio: opciones.modeloEdificio }) },
     plugins: [react(), {
       name: 'municipio-metadata',
       transformIndexHtml: (html) => html.replace('__PUEBLO_TITLE__', () => escapeHtml(titulo))
