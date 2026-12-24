@@ -23,6 +23,7 @@ if (config.modeloEdificio) {
   const { createServer } = await import('vite');
   const servidor = await createServer({
     root: dirname(resolve(rutaConfig)), configFile: false, appType: 'custom',
+    optimizeDeps: { noDiscovery: true, include: [] },
     server: { middlewareMode: true, ws: false, watch: null },
   });
   try {
