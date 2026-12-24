@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { cargarDatos, type Datos } from './datos';
 import { CALIDAD_BAJA, SENS_DEDO, SENS_RATON, SOMBRAS, TACTIL, capturarRaton, entrada, getUi, girar, setUi, useUi, ventanaAbierta } from './entrada';
@@ -6,20 +6,50 @@ import { Mundo } from './mundo/Mundo';
 import { cargarModeloEdificio, type ModeloMunicipal } from './modelos/modelo';
 import { modoGeometria } from './modelos/modo';
 import { Mapa } from './ui/Mapa';
+import { aplicarInventario, cargarInventario, seleccionarAplicaciones, validarInventario, type Ficha, type Inventario } from './inventario';
 import avisoLicencia from '../NOTICE?raw';
 
-declare const __MUNICIPIO__: { nombre: string; estado: 'listo' | 'pendiente'; modeloLidar?: string; modeloEdificio?: string };
+const Inspector = lazy(() => import('./ui/Inspector'));
+
+declare const __MUNICIPIO__: { id: string; nombre: string; estado: 'listo' | 'pendiente'; modeloLidar?: string; modeloEdificio?: string; inventarioEdificios?: string };
 
 export default function App() {
-  const [escena, setEscena] = useState<{ datos: Datos; modelo?: ModeloMunicipal }>();
+  const [escena, setEscena] = useState<{
+    datos: Datos; modelo?: ModeloMunicipal; inventario?: Inventario; fichas: Map<string, Ficha>; aplicados: Map<string, string[]>;
+  }>();
+  const parametros = new URLSearchParams(location.search);
+  const inspeccionar = parametros.get('inspector') === '1';
   const datos = escena?.datos;
   useEffect(() => {
     if (__MUNICIPIO__.estado === 'listo') {
       const modo = modoGeometria(new URLSearchParams(location.search));
       const archivoLidar = modo === 'original' ? undefined : __MUNICIPIO__.modeloLidar;
       const modulo = modo === 'personalizado' ? __MUNICIPIO__.modeloEdificio : undefined;
-      Promise.all([cargarDatos(__MUNICIPIO__.nombre, archivoLidar), cargarModeloEdificio(modulo)])
-        .then(([datos, modelo]) => { setEscena({ datos, modelo }); setUi({ cargado: true }); },
+      const p = new URLSearchParams(location.search);
+      const enriquecer = modo === 'personalizado' && p.get('enriquecimiento') !== '0';
+      const archivo = enriquecer || p.get('inspector') === '1' ? __MUNICIPIO__.inventarioEdificios : undefined;
+      Promise.all([cargarDatos(__MUNICIPIO__.nombre, archivoLidar), cargarModeloEdificio(modulo), cargarInventario(archivo)])
+        .then(([base, modelo, recurso]) => {
+          let datos = base, inventario: Inventario | undefined;
+          let fichas = new Map<string, Ficha>();
+          const aplicados = new Map<string, string[]>();
+          if (recurso !== undefined) {
+            try {
+              ({ inventario, fichas } = validarInventario(recurso, base, __MUNICIPIO__.id,
+                (id, error) => console.warn(`Ficha ${id} omitida`, error)));
+              if (enriquecer && fichas.size) {
+                const reservadas = new Set([...Object.keys(modelo?.edificios ?? {}), ...(base.partesLidar?.keys() ?? [])]);
+                const aplicaciones = seleccionarAplicaciones(base, inventario, fichas, reservadas);
+                datos = aplicarInventario(base, inventario, fichas, aplicaciones);
+                for (const [id, aplicacion] of aplicaciones) aplicados.set(id, aplicacion.atributos);
+              }
+            } catch (error) {
+              console.warn('Inventario de edificios omitido', error);
+            }
+          }
+          setEscena({ datos, modelo, inventario, fichas, aplicados });
+          setUi({ cargado: true });
+        },
           (e) => setUi({ error: String(e) }));
     }
   }, []);
@@ -45,6 +75,9 @@ export default function App() {
       {TACTIL ? <MandosTactiles /> : <RatonEscritorio />}
       <Rotulo />
       {datos && <Mapa datos={datos} />}
+      {inspeccionar && escena && <Suspense fallback={null}>
+        <Inspector datos={escena.datos} inventario={escena.inventario} fichas={escena.fichas} aplicados={escena.aplicados} />
+      </Suspense>}
       {datos && <Creditos atribucion={datos.attribution} />}
       <Entrada nombre={datos?.origen.nombre} />
     </>

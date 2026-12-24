@@ -28,6 +28,13 @@ Este fork mantiene visores 3D experimentales y no comerciales generados con cart
 
 Consulta la [guía de modelos personalizados](docs/modelos-personalizados.md) para el contrato del visor y la reproducción GIS.
 
+## Enriquecimiento progresivo
+
+- Registra fotos y observaciones por municipio, lote, parte catastral y atributo. Identifica fuente principal, fecha, confianza y datos pendientes. Reutiliza el análisis existente y conserva el historial al incorporar nuevos lotes.
+- Guarda originales y metadatos privados fuera de Git. Versiona el catálogo de huellas, la evidencia segura, el inventario y el informe generado. Distingue las correcciones fotográficas, LiDAR y de ortofoto.
+- Coteja referencias, huellas, huecos y origen después de regenerar la escena. Conserva los modelos validados y facilita la comparación antes/después, el inspector y una vista Tailnet. Valida con Rafa la escena y el rendimiento en móvil antes de preparar la PR municipal.
+- Considera los escaneos LiDAR terrestres de iPhone como futura evidencia complementaria. Sigue la [guía de enriquecimiento](docs/enriquecimiento-edificios.md) para el flujo por lotes y el contrato del visor.
+
 ## Worktrees locales
 
 - Mantén `~/dev/pueblo-3d` en la rama `common` como checkout principal.

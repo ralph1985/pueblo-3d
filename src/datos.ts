@@ -1,3 +1,4 @@
+import type { RasgosEdificio } from './inventario';
 import type { OrigenEscena } from './geografia';
 import { conPlazoOpcional } from './recursos-opcionales.ts';
 import { MAX_BYTES_LIDAR, nombreArchivoLidar, validarModeloLidar, type Fuente, type ParteLidar } from './lidar.ts';
@@ -5,7 +6,7 @@ import { MAX_BYTES_LIDAR, nombreArchivoLidar, validarModeloLidar, type Fuente, t
 export type Edificio = {
   id: string; p: number[]; huecos?: number[][]; plantas: number | null; sotanos?: number;
   h0: number; h1: number; color: string | null; uso?: string; estado?: string; ano?: number;
-  fuente?: string; especial?: string; fachada?: Fachada;
+  fuente?: string; especial?: string; fachada?: Fachada; rasgos?: RasgosEdificio;
 };
 export type Fachada = {
   m: string; c: string; k: string; b?: number; arco?: number; z?: number; e?: string; frente?: number[]; h?: string;
