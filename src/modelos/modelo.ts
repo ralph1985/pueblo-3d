@@ -1,3 +1,4 @@
+import { conPlazoOpcional } from '../recursos-opcionales.ts';
 import type { Datos, Edificio } from '../datos';
 import type { Malla } from '../mundo/malla';
 import type { Segmento } from '../mundo/edificios';
@@ -16,7 +17,7 @@ export async function cargarModeloEdificio(id?: string) {
   try {
     const cargar = modulos[`./${id}/index.ts`];
     if (!cargar) throw new Error('Módulo desconocido');
-    const { default: modelo } = await cargar();
+    const { default: modelo } = await conPlazoOpcional(cargar);
     if (!modelo || (!modelo.edificios && typeof modelo.elementos !== 'function')) {
       throw new Error('El módulo no define edificios ni elementos');
     }

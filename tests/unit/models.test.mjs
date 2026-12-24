@@ -5,6 +5,7 @@ import { validarModeloLidar } from '../../src/lidar.ts';
 import { modoGeometria } from '../../src/modelos/modo.ts';
 import { integrarModelo, segmentosDePlanta } from '../../src/modelos/geometria.ts';
 import { Malla } from '../../src/mundo/malla.ts';
+import { conPlazoOpcional } from '../../src/recursos-opcionales.ts';
 
 const origen = { lat: 40, lon: -2, alt: 850 };
 const p = [0, 0, 2, 0, 0, 2];
@@ -53,4 +54,28 @@ test('un modelo inválido no deja malla ni colisiones parciales', () => {
   });
   assert.equal(m.triangulos, 1);
   assert.deepEqual(resultado, { plantas: [p], segmentos: [[0,0,2,0],[2,0,0,2],[0,2,0,0]] });
+});
+
+test('el visor conserva las partes LiDAR válidas aunque otra parte falle', () => {
+  const modelo = structuredClone(base);
+  modelo.partes.invalida = { ...modelo.partes.parte, cubierta: [[2, Infinity, 4]] };
+  // La parte defectuosa se encuentra antes de la válida y no consume su presupuesto.
+  modelo.partes = { invalida: modelo.partes.invalida, ...modelo.partes };
+  const escenario = { ...escena, edificios: [...escena.edificios, { ...escena.edificios[0], id: 'invalida' }] };
+  const omitidas = [];
+  assert.throws(() => validarModeloLidar(modelo, escenario), /Triángulos LiDAR inválidos en invalida/);
+  const { partes } = validarModeloLidar(modelo, escenario, (id) => omitidas.push(id));
+  assert.deepEqual(omitidas, ['invalida']);
+  assert.deepEqual([...partes.keys()], ['parte']);
+  assert.throws(() => validarModeloLidar({ ...modelo, version: 2 }, escenario, () => {}), /Versión/);
+});
+
+test('la espera opcional vence y aborta aunque el recurso no responda', async () => {
+  let señal;
+  await assert.rejects(conPlazoOpcional(signal => {
+    señal = signal;
+    return new Promise(() => {});
+  }, 10), /Tiempo de espera agotado/);
+  assert(señal.aborted);
+  assert.equal(await conPlazoOpcional(async () => 'disponible', 100), 'disponible');
 });

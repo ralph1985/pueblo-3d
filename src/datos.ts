@@ -1,4 +1,5 @@
 import type { OrigenEscena } from './geografia';
+import { conPlazoOpcional } from './recursos-opcionales.ts';
 import { MAX_BYTES_LIDAR, nombreArchivoLidar, validarModeloLidar, type Fuente, type ParteLidar } from './lidar.ts';
 
 export type Edificio = {
@@ -41,8 +42,8 @@ export type Datos = Json & { casco: Rejilla; entorno: Rejilla; colorCasco?: Uint
 
 export async function cargarDatos(nombre: string, archivoLidar?: string): Promise<Datos> {
   const base = import.meta.env.BASE_URL;
-  const recurso = async (archivo: string) => {
-    const r = await fetch(`${base}data/${archivo}`);
+  const recurso = async (archivo: string, signal?: AbortSignal) => {
+    const r = await fetch(`${base}data/${archivo}`, { signal });
     if (!r.ok) throw new Error(`${archivo}: HTTP ${r.status}`);
     return r;
   };
@@ -50,11 +51,17 @@ export async function cargarDatos(nombre: string, archivoLidar?: string): Promis
     if (!archivo) return;
     try {
       if (!nombreArchivoLidar(archivo)) throw new Error('Nombre de archivo LiDAR inválido');
-      const [respuesta, json] = await Promise.all([recurso(archivo), escena]);
-      if (Number(respuesta.headers.get('Content-Length')) > MAX_BYTES_LIDAR) throw new Error('Archivo LiDAR demasiado grande');
-      const binario = await respuesta.arrayBuffer();
-      if (binario.byteLength > MAX_BYTES_LIDAR) throw new Error('Archivo LiDAR demasiado grande');
-      return validarModeloLidar(JSON.parse(new TextDecoder().decode(binario)), json);
+      const cargarLidar = conPlazoOpcional(async signal => {
+        const respuesta = await recurso(archivo, signal);
+        if (Number(respuesta.headers.get('Content-Length')) > MAX_BYTES_LIDAR) throw new Error('Archivo LiDAR demasiado grande');
+        const binario = await respuesta.arrayBuffer();
+        if (binario.byteLength > MAX_BYTES_LIDAR) throw new Error('Archivo LiDAR demasiado grande');
+        return JSON.parse(new TextDecoder().decode(binario)) as unknown;
+      });
+      const [modelo, json] = await Promise.all([cargarLidar, escena]);
+      const resultado = validarModeloLidar(modelo, json,
+        (id, error) => console.warn(`Parte LiDAR ${id} omitida de ${archivo}`, error));
+      if (resultado.partes.size) return resultado;
     } catch (error) {
       console.warn(`Modelo LiDAR ${archivo} omitido`, error);
     }

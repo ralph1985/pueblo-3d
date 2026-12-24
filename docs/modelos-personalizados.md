@@ -14,7 +14,7 @@ El visor puede mejorar un inmueble catastral con una malla LiDAR o con un modelo
 | `src/geografia.ts`, `src/mundo/{malla,piezas,aparejo}.ts` | Transformación entre orígenes, acumulación de triángulos, primitivas y materiales compartidos. |
 | `docs/municipios/<id>.md` | Registro de fuentes, anclajes, licencias, decisiones y limitaciones de cada escena. |
 
-El visor selecciona geometría por parte catastral. En la vista predeterminada busca primero una sustitución personalizada, después una malla LiDAR válida y finalmente la geometría procedural. Si falla el JSON, la descarga del módulo o la construcción de una pieza, registra el motivo en consola y continúa con la alternativa disponible. Una pieza que falla se descarta antes de incorporar sus triángulos o colisiones. Los datos base `pueblo.json` y `terreno.bin` siguen siendo obligatorios en una escena activa.
+El visor selecciona geometría por parte catastral. En la vista predeterminada busca primero una sustitución personalizada, después una malla LiDAR válida y finalmente la geometría procedural. Si falla el JSON, la descarga del módulo o la construcción de una pieza, registra el motivo en consola y continúa con la alternativa disponible. La carga de cada recurso opcional dispone de hasta cinco segundos, incluida la lectura del cuerpo LiDAR. Al vencer el plazo, el visor continúa con los recursos disponibles. Si una parte LiDAR es inválida, se conservan las demás si el origen y los metadatos globales son correctos. La validación en CI sigue siendo estricta. Una pieza que falla se descarta antes de incorporar sus triángulos o colisiones. Los datos base `pueblo.json` y `terreno.bin` siguen siendo obligatorios en una escena activa.
 
 | Parámetro | Vista |
 | --- | --- |
