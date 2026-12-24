@@ -14,6 +14,20 @@ Este fork mantiene visores 3D experimentales y no comerciales generados con cart
 - Vercel es opcional, con un proyecto y una rama de producción por municipio. Mantén GIS fuera del build, excluye ramas cruzadas y bloquea escenarios pendientes. Sigue [la guía de despliegue](docs/deployment.md) y exige autorización para publicar.
 - Antes de fusionar, revisa el diff y la base de la PR, las atribuciones y datos si se modificaron, el resultado de CI y la preservación de la configuración municipal. Pide autorización cuando corresponda.
 
+## Fidelidad municipal
+
+1. Identifica las referencias catastrales y sus partes.
+2. Recopila Catastro, IGN/PNOA LiDAR, ortofotos, OpenStreetMap y fotografías propias o autorizadas.
+3. Obtén dimensiones y alturas de fuentes fiables. Identifica cada estimación como tal.
+4. Genera o modela la geometría.
+5. Intégrala con el sistema de modelos personalizados.
+6. Revisa materiales, posicionamiento, colisiones y rendimiento en móvil.
+7. Facilita una vista previa privada por Tailnet para la validación de Rafa.
+8. Documenta fuentes, aproximaciones y limitaciones.
+9. Prepara las PR compartidas y municipales en ese orden. Conserva `experiment/*` como respaldo durante la integración.
+
+Consulta la [guía de modelos personalizados](docs/modelos-personalizados.md) para el contrato del visor y la reproducción GIS.
+
 ## Worktrees locales
 
 - Mantén `~/dev/pueblo-3d` en la rama `common` como checkout principal.
