@@ -41,6 +41,21 @@ export function bola(m: Malla, x: number, y: number, z: number, r: number, c: st
   }
 }
 
+export function revolucion(m: Malla, x: number, z: number, perfil: [number, number][],
+  color: string, lados = 10, semilla = x) {
+  for (let i = 0; i < lados; i++) {
+    const t = i * 2 * Math.PI / lados, s = (i + 1) * 2 * Math.PI / lados;
+    const punto = (angulo: number, [y, r]: [number, number]): V3 =>
+      [x + r * Math.cos(angulo), y, z + r * Math.sin(angulo)];
+    const normal: V3 = [Math.cos((s + t) / 2), 0, Math.sin((s + t) / 2)];
+    const tono = matiz(color, azar(i + semilla), 0.075);
+    for (let j = 1; j < perfil.length; j++) {
+      const p = perfil[j - 1], q = perfil[j];
+      m.quad(punto(t, p), punto(s, p), punto(s, q), punto(t, q), tono, normal);
+    }
+  }
+}
+
 export function enEdificio(eds: Edificio[], x: number, z: number) {
   return eds.some((e) => { const b = caja(e.p); return x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && dentro(x, z, e.p); });
 }

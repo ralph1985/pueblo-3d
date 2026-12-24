@@ -30,6 +30,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run validate:data
+      - run: npm run validate:models
       - name: Exigir un escenario listo en palomares
         if: github.ref_name == 'palomares' || github.base_ref == 'palomares'
         run: npm run validate:data -- --require-ready

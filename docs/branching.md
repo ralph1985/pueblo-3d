@@ -10,6 +10,7 @@ noentiendox/pueblo-3d:main → main → common ┬→ palomares
 | `main` | Espejo exacto de `upstream/main`, sin commits propios |
 | `common` | Motor, UI, GIS, CI, pruebas y documentación compartida |
 | `palomares`, `belmontejo` | Configuración, fuentes verificadas, ajustes y datos del municipio |
+| `experiment/*` | Pruebas y respaldo durante la integración. Las mejoras se trasladan mediante PR separadas |
 
 `origin` apunta al fork `ralph1985/pueblo-3d` y `upstream` al original `noentiendox/pueblo-3d`.
 
