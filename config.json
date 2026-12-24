@@ -2,6 +2,8 @@
   "id": "palomares",
   "nombre": "Palomares del Campo",
   "estado": "listo",
+  "modeloLidar": "iglesia-lidar.json",
+  "modeloEdificio": "palomares",
   "descripcion": "Recreación experimental de Palomares del Campo (Cuenca) en 3D a partir de datos geográficos abiertos.",
   "casco": {
     "sur": 39.9413,
