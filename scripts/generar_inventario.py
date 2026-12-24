@@ -165,6 +165,7 @@ def main():
     for id_, anterior in partes.items():
         if id_ not in ids:
             anterior["bloqueada"] = "La referencia ya no figura en Catastro"
+            anterior["validacion"] = "pendiente"
             congeladas.append(id_)
     for e in mapa.escena["edificios"]:
         id_ = e["id"]
@@ -175,6 +176,7 @@ def main():
         anterior = partes.get(id_,{})
         if anterior and (anterior.get("huella") != huella or anterior.get("bloqueada")):
             anterior["bloqueada"] = "Huella o referencia pendiente de cotejo"
+            anterior["validacion"] = "pendiente"
             congeladas.append(id_)
             continue
         protegido = ref in base["protegidas"]
@@ -184,6 +186,7 @@ def main():
                     "formaCubierta":"dos aguas (procedural)", "colorFachada":e.get("fachada",{}).get("c")}
         if anterior and any(anterior["original"].get(k)!=original[k] for k in ("plantas","colorCubierta","h1","colorFachada")):
             anterior["bloqueada"] = "La escena base cambió los atributos de partida"
+            anterior["validacion"] = "pendiente"
             congeladas.append(id_)
             continue
         attrs = {}
@@ -242,10 +245,16 @@ def main():
                 k:{"antes":anterior.get("atributos",{}).get(k,{}).get("valor",original.get(k)), "después":attrs[k]["valor"],
                    "fuentes":attrs[k]["fuentes"], "principal":attrs[k]["principal"], "confianza":attrs[k]["confianza"]} for k in nuevos}}
             hist = hist+[evento]
-        partes[id_] = {"referencia":ref,"huella":huella,"validacion":"validado" if protegido else anterior.get("validacion","pendiente"),
+        ficha = {"referencia":ref,"huella":huella,
                        "original":original if not protegido else {"plantas":e["plantas"],"colorCubierta":e["color"],"h1":e["h1"]},
                        "atributos":attrs,"fotos":sorted({foto for v in attrs.values() for foto in v.get("fotos",[])}),
                        "pendientes":[] if protegido else sorted(PENDIENTES-attrs.keys()),"historial":hist}
+        # Una regeneración idéntica no borra una aprobación. Cualquier cambio
+        # de la ficha, incluida la evidencia, exige una nueva revisión.
+        anterior_sin_validacion = {k:v for k,v in anterior.items() if k != "validacion"}
+        ficha["validacion"] = (anterior.get("validacion", "pendiente") if ficha == anterior_sin_validacion
+                               else "validado" if protegido and not anterior else "pendiente")
+        partes[id_] = ficha
     lotes = prev.get("lotes",{})
     lotes[a.lote] = {
         "fecha":a.fecha, "fotos":sorted(k for k,v in catalogo.items() if v["lote"]==a.lote),

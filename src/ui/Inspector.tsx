@@ -1,21 +1,15 @@
 import { useMemo, useState } from 'react';
 import type { Datos } from '../datos';
 import { ESTADOS, etiquetas, estado, type Estado, type Ficha, type Inventario } from '../inventario';
-import { modoGeometria } from '../modelos/modo';
+import { compararGeometria, modoGeometria } from '../modelos/modo';
 import './inspector.css';
 
 const TODOS = Object.keys(ESTADOS) as Estado[];
-type Props = { datos: Datos; inventario?: Inventario; fichas: Map<string, Ficha> };
+type Props = { datos: Datos; inventario?: Inventario; fichas: Map<string, Ficha>; aplicados: ReadonlyMap<string, string[]> };
 const camino = (p: number[]) => p.reduce((d, x, i) => i % 2 ? d : `${d}${i ? 'L' : 'M'}${x},${p[i+1]} `, '') + 'Z';
 const valor = (v: string | number | null) => v === null ? 'sin dato' : typeof v === 'number' ? v.toLocaleString('es') : v;
 
-function enlace(params: Record<string, string>) {
-  const url = new URL(location.href);
-  for (const [k,v] of Object.entries(params)) url.searchParams.set(k,v);
-  return url.search + url.hash;
-}
-
-export default function Inspector({ datos, inventario, fichas }: Props) {
+export default function Inspector({ datos, inventario, fichas, aplicados }: Props) {
   const [mostrar,setMostrar] = useState(false);
   const [filtro,setFiltro] = useState<Estado | ''>('');
   const [seleccion,setSeleccion] = useState('');
@@ -25,7 +19,11 @@ export default function Inspector({ datos, inventario, fichas }: Props) {
   })),[datos,fichas,inventario]);
   const e = datos.edificios.find(b => b.id===seleccion), f = fichas.get(seleccion);
   const zona = datos.casco;
-  const p = new URLSearchParams(location.search);
+  const url = new URL(location.href);
+  url.searchParams.set('go', '1');
+  const p = url.searchParams;
+  const enVista = aplicados.get(seleccion) ?? [];
+  const documentados = Object.values(f?.atributos ?? {}).filter(a => a.estado !== 'desconocido').length;
   const enriquecida = modoGeometria(p) === 'personalizado' && p.get('enriquecimiento') !== '0';
   const w = (zona.nx-1)*zona.paso, h = (zona.nz-1)*zona.paso;
   const vistas = partes.filter(p => !filtro || p.estilo===filtro);
@@ -39,11 +37,12 @@ export default function Inspector({ datos, inventario, fichas }: Props) {
         <h2>Edificios · {datos.origen.nombre}</h2>
         {(!inventario || !fichas.size) && <p role="status">No hay fichas compatibles disponibles. Se muestra la escena base.</p>}
         <p>Partes por fuente · {enriquecida ? 'Vista enriquecida' : 'Comparación con escena previa'}</p>
+        <p>Partes con atributos aplicados en esta vista: {aplicados.size}.</p>
         <nav className="inspector-comparar" aria-label="Comparar escenas">
-          <a href={enlace({enriquecimiento:'1',modelo:'personalizado',go:'1'})}>Después</a>
-          <a href={enlace({enriquecimiento:'0',modelo:'personalizado',go:'1'})}>Antes</a>
-          <a href={enlace({modelo:'lidar',go:'1'})}>LiDAR previo</a>
-          <a href={enlace({modelo:'original',go:'1'})}>Original</a>
+          <a href={compararGeometria(url, 'personalizado', true)}>Después</a>
+          <a href={compararGeometria(url, 'personalizado', false)}>Antes</a>
+          <a href={compararGeometria(url, 'lidar')}>LiDAR previo</a>
+          <a href={compararGeometria(url, 'original')}>Original</a>
         </nav>
         <div className="inspector-leyenda" aria-label="Filtrar por estado">
           <button type="button" aria-pressed={filtro===''} onClick={() => {setFiltro('');setSeleccion('');}}>Todas</button>
@@ -72,8 +71,11 @@ export default function Inspector({ datos, inventario, fichas }: Props) {
           <p>{e.id} · {ESTADOS[estado(f, !!datos.partesLidar?.has(e.id), inventario)].etiqueta}</p>
           <p>Plantas en escena: {f?.original.plantas ?? e.plantas ?? 'sin dato'}{e.color && ` · Color previo ${e.color}`}</p>
           {f?.validacion === 'validado' && <p>Parte validada.</p>}
+          {f && <p>Atributos documentados: {documentados}. Aplicados en esta vista: {enVista.length}.</p>}
           {f && Object.entries(f.atributos).map(([k,a]) => <div key={k} className="inspector-atributo">
             <strong>{etiquetas[k] ?? k} · {valor(a.valor)}{k==='altura'?' m':''}</strong>
+            <p>{a.estado === 'desconocido' ? 'Sin documentar' : enVista.includes(k)
+              ? 'Documentado y aplicado' : 'Documentado · sin aplicar en esta vista'}</p>
             <p>{a.estado} · confianza {a.confianza}{a.fecha? ` · ${a.fecha}`:''}</p>
             <p>{a.detalle}</p>
             {f.original[k] != null && <p>Antes: {valor(f.original[k])}{k==='altura'?' m':''}.</p>}

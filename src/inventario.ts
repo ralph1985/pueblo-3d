@@ -200,38 +200,55 @@ export function estado(f: Ficha | undefined, lidar: boolean, i?: Inventario): Es
   return 'original';
 }
 
-export function aplicarInventario(d: Datos, i: Inventario, fichas: Map<string, Ficha>): Datos {
-  const protegidas = new Set(i.protegidas);
-  const creditos = new Map(d.attribution.fuentes.map(f => [f.nombre + f.url, f]));
-  const edificios = d.edificios.map((e): Edificio => {
+type Aplicacion = { rasgos: RasgosEdificio; atributos: string[] };
+
+export function seleccionarAplicaciones(
+  escena: EscenaInventario, inventario: Inventario, fichas: ReadonlyMap<string, Ficha>,
+  reservadas: ReadonlySet<string>,
+) {
+  const protegidas = new Set(inventario.protegidas);
+  const aplicaciones = new Map<string, Aplicacion>();
+  for (const e of escena.edificios) {
     const f = fichas.get(e.id);
-    if (!f || protegidas.has(f.referencia) || e.fachada || e.especial || e.estado) return e;
+    // Las mallas especiales tienen prioridad sobre la geometría procedural.
+    if (!f || reservadas.has(e.id) || protegidas.has(f.referencia) || e.fachada || e.especial || e.estado) continue;
     const util = (k: string) => {
       const a = f.atributos[k];
-      return a && a.estado !== 'desconocido' && (a.estado === 'verificado' || a.confianza !== 'baja') ? a : undefined;
+      return a && a.estado !== 'desconocido' && (a.estado === 'verificado' || a.confianza !== 'baja') ? a.valor : undefined;
     };
-    const alt = util('altura')?.valor;
-    const alero = typeof alt === 'number' ? alt - d.origen.alt : undefined;
+    const alt = util('altura');
+    const alero = typeof alt === 'number' ? alt - escena.origen.alt : undefined;
     const rasgos: RasgosEdificio = {
       alero: alero !== undefined && alero - e.h1 >= .9 && alero - e.h1 <= 18 ? alero : undefined,
-      cubierta: color(util('colorCubierta')?.valor),
-      fachada: color(util('colorFachada')?.valor),
-      cuatroAguas: util('formaCubierta')?.valor === 'cuatro aguas',
-      mamposteria: util('materialFachada')?.valor === 'mampostería',
+      cubierta: color(util('colorCubierta')),
+      fachada: color(util('colorFachada')),
+      cuatroAguas: util('formaCubierta') === 'cuatro aguas',
+      mamposteria: util('materialFachada') === 'mampostería',
     };
-    const aplicados = [
+    const correspondencias = [
       ['altura', rasgos.alero !== undefined], ['colorCubierta', rasgos.cubierta], ['colorFachada', rasgos.fachada],
       ['formaCubierta', rasgos.cuatroAguas], ['materialFachada', rasgos.mamposteria],
     ] as const;
-    if (!aplicados.some(([, aplica]) => aplica)) return e;
-    for (const [clave, aplica] of aplicados) {
-      if (!aplica) continue;
+    const atributos = correspondencias.filter(([, aplica]) => aplica).map(([clave]) => clave);
+    if (atributos.length) aplicaciones.set(e.id, { rasgos, atributos });
+  }
+  return aplicaciones;
+}
+
+export function aplicarInventario(
+  d: Datos, i: Inventario, fichas: ReadonlyMap<string, Ficha>, aplicaciones: ReadonlyMap<string, Aplicacion>,
+): Datos {
+  const creditos = new Map(d.attribution.fuentes.map(f => [f.nombre + f.url, f]));
+  const edificios = d.edificios.map((e): Edificio => {
+    const aplicacion = aplicaciones.get(e.id), f = fichas.get(e.id);
+    if (!aplicacion || !f) return e;
+    for (const clave of aplicacion.atributos) {
       for (const id of f.atributos[clave].fuentes) {
         const { nombre, licencia, url } = i.fuentes[id];
         if (url && licencia) creditos.set(nombre + url, { nombre, licencia, url });
       }
     }
-    return { ...e, rasgos };
+    return { ...e, rasgos: aplicacion.rasgos };
   });
   return { ...d, edificios, attribution: { ...d.attribution, fuentes: [...creditos.values()] } };
 }

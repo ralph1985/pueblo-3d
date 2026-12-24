@@ -60,7 +60,7 @@ El recurso es opcional, con límite de carga y comprobación de cada parte. La c
 
 - `?inspector=1` activa el plano de estados, los filtros, los enlaces de comparación y la ficha por parte.
 - `?enriquecimiento=0` conserva la escena anterior al inventario y sus modelos personalizados.
-- `?modelo=original`, `?lidar=0` y `?modelo=lidar` conservan sus significados previos.
-- El informe cuenta las correcciones por fuente **principal** y atributo. Una parte con LiDAR y fotografía puede figurar en ambas categorías. El plano indica un estado prioritario para que los colores sigan siendo legibles.
+- `?modelo=original`, `?lidar=0` y `?modelo=lidar` conservan sus significados previos. Los enlaces de comparación limpian el alias antiguo `lidar=0` y los parámetros que no correspondan antes de elegir otra vista.
+- El inspector indica qué atributos documentados se aplican en la vista actual. El informe separa documentación y aplicación en el modo enriquecido predeterminado. Comparte las reglas de elegibilidad del visor, con exclusión de las partes reservadas por modelos municipales o LiDAR. Usa la fuente **principal** de cada atributo. Una parte con LiDAR y fotografía puede figurar en ambas categorías. El plano indica un estado prioritario para que los colores sigan siendo legibles.
 
 Para abrir el primer lote en Palomares, parte de sus insumos cartográficos, crea su catálogo, protege las referencias de su iglesia personalizada y comprueba la escena sin inventario antes de registrar las primeras fichas. Para próximos vuelos, cubre los sectores con mayor número de fichas pendientes y añade vistas oblicuas de esquina y del lado opuesto de las fachadas. Combina pasadas con solapamiento y desplazamiento real de la cámara.
