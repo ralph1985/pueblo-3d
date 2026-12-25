@@ -72,6 +72,8 @@ En una sustitución, usa como referencia el perímetro `edificio.p` y sus huecos
 
 `Malla.tri` y `Malla.quad` agrupan geometría y color. Usa `prisma` para cuerpos rectos y `bola` para remates simples y `revolucion` para balaustres o perfiles circulares. `marcoPared` aplica aparejo según el tramo de fachada. `marcoCubierta` proyecta la teja sobre el plano usando el gradiente de altura. Restablece `malla.marco = null` al cambiar a caras sin aparejo. Evita un objeto o material nuevo por cada teja, sillar u ornamento.
 
+Si las fotografías muestran que una tapia generada no existe, declara en `sinTapias` los polígonos `[x, z, …]` de la escena que deben quedar despejados. El visor recorta esos tramos antes de construir la geometría y las colisiones.
+
 ## Colisiones y revisión
 
 Una parte sustituida conserva las paredes de colisión del perímetro y los huecos catastrales. Devuelve `segmentos` y, si corresponde, `plantas` adicionales para impedir que el jugador atraviese cuerpos salientes o aparezca dentro de ellos. El motor usa segmentos 2D para el movimiento y plantas para buscar un punto libre. No deduzcas la colisión del conjunto de triángulos decorativos. En el caso de un interior transitable, primero verifica si encaja en el sistema existente de salas y pasos.
