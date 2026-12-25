@@ -117,3 +117,15 @@ El recorte PNOA del entorno usa EPSG:25830 (X 534575–534765, Y 4421495–44216
 Una tercera fotografía aérea facilitada por Rafa muestra la barrera roja del ruedo con remate claro, el callejón, la barandilla y el tono gris del graderío. También confirma el color verde de las caras interiores del frontón y las líneas blancas y amarillas de su solera. Se incorporan como aproximaciones visuales, conservando las plantas, cotas y colisiones existentes. La toma no permite medir los espesores, fijar los accesos del ruedo ni comprobar el cerramiento del pádel. La ubicación de esta última pista sigue basada en las vistas generales y la ortofoto. El archivo queda fuera de Git en `data/raw/plaza-toros/foto-fronton.jpg`. Una segunda vista a nivel del frontón confirma que los paños verdes sobresalen mucho sobre la solera. Se elevan ambos muros con alturas aproximadas de 7,2 y 5,8 m según su escala visual; son estimaciones, pendientes de medición.
 
 El pabellón, los muros del frontón y el vaso pequeño incorporan colisiones. Las superficies pavimentadas siguen el terreno y no bloquean el paso. La prueba conserva los brutos en `data/raw/plaza-toros/`, excluido de Git.
+
+## Plaza del Coso
+
+Las fotografías aportadas muestran una fuente en el centro de una plaza pavimentada y arbolada. Se añade una fuente circular esquemática en el centro identificado sobre el recorte PNOA (aprox. 39,946244 N, 2,598720 O). Su forma y dimensiones son aproximadas. Las demás fachadas fotografiadas siguen pendientes de identificación catastral y modelado individual. Los originales permanecen fuera del repositorio.
+
+El alzado simplificado del Ayuntamiento se sitúa sobre la arista de la parte catastral `4321010VK3242S_part3`, coincidente con el Ayuntamiento en OpenStreetMap. Las fotografías aportan el blanco de la fachada, las persianas rojizas y los balcones oscuros. El número y la distribución de los huecos son aproximados y necesitan revisión visual.
+
+La torre con reloj se representa con cubierta de teja y esfera simplificada. Su colocación y altura son aproximaciones visuales pendientes de comprobación.
+
+El cruce de Catastro con PNOA sitúa la parte `4321017VK3242S_part4` en la construcción con cubierta azul al sur de la plaza. La asignación provisional al bar era incorrecta y se ha retirado. Las fotos de calle no bastan por sí solas para asignar con seguridad el bar y el edificio con terraza a sus partes catastrales.
+
+El dibujo estrellado de la fuente y el mástil con altavoces de la torre se representan de forma simplificada a partir de las fotos.
