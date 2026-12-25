@@ -7,6 +7,8 @@ import { nave } from './nave';
 import { local, vertice, type Planta } from './piezas';
 import { portada } from './portada';
 import { torre } from './torre';
+import { PLAZA_TOROS, plazaToros } from './ruedo';
+import { AUXILIAR_PISCINA, NAVE_ESTE, auxiliarPiscina, entornoPlaza, naveEste } from './complejo';
 
 const CUERPO = '4323502VK3242S_part1';
 const ANEXO = '4323502VK3242S_part2';
@@ -59,7 +61,11 @@ function dibujar(m: Malla, datos: Datos, edificio: Edificio, id: keyof typeof LI
 }
 
 const modelo: ModeloMunicipal = {
+  elementos: entornoPlaza,
   edificios: {
+    [PLAZA_TOROS]: plazaToros,
+    [AUXILIAR_PISCINA]: auxiliarPiscina,
+    [NAVE_ESTE]: naveEste,
     [CUERPO]: (m, datos, edificio) => dibujar(m, datos, edificio, CUERPO),
     [ANEXO]: (m, datos, edificio) => dibujar(m, datos, edificio, ANEXO),
   },
