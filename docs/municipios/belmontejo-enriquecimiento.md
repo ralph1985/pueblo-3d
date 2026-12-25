@@ -6,8 +6,8 @@ El informe cuenta la aplicación en el modo enriquecido predeterminado. Las fila
 
 | Evidencia | Edificios documentados | Partes documentadas | Edificios con aplicación | Partes con aplicación |
 | --- | ---: | ---: | ---: | ---: |
-| Total con atributos | 226 | 269 | 225 | 268 |
-| LiDAR | 161 | 180 | 159 | 178 |
+| Total con atributos | 226 | 269 | 223 | 266 |
+| LiDAR | 161 | 180 | 157 | 176 |
 | Ortofoto | 99 | 117 | 99 | 117 |
 | Fotografía directa | 4 | 5 | 4 | 5 |
 | Cubiertas | 102 | 122 | 102 | 122 |
@@ -19,7 +19,7 @@ Partes validadas: **2**. Fichas bloqueadas o incompatibles: **0**.
 
 | Atributo | Partes documentadas | Partes con aplicación |
 | --- | ---: | ---: |
-| Alturas de alero | 180 | 178 |
+| Alturas de alero | 180 | 176 |
 | Número de plantas | 0 | 0 |
 | Color de cubierta | 122 | 122 |
 | Forma de cubierta | 1 | 1 |
@@ -39,7 +39,7 @@ El plano del inspector localiza cada parte y permite filtrar las que carecen de 
 | --- | ---: | ---: | ---: | ---: |
 | NO | 70 | 22 | 4 | 46 |
 | NE | 426 | 138 | 0 | 288 |
-| SO | 127 | 41 | 1 | 86 |
+| SO | 127 | 39 | 1 | 88 |
 | SE | 157 | 67 | 0 | 90 |
 
 - Prioriza la cobertura general de los sectores **NE y SE**. Empieza por las manzanas grises del inspector.

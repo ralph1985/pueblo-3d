@@ -21,7 +21,7 @@ const h = (metros: number) => ACERA + metros;
 
 // Pared vista desde fuera entre su esquina izquierda y derecha. Las medidas
 // `x` se cuentan desde la izquierda, como en las fotografías.
-function lienzo(izquierda: Punto, derecha: Punto) {
+export function lienzo(izquierda: Punto, derecha: Punto) {
   const dx = izquierda[0] - derecha[0], dz = izquierda[1] - derecha[1], L = Math.hypot(dx, dz);
   const p = new Pared(derecha[0], derecha[1], dx / L, dz / L, L);
   return {
@@ -32,9 +32,9 @@ function lienzo(izquierda: Punto, derecha: Punto) {
     },
   };
 }
-type Lienzo = ReturnType<typeof lienzo>;
+export type Lienzo = ReturnType<typeof lienzo>;
 
-function barra(m: Malla, a: V3, b: V3, r: number, c: string) {
+export function barra(m: Malla, a: V3, b: V3, r: number, c: string) {
   const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz);
   const lado: V3 = l > .001 ? [-dz / l * r, 0, dx / l * r] : [r, 0, 0];
   const otro: V3 = l > .001 ? [0, r, 0] : [0, 0, r];
@@ -46,7 +46,7 @@ function barra(m: Malla, a: V3, b: V3, r: number, c: string) {
   }
 }
 
-function ventana(m: Malla, f: Lienzo, x: number, ancho: number, pie: number, cima: number, persiana: number) {
+export function ventana(m: Malla, f: Lienzo, x: number, ancho: number, pie: number, cima: number, persiana: number) {
   const x0 = x - ancho / 2, x1 = x + ancho / 2, bajo = cima - (cima - pie) * persiana;
   f.caja(m, x0 + .04, x1 - .04, bajo, cima - .03, -.2, -.14, PERSIANA);
   f.caja(m, x - .03, x + .03, pie, bajo, -.21, -.17, MADERA);
@@ -54,7 +54,7 @@ function ventana(m: Malla, f: Lienzo, x: number, ancho: number, pie: number, cim
   f.caja(m, x0, x1, pie, pie + .06, -.21, -.16, MADERA);
 }
 
-function reja(m: Malla, f: Lienzo, x: number, ancho: number, pie: number, cima: number) {
+export function reja(m: Malla, f: Lienzo, x: number, ancho: number, pie: number, cima: number) {
   const n = Math.round(ancho / .14);
   for (let i = 0; i <= n; i++) {
     const s = f.s(x - ancho / 2 + i * ancho / n);

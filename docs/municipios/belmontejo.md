@@ -113,3 +113,17 @@ Modelo experimental de `6183022WK5068S_part1` en `src/modelos/belmontejo/ayuntam
 - **Estimado:** posiciones y dimensiones de huecos, balcones, esquinales, escalones y rampa, medidas sobre las fotografías rectificadas. La cubierta a cuatro aguas y su cumbrera se interpretan a partir de los aleros.
 - **Sin evidencia:** la trasera y el lateral noreste quedan lisos. Los rótulos se representan sin texto.
 - **Discrepancias:** Catastro declara una planta y las fotografías muestran dos. El MDT05 baja unos 4,7 m a lo largo del lateral suroeste, un desnivel que las fotografías no parecen mostrar. Falta comprobarlo sobre el terreno.
+
+## Viviendas de calle
+
+Modelos experimentales en `src/modelos/belmontejo/casas.ts`, a partir de la huella de Catastro y diez fotografías propias del 25 de diciembre de 2026, que quedan fuera del repositorio.
+
+| Referencia | Rasgos | Partes |
+| --- | --- | ---: |
+| `6083004WK5068S` | Encalada, zócalo de laja, porche y cancela | 3 |
+| `6083010WK5068N` | Ladrillo visto, patio con verja y escalera exterior | 3 |
+| `6183811WK5068S` | Ladrillo y revoco, balaustrada y portón | 1 |
+
+- **Estimado:** alturas, huecos, cubiertas, chimeneas, verjas y escaleras, a ojo o sobre fotografías rectificadas.
+- **Sin evidencia:** las traseras quedan lisas o simplificadas. No se reproducen vehículos, matrículas ni números de portal.
+- **Tapias:** el módulo declara en `sinTapias` las zonas donde las fotografías muestran que no existen las tapias generadas.
