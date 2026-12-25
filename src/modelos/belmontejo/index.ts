@@ -3,6 +3,7 @@ import { transformarEscena } from '../../geografia';
 import type { Malla } from '../../mundo/malla';
 import { segmentosDePlanta } from '../geometria';
 import { ayuntamiento } from './ayuntamiento';
+import { CASAS, DESPEJADO } from './casas';
 import type { ModeloMunicipal } from '../modelo';
 import type { Punto } from './geometria';
 import { nave } from './nave';
@@ -44,16 +45,19 @@ function dibujar(m: Malla, datos: Datos, edificio: Edificio) {
     return [u, v];
   });
   const coincide = (id: string) => edificio.id === id ? ordenar(contorno, pares(HUELLAS[id])) : undefined;
+  const casa = CASAS[edificio.id];
+  const vivienda = casa && ordenar(contorno, pares(casa.huella));
+  if (casa && !vivienda) return false as const;
   const consistorio = coincide(CONSISTORIO);
   const cuerpo = ordenar(contorno, pares(HUELLAS[CUERPO]));
-  const planta = consistorio ?? cuerpo ?? ordenar(contorno, pares(HUELLAS[CAMPANARIO]));
+  const planta = vivienda ?? consistorio ?? cuerpo ?? ordenar(contorno, pares(HUELLAS[CAMPANARIO]));
   if (!planta) return false as const;
   const suelo = ([x, z]: Punto) => {
     const [ex, y, ez] = aEscena([x, 0, z]);
     return alturaTerreno(datos, ex, ez) - y;
   };
-  const salientes = consistorio ? ayuntamiento(m, planta, suelo) : cuerpo ? nave(m, planta, suelo) : [];
-  if (!consistorio && !cuerpo) torre(m, planta, suelo);
+  const salientes = vivienda ? casa.dibujar(m, vivienda, suelo) : consistorio ? ayuntamiento(m, planta, suelo) : cuerpo ? nave(m, planta, suelo) : [];
+  if (!vivienda && !consistorio && !cuerpo) torre(m, planta, suelo);
 
   for (let i = 0; i < m.pos.length; i += 3) {
     const [x, y, z] = aEscena([m.pos[i], m.pos[i + 1], m.pos[i + 2]]);
@@ -68,5 +72,6 @@ function dibujar(m: Malla, datos: Datos, edificio: Edificio) {
   return { plantas, segmentos: plantas.flatMap(segmentosDePlanta) };
 }
 
-const modelo: ModeloMunicipal = { edificios: { [CUERPO]: dibujar, [CAMPANARIO]: dibujar, [CONSISTORIO]: dibujar } };
+const modelo: ModeloMunicipal = { sinTapias: DESPEJADO, edificios: { [CUERPO]: dibujar, [CAMPANARIO]: dibujar, [CONSISTORIO]: dibujar,
+  ...Object.fromEntries(Object.keys(CASAS).map(id => [id, dibujar])) } };
 export default modelo;
