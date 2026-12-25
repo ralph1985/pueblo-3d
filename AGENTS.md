@@ -32,6 +32,7 @@ Lee la guía que corresponda a la tarea antes de cambiar nada:
 | Tarea | Guía |
 | --- | --- |
 | Arranque, controles y comprobaciones | [README](README.md) |
+| Pruebas de navegador y renderizado | [Pruebas](docs/pruebas.md) |
 | Ramas, PR y sincronización | [Flujo de ramas](docs/branching.md) |
 | Añadir o regenerar un municipio | [Municipios](docs/municipios.md) |
 | Modelos propios y mallas LiDAR | [Modelos personalizados](docs/modelos-personalizados.md) |
