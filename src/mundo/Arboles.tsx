@@ -30,6 +30,15 @@ function geometria(f: Forma): BufferGeometry {
   return g;
 }
 
+/** Copas como elipsoides, para los choques del dron. */
+export function copas(arboles: number[][], suelo: (x: number, z: number) => number) {
+  return arboles.map(([x, z, r, t]) => {
+    const f = FORMAS[t] ?? FORMAS[0];
+    const esc = (r / 1.6) * f.escala, alto = esc * (0.85 + azar(x * 31 + z) * 0.35);
+    return { x, z, y: suelo(x, z) + (f.alturaCopa + f.copa[1] * 0.4) * alto, rh: f.copa[0] * esc * 0.85, rv: f.copa[1] * alto * 0.85 };
+  });
+}
+
 export function Arboles({ datos, suelo, sombras }: { datos: Datos; suelo: (x: number, z: number) => number; sombras: boolean }) {
   const geos = useMemo(() => FORMAS.map(geometria), []);
   const porTipo = useMemo(() => FORMAS.map((_, t) => (datos.arboles ?? []).filter((a) => a[3] === t)), [datos]);

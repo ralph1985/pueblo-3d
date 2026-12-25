@@ -7,6 +7,7 @@ import { cargarModeloEdificio, type ModeloMunicipal } from './modelos/modelo';
 import { despejarTapias } from './modelos/tapias';
 import { modoGeometria } from './modelos/modo';
 import { Mapa } from './ui/Mapa';
+import MarcadorDron from './ui/Dron';
 import { aplicarInventario, cargarInventario, seleccionarAplicaciones, validarInventario, type Ficha, type Inventario } from './inventario';
 import avisoLicencia from '../NOTICE?raw';
 
@@ -77,6 +78,7 @@ export default function App() {
       {TACTIL ? <MandosTactiles /> : <RatonEscritorio />}
       <Rotulo />
       {datos && <Mapa datos={datos} />}
+      {datos && <Vuelo />}
       {inspeccionar && escena && <Suspense fallback={null}>
         <Inspector datos={escena.datos} inventario={escena.inventario} fichas={escena.fichas} aplicados={escena.aplicados} />
       </Suspense>}
@@ -131,42 +133,66 @@ function RatonEscritorio() {
 
 function MandosTactiles() {
   const dentro = useUi((u) => u.dentro);
+  const dron = useUi((u) => u.dron);
   const joy = useRef<{ id: number; x: number; y: number } | null>(null);
   const mira = useRef<{ id: number; x: number; y: number } | null>(null);
   const [pomo, setPomo] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
   const R = 56;
+  const [pomo2, setPomo2] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
   if (!dentro) return null;
+  const palanca = (o: { x: number; y: number }, e: React.PointerEvent) => {
+    let dx = e.clientX - o.x, dy = e.clientY - o.y;
+    const l = Math.hypot(dx, dy);
+    if (l > R) { dx *= R / l; dy *= R / l; }
+    return { x: o.x, y: o.y, dx, dy };
+  };
   const abajo = (e: React.PointerEvent) => {
     (e.target as Element).setPointerCapture(e.pointerId);
     if (e.clientX < innerWidth / 2 && !joy.current) {
       joy.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
       setPomo({ x: e.clientX, y: e.clientY, dx: 0, dy: 0 });
-    } else if (!mira.current) mira.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    } else if (!mira.current) {
+      mira.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      if (dron) setPomo2({ x: e.clientX, y: e.clientY, dx: 0, dy: 0 });
+    }
   };
   const mueve = (e: React.PointerEvent) => {
     const j = joy.current, m = mira.current;
     if (j && e.pointerId === j.id) {
-      let dx = e.clientX - j.x, dy = e.clientY - j.y;
-      const l = Math.hypot(dx, dy);
-      if (l > R) { dx *= R / l; dy *= R / l; }
-      entrada.joyX = dx / R; entrada.joyY = dy / R;
-      setPomo({ x: j.x, y: j.y, dx, dy });
+      const p = palanca(j, e);
+      entrada.joyX = p.dx / R; entrada.joyY = p.dy / R;
+      setPomo(p);
     } else if (m && e.pointerId === m.id) {
-      girar(e.clientX - m.x, e.clientY - m.y, SENS_DEDO);
-      m.x = e.clientX; m.y = e.clientY;
+      // En el dron, el lado derecho es una segunda palanca en lugar de mirar.
+      if (dron) {
+        const p = palanca(m, e);
+        entrada.joy2X = p.dx / R; entrada.joy2Y = p.dy / R;
+        setPomo2(p);
+      } else {
+        girar(e.clientX - m.x, e.clientY - m.y, SENS_DEDO);
+        m.x = e.clientX; m.y = e.clientY;
+      }
     }
   };
   const arriba = (e: React.PointerEvent) => {
     if (joy.current?.id === e.pointerId) { joy.current = null; entrada.joyX = entrada.joyY = 0; setPomo(null); }
-    if (mira.current?.id === e.pointerId) mira.current = null;
+    if (mira.current?.id === e.pointerId) { mira.current = null; entrada.joy2X = entrada.joy2Y = 0; setPomo2(null); }
   };
   return (
     <div className="tactil" onPointerDown={abajo} onPointerMove={mueve} onPointerUp={arriba} onPointerCancel={arriba}>
       {pomo
         ? <div className="joy" style={{ left: pomo.x, top: pomo.y }}><div className="pomo" style={{ transform: `translate(${pomo.dx}px, ${pomo.dy}px)` }} /></div>
-        : <div className="joy fantasma"><div className="pomo" /></div>}
+        : <div className={dron ? 'joy fantasma dron' : 'joy fantasma'}><div className="pomo" /></div>}
+      {dron && (pomo2
+        ? <div className="joy" style={{ left: pomo2.x, top: pomo2.y }}><div className="pomo" style={{ transform: `translate(${pomo2.dx}px, ${pomo2.dy}px)` }} /></div>
+        : <div className="joy fantasma derecho"><div className="pomo" /></div>)}
     </div>
   );
+}
+
+function Vuelo() {
+  const dron = useUi((u) => u.dron), dentro = useUi((u) => u.dentro);
+  return dron && dentro ? <MarcadorDron /> : null;
 }
 
 function Rotulo() {

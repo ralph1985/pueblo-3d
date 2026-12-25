@@ -35,6 +35,23 @@ La rama por defecto, `common`, contiene el motor sin ningún escenario: al arran
 | Vista aérea | V | Botón en pantalla |
 | Ir rápido | R | Botón en pantalla |
 | Plano | M | Tocar el minimapa |
+| Modo dron | F | Botón en pantalla |
+
+### Modo dron
+
+Vuelo en primera persona como con un dron de carreras (FPV), con gravedad, inercia y choques contra edificios y árboles. Las palancas siguen el reparto Mode 2; con el gas centrado el dron se sostiene.
+
+| Acción | Teclado y ratón | Gamepad | Táctil |
+| --- | --- | --- | --- |
+| Gas | W / S | Stick izquierdo, vertical | Palanca izquierda, vertical |
+| Guiñada | A / D | Stick izquierdo, horizontal | Palanca izquierda, horizontal |
+| Cabeceo y alabeo | Flechas o ratón | Stick derecho | Palanca derecha |
+| A fondo | Mayús | Recorrido completo | Recorrido completo |
+| Acro / Nivelado | T | Y | Botón |
+| Inclinación de cámara | C | — | Botón |
+| Reiniciar | R | A | Botón |
+
+En **Acro** (por defecto con teclado) el dron no se endereza solo: mantiene la inclinación que le des, como en las carreras. En **Nivelado** (por defecto en táctil) vuelve a la horizontal al soltar, y el ratón controla la guiñada.
 
 Añade `?calidad=baja` a la dirección para reducir sombras, suavizado y detalle.
 
