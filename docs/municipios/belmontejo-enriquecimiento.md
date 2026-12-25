@@ -53,16 +53,6 @@ El plano del inspector localiza cada parte y permite filtrar las que carecen de 
 
 - **dron-2018-12** (2026-12-24). 14 fotos únicas, cámaras ajustadas 1/14, fotos con evidencia asociada 3/14 y 269 partes con cambios de evidencia registrados.
 
-## Limitaciones
-
-- Las fechas de vuelo del MDSn y de la ortofoto del recorte no están confirmadas. La fecha de descarga PNOA no es la de captura.
-- Los DNG de 2018 pueden mostrar cubiertas o fachadas que hayan cambiado. El relieve, el ángulo oblicuo y las oclusiones limitan la identificación por parte.
-- Las cotas de alero son estimaciones derivadas de la superficie de cubierta LiDAR. Se mantienen las plantas de Catastro y las huellas existentes.
-- Las cámaras cuyo ajuste no alcanza el umbral quedan fuera de la extracción automática. Las coincidencias no permiten comprobar una reconstrucción fotogramétrica municipal.
-- Fachadas, vanos, patios y cerramientos solo se corrigen con evidencia específica. Los paramentos desconocidos de las partes tratadas se dejan neutros.
-
-La interpretación y el procedimiento se documentan en [Enriquecimiento de edificios](../enriquecimiento-edificios.md).
-
 El cotejo SIFT encontró 5 pares con al menos 25 correspondencias de homografía. Pares con menos de 2 m de base horizontal GPS: 4. Con desplazamiento apreciable: 1. Son medidas de solapamiento, sin una reconstrucción métrica validada.
 
 ## Limitaciones
