@@ -37,6 +37,30 @@
       "lon": -2.598943
     },
     {
+      "nombre": "Plaza de toros",
+      "tipo": "leisure=stadium",
+      "lat": 39.9437064,
+      "lon": -2.5943245
+    },
+    {
+      "nombre": "Pabellón deportivo",
+      "tipo": "building=sports_hall",
+      "lat": 39.9441011,
+      "lon": -2.5948613
+    },
+    {
+      "nombre": "Frontón",
+      "tipo": "leisure=pitch",
+      "lat": 39.9435256,
+      "lon": -2.5938491
+    },
+    {
+      "nombre": "Pista de pádel",
+      "tipo": "leisure=pitch",
+      "lat": 39.9435004,
+      "lon": -2.5940212
+    },
+    {
       "nombre": "Piscina municipal",
       "tipo": "leisure=swimming_pool",
       "lat": 39.944022,
