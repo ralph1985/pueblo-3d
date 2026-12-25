@@ -4,30 +4,66 @@ Motor para explorar recreaciones aproximadas de municipios generadas con datos a
 
 El repositorio mantiene un espejo en `main`, el motor compartido en `common` y una rama por municipio. Una rama pendiente muestra el estado del escenario sin cargar mapas. Consulta el [flujo de ramas](docs/branching.md) y cómo [añadir o regenerar un municipio](docs/municipios.md).
 
+**Pruébalo en el navegador:** [Palomares del Campo](https://palomares3d.conquense.dev) · [Belmontejo](https://belmontejo3d.conquense.dev)
+
+[![Vista aérea de Palomares del Campo recreado en 3D](docs/img/palomares-aerea.jpg)](https://palomares3d.conquense.dev)
+
+<sub>Vista aérea de Palomares del Campo. Datos © Catastro · IGN (CC BY 4.0) · OpenStreetMap (ODbL).</sub>
+
 ## Arranque
 
+Necesitas [NVM](https://github.com/nvm-sh/nvm) (Node.js según `.nvmrc`), Python 3 para validar y probar, y un navegador con WebGL 2.
+
 ```sh
-nvm use
+git clone https://github.com/ralph1985/pueblo-3d.git
+cd pueblo-3d
+git switch palomares   # o belmontejo
+nvm install
 npm ci
 npm run dev
 ```
 
-El visor necesita WebGL 2. Usa WASD o flechas para andar, ratón para mirar, Mayús para correr, V para la vista aérea, R para ir rápido y M para el plano. En móvil, arrastra a la izquierda para desplazarte y a la derecha para mirar. `?calidad=baja` reduce sombras, suavizado y detalle.
+La rama por defecto, `common`, contiene el motor sin ningún escenario: al arrancarla solo verás la pantalla de municipio pendiente.
+
+## Controles
+
+| Acción | Teclado y ratón | Táctil |
+| --- | --- | --- |
+| Andar | WASD o flechas | Arrastrar en la mitad izquierda |
+| Mirar | Clic y mover el ratón (Esc lo libera) | Arrastrar en la mitad derecha |
+| Correr | Mayús | Llevar el mando hasta el borde |
+| Vista aérea | V | Botón en pantalla |
+| Ir rápido | R | Botón en pantalla |
+| Plano | M | Tocar el minimapa |
+
+Añade `?calidad=baja` a la dirección para reducir sombras, suavizado y detalle.
 
 ## Comprobar cambios
 
 ```sh
 npm run typecheck
 npm run validate:data
+npm run validate:models
 npm run test:unit
 npm run build
 npx playwright install chromium
 npm run test:e2e
 ```
 
-Las pruebas estáticas y unitarias no consultan servidores cartográficos. Playwright controla un Chromium real, verifica WebGL 2 y por defecto usa **SwiftShader por software**. Si la rama contiene una escena, prueba el resultado compilado. En una rama pendiente comprueba la pantalla vacía de producción y monta una escena cartesiana mínima exclusivamente en una compilación de pruebas, separada en `.playwright-dist/`. `PW_GL=hardware npm run test:e2e` permite comprobar un controlador OpenGL/EGL compatible en Linux y exige un renderizador distinto de SwiftShader y llvmpipe. No uses los FPS de software como referencia de rendimiento en un dispositivo real.
+Las pruebas de navegador usan por defecto SwiftShader, que renderiza por software: no midas rendimiento con ellas. La [guía de pruebas](docs/pruebas.md) explica cómo usar la GPU.
 
-`npm run preview` sirve el build estático localmente. Los datos se generan aparte mediante Python y Pillow. El [despliegue en Vercel](docs/deployment.md) es opcional y utiliza exclusivamente los datos versionados.
+## Documentación
+
+| Quiero… | Guía |
+| --- | --- |
+| Entender las ramas y abrir una PR | [Flujo de ramas](docs/branching.md) |
+| Añadir o regenerar un municipio | [Municipios](docs/municipios.md) |
+| Modelar un edificio singular | [Modelos personalizados](docs/modelos-personalizados.md) |
+| Mejorar edificios con fotos | [Enriquecimiento](docs/enriquecimiento-edificios.md) |
+| Probar el visor | [Pruebas](docs/pruebas.md) |
+| Publicar en Vercel | [Despliegue](docs/deployment.md) |
+
+Si trabajas con Codex o Claude Code, sus instrucciones están en [AGENTS.md](AGENTS.md).
 
 ## Fuentes y licencia
 
