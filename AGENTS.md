@@ -11,7 +11,7 @@ Este fork mantiene visores 3D experimentales y no comerciales generados con cart
 - Para un municipio nuevo, parte de `common` y registra una configuración pendiente sin coordenadas ni escena. Verifica los límites y los puntos de interés antes de pasar a `listo`. No inventes datos geográficos. Sigue [la guía GIS](docs/municipios.md) para el entorno virtual Python, la descarga forzada y la validación. Versiona solo los resultados públicos necesarios y sus registros de procedencia.
 - Usa Catastro, IGN y OpenStreetMap según sus términos. Conserva `LICENSE.md`, `NOTICE` y las atribuciones del visor. La licencia del código es PolyForm Noncommercial 1.0.0.
 - Conserva la navegación por teclado y táctil, los nombres accesibles de los controles y la legibilidad en móvil. Comprueba el coste de geometría, carga y memoria antes de añadir detalle al motor.
-- Vercel es opcional, con un proyecto y una rama de producción por municipio. Mantén GIS fuera del build, excluye ramas cruzadas y bloquea escenarios pendientes. Sigue [la guía de despliegue](docs/deployment.md) y exige autorización para publicar.
+- Vercel es opcional, con un proyecto y una rama de producción por municipio. Mantén GIS fuera del build, excluye ramas cruzadas y bloquea escenarios pendientes. Fusionar en `palomares` o `belmontejo` despliega en producción. Sigue [la guía de despliegue](docs/deployment.md) y exige autorización para publicar.
 - Antes de fusionar, revisa el diff y la base de la PR, las atribuciones y datos si se modificaron, el resultado de CI y la preservación de la configuración municipal. Pide autorización cuando corresponda.
 
 ## Mapa del repositorio
