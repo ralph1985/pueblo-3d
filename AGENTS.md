@@ -7,12 +7,39 @@ Este fork mantiene visores 3D experimentales y no comerciales generados con cart
 - `palomares` y `belmontejo` heredan de `common`. Guarda la identidad y los ajustes geográficos en `config.json`, los datos generados en `public/data/` y la procedencia en `docs/municipios/<id>.md`.
 - Sigue `upstream/main → main → common → municipio`. Usa PR y merge commit de `main` a `common` y de `common` a cada municipio. Trabaja en ramas temporales con commits en inglés. No uses squash, rebase ni force push para integraciones permanentes. Extrae solo la mejora reutilizable de una rama municipal.
 - GitHub bloquea la eliminación y el force push en las cuatro ramas permanentes. Para integrar en `common`, `palomares` o `belmontejo`, exige PR, la comprobación `quality` de GitHub Actions y la resolución de conversaciones. Se requieren cero aprobaciones de GitHub y las reglas también se aplican a administradores.
-- El visor usa React, Three.js, React Three Fiber, TypeScript y Vite en `src/`. NVM y `.nvmrc` fijan Node.js. Usa `npm ci`, `npm run typecheck`, `npm run build`, `npm run validate:data`, `npm run test:unit` y `npm run test:e2e`. Distingue WebGL 2 con SwiftShader de las pruebas con GPU real.
+- El visor usa React, Three.js, React Three Fiber, TypeScript y Vite en `src/`. NVM y `.nvmrc` fijan Node.js. Usa `npm ci`, `npm run typecheck`, `npm run build`, `npm run validate:data`, `npm run validate:models`, `npm run test:unit` y `npm run test:e2e`. Distingue WebGL 2 con SwiftShader de las pruebas con GPU real.
 - Para un municipio nuevo, parte de `common` y registra una configuración pendiente sin coordenadas ni escena. Verifica los límites y los puntos de interés antes de pasar a `listo`. No inventes datos geográficos. Sigue [la guía GIS](docs/municipios.md) para el entorno virtual Python, la descarga forzada y la validación. Versiona solo los resultados públicos necesarios y sus registros de procedencia.
 - Usa Catastro, IGN y OpenStreetMap según sus términos. Conserva `LICENSE.md`, `NOTICE` y las atribuciones del visor. La licencia del código es PolyForm Noncommercial 1.0.0.
 - Conserva la navegación por teclado y táctil, los nombres accesibles de los controles y la legibilidad en móvil. Comprueba el coste de geometría, carga y memoria antes de añadir detalle al motor.
 - Vercel es opcional, con un proyecto y una rama de producción por municipio. Mantén GIS fuera del build, excluye ramas cruzadas y bloquea escenarios pendientes. Sigue [la guía de despliegue](docs/deployment.md) y exige autorización para publicar.
 - Antes de fusionar, revisa el diff y la base de la PR, las atribuciones y datos si se modificaron, el resultado de CI y la preservación de la configuración municipal. Pide autorización cuando corresponda.
+
+## Mapa del repositorio
+
+| Ruta | Contenido |
+| --- | --- |
+| `config.json` | Identidad, estado y geografía del municipio |
+| `src/` | Visor: `mundo/` (geometría procedural), `modelos/` (modelos personalizados), `ui/` (interfaz) |
+| `scripts/` | Descarga y generación GIS, inventario y validadores |
+| `data/enriquecimiento/<id>/` | Catálogo y observaciones por municipio, en su rama |
+| `public/data/` | Datos generados que consume el visor |
+| `tests/` | Pruebas unitarias (`unit/`) y de navegador (`e2e/`) |
+
+## Documentación
+
+Lee la guía que corresponda a la tarea antes de cambiar nada:
+
+| Tarea | Guía |
+| --- | --- |
+| Arranque, controles y comprobaciones | [README](README.md) |
+| Ramas, PR y sincronización | [Flujo de ramas](docs/branching.md) |
+| Añadir o regenerar un municipio | [Municipios](docs/municipios.md) |
+| Modelos propios y mallas LiDAR | [Modelos personalizados](docs/modelos-personalizados.md) |
+| Mejorar edificios con fotos y ortofotos | [Enriquecimiento](docs/enriquecimiento-edificios.md) |
+| Publicar en Vercel | [Despliegue](docs/deployment.md) |
+| Datos y fuentes de un municipio | `docs/municipios/<id>.md`, en la rama municipal |
+
+Este archivo es la fuente común para Codex y Claude Code; `CLAUDE.md` solo lo importa. Escribe aquí las instrucciones nuevas.
 
 ## Fidelidad municipal
 

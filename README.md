@@ -4,6 +4,8 @@ Motor para explorar recreaciones aproximadas de municipios generadas con datos a
 
 El repositorio mantiene un espejo en `main`, el motor compartido en `common` y una rama por municipio. Una rama pendiente muestra el estado del escenario sin cargar mapas. Consulta el [flujo de ramas](docs/branching.md) y cómo [añadir o regenerar un municipio](docs/municipios.md).
 
+Las instrucciones para agentes (Codex y Claude Code), con el mapa del repositorio y el índice de guías, están en [AGENTS.md](AGENTS.md).
+
 ## Arranque
 
 ```sh
@@ -19,6 +21,7 @@ El visor necesita WebGL 2. Usa WASD o flechas para andar, ratón para mirar, May
 ```sh
 npm run typecheck
 npm run validate:data
+npm run validate:models
 npm run test:unit
 npm run build
 npx playwright install chromium
