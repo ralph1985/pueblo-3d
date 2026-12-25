@@ -4,6 +4,7 @@ import { cargarDatos, type Datos } from './datos';
 import { CALIDAD_BAJA, SENS_DEDO, SENS_RATON, SOMBRAS, TACTIL, capturarRaton, entrada, getUi, girar, setUi, useUi, ventanaAbierta } from './entrada';
 import { Mundo } from './mundo/Mundo';
 import { cargarModeloEdificio, type ModeloMunicipal } from './modelos/modelo';
+import { despejarTapias } from './modelos/tapias';
 import { modoGeometria } from './modelos/modo';
 import { Mapa } from './ui/Mapa';
 import { aplicarInventario, cargarInventario, seleccionarAplicaciones, validarInventario, type Ficha, type Inventario } from './inventario';
@@ -47,6 +48,7 @@ export default function App() {
               console.warn('Inventario de edificios omitido', error);
             }
           }
+          datos = despejarTapias(datos, modelo?.sinTapias);
           setEscena({ datos, modelo, inventario, fichas, aplicados });
           setUi({ cargado: true });
         },
