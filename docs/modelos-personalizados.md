@@ -1,6 +1,6 @@
 # Modelos personalizados
 
-El visor puede mejorar un inmueble catastral con una malla LiDAR o con un modelo construido a partir de referencias. También puede añadir un elemento singular sin huella catastral, como una fuente. La escena municipal sigue siendo la entrada del visor y los complementos son opcionales.
+El visor puede mejorar un inmueble catastral con una malla LiDAR o con un modelo construido a partir de referencias. También puede añadir un elemento singular sin huella catastral, como una fuente. La escena municipal sigue siendo la entrada del visor y los complementos son opcionales. Para cambios de altura o apariencia por atributo en edificios procedurales, usa el [inventario de enriquecimiento](enriquecimiento-edificios.md).
 
 ## Arquitectura
 

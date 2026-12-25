@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { transformarEscena } from '../../src/geografia.ts';
 import { validarModeloLidar } from '../../src/lidar.ts';
-import { modoGeometria } from '../../src/modelos/modo.ts';
+import { compararGeometria, modoGeometria } from '../../src/modelos/modo.ts';
 import { integrarModelo, segmentosDePlanta } from '../../src/modelos/geometria.ts';
 import { Malla } from '../../src/mundo/malla.ts';
 import { conPlazoOpcional } from '../../src/recursos-opcionales.ts';
@@ -78,4 +78,17 @@ test('la espera opcional vence y aborta aunque el recurso no responda', async ()
   }, 10), /Tiempo de espera agotado/);
   assert(señal.aborted);
   assert.equal(await conPlazoOpcional(async () => 'disponible', 100), 'disponible');
+});
+
+test('los enlaces del inspector limpian los parámetros incompatibles sin alterar la vista de origen', () => {
+  const entrada = new URL('https://example.test/?lidar=0&modelo=original&enriquecimiento=0&inspector=1#edificios');
+  const despues = new URL(compararGeometria(entrada, 'personalizado', true), entrada);
+  const lidar = new URL(compararGeometria(despues, 'lidar'), entrada);
+  assert.equal(entrada.searchParams.get('lidar'), '0');
+  assert.equal(modoGeometria(despues.searchParams), 'personalizado');
+  assert.equal(despues.searchParams.get('enriquecimiento'), '1');
+  assert.equal(modoGeometria(lidar.searchParams), 'lidar');
+  assert.equal(lidar.searchParams.has('enriquecimiento'), false);
+  assert.equal(lidar.searchParams.get('inspector'), '1');
+  assert.equal(lidar.hash, '#edificios');
 });
