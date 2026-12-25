@@ -6,8 +6,8 @@ El informe cuenta la aplicación en el modo enriquecido predeterminado. Las fila
 
 | Evidencia | Edificios documentados | Partes documentadas | Edificios con aplicación | Partes con aplicación |
 | --- | ---: | ---: | ---: | ---: |
-| Total con atributos | 226 | 269 | 226 | 269 |
-| LiDAR | 161 | 180 | 160 | 179 |
+| Total con atributos | 226 | 269 | 225 | 268 |
+| LiDAR | 161 | 180 | 159 | 178 |
 | Ortofoto | 99 | 117 | 99 | 117 |
 | Fotografía directa | 4 | 5 | 4 | 5 |
 | Cubiertas | 102 | 122 | 102 | 122 |
@@ -19,7 +19,7 @@ Partes validadas: **2**. Fichas bloqueadas o incompatibles: **0**.
 
 | Atributo | Partes documentadas | Partes con aplicación |
 | --- | ---: | ---: |
-| Alturas de alero | 180 | 179 |
+| Alturas de alero | 180 | 178 |
 | Número de plantas | 0 | 0 |
 | Color de cubierta | 122 | 122 |
 | Forma de cubierta | 1 | 1 |
@@ -39,7 +39,7 @@ El plano del inspector localiza cada parte y permite filtrar las que carecen de 
 | --- | ---: | ---: | ---: | ---: |
 | NO | 70 | 22 | 4 | 46 |
 | NE | 426 | 138 | 0 | 288 |
-| SO | 127 | 42 | 1 | 85 |
+| SO | 127 | 41 | 1 | 86 |
 | SE | 157 | 67 | 0 | 90 |
 
 - Prioriza la cobertura general de los sectores **NE y SE**. Empieza por las manzanas grises del inspector.
@@ -52,6 +52,16 @@ El plano del inspector localiza cada parte y permite filtrar las que carecen de 
 ## Historial de lotes
 
 - **dron-2018-12** (2026-12-24). 14 fotos únicas, cámaras ajustadas 1/14, fotos con evidencia asociada 3/14 y 269 partes con cambios de evidencia registrados.
+
+## Limitaciones
+
+- Las fechas de vuelo del MDSn y de la ortofoto del recorte no están confirmadas. La fecha de descarga PNOA no es la de captura.
+- Los DNG de 2018 pueden mostrar cubiertas o fachadas que hayan cambiado. El relieve, el ángulo oblicuo y las oclusiones limitan la identificación por parte.
+- Las cotas de alero son estimaciones derivadas de la superficie de cubierta LiDAR. Se mantienen las plantas de Catastro y las huellas existentes.
+- Las cámaras cuyo ajuste no alcanza el umbral quedan fuera de la extracción automática. Las coincidencias no permiten comprobar una reconstrucción fotogramétrica municipal.
+- Fachadas, vanos, patios y cerramientos solo se corrigen con evidencia específica. Los paramentos desconocidos de las partes tratadas se dejan neutros.
+
+La interpretación y el procedimiento se documentan en [Enriquecimiento de edificios](../enriquecimiento-edificios.md).
 
 El cotejo SIFT encontró 5 pares con al menos 25 correspondencias de homografía. Pares con menos de 2 m de base horizontal GPS: 4. Con desplazamiento apreciable: 1. Son medidas de solapamiento, sin una reconstrucción métrica validada.
 
