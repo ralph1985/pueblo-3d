@@ -126,6 +126,25 @@ test('WebGL 2, ratón, teclado, plano, vista aérea y colisión en escritorio', 
   await expect.poll(async () => (await position(page)).v).toBeGreaterThan(40);
   await page.keyboard.press('v');
 
+  await cargar(page,'go');
+  await expect.poll(() => position(page)).toBeTruthy();
+  const despegue = await position(page);
+  await page.keyboard.press('f');
+  await expect(page.getByRole('button',{name:/Salir del dron/})).toBeVisible();
+  await page.keyboard.down('w');
+  try {
+    await expect.poll(async () => (await position(page)).v).toBeGreaterThan(3);
+  } finally { await page.keyboard.up('w'); }
+  await page.keyboard.press('t');
+  await expect(page.getByRole('button',{name:/Modo: Nivelado/})).toBeVisible();
+  await page.keyboard.down('ArrowUp');
+  try {
+    await expect.poll(async () => dist(await position(page),despegue)).toBeGreaterThan(2);
+  } finally { await page.keyboard.up('ArrowUp'); }
+  await page.keyboard.press('f');
+  await expect(page.getByRole('button',{name:/Modo dron/})).toBeVisible();
+  await expect.poll(async () => (await position(page)).v).toBeLessThan(1);
+
   const {start,hit,edificios} = colision();
   const yaw = Math.atan2(start.x-hit.x,start.z-hit.z)*180/Math.PI;
   await cargar(page,`go&pos=${start.x},${start.z}&yaw=${yaw}`);
