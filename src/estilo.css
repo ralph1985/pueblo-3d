@@ -42,11 +42,13 @@ canvas { display: block; touch-action: none; }
   font-weight: 600; border: 0; border-radius: 999px; padding: 7px 12px; background: rgba(246, 239, 226, 0.9); color: #2e261d;
   cursor: pointer; box-shadow: 0 4px 12px rgba(40, 25, 10, 0.18); }
 .aereo.rapido { top: calc(max(12px, env(safe-area-inset-top)) + 220px); }
+.aereo.vuelo-dron { top: calc(max(12px, env(safe-area-inset-top)) + 260px); }
 .aereo.rapido.activo { background: rgba(46, 38, 29, 0.88); color: #f6efe2; }
 @media (max-width: 600px) {
   .mapa { width: 120px; height: 120px; }
   .aereo { top: calc(max(12px, env(safe-area-inset-top)) + 128px); }
   .aereo.rapido { top: calc(max(12px, env(safe-area-inset-top)) + 168px); }
+  .aereo.vuelo-dron { top: calc(max(12px, env(safe-area-inset-top)) + 208px); }
   .rotulo { top: max(14px, env(safe-area-inset-top)); left: 12px; transform: none; max-width: calc(100vw - 160px);
     white-space: normal; font-size: 13px; }
 }

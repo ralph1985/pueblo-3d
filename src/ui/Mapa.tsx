@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { Datos } from '../datos';
-import { TACTIL, alternarAereo, alternarRapido, entrada, setUi, useUi } from '../entrada';
+import { TACTIL, alternarAereo, alternarDron, alternarRapido, entrada, setUi, useUi } from '../entrada';
 
 const ZONAS: Record<string, string> = {
   verde: '#9bb36e', bosque: '#7d9460', piscina: '#6cc3e3', deporte: '#c9c2b0', plaza: '#e3d6b8',
@@ -34,7 +34,7 @@ function dibujarPlano(d: Datos) {
 }
 
 export function Mapa({ datos }: { datos: Datos }) {
-  const grande = useUi((u) => u.mapa), dentro = useUi((u) => u.dentro), aereo = useUi((u) => u.aereo), rapido = useUi((u) => u.rapido);
+  const grande = useUi((u) => u.mapa), dentro = useUi((u) => u.dentro), aereo = useUi((u) => u.aereo), rapido = useUi((u) => u.rapido), dron = useUi((u) => u.dron);
   const plano = useMemo(() => dibujarPlano(datos), [datos]);
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -102,12 +102,19 @@ export function Mapa({ datos }: { datos: Datos }) {
         {!grande && <span className="norte">N</span>}
         {grande && <span className="cerrar">{TACTIL ? 'Toca para cerrar' : 'M o clic para cerrar'}</span>}
       </div>
-      <button className="aereo" onPointerDown={parar} onClick={(e) => { e.stopPropagation(); alternarAereo(); }}>
-        {aereo ? 'Bajar a la calle' : 'Vista aérea'}{TACTIL ? '' : ' (V)'}
-      </button>
-      <button className={rapido ? 'aereo rapido activo' : 'aereo rapido'} onPointerDown={parar} onClick={(e) => { e.stopPropagation(); alternarRapido(); }}>
-        {rapido ? 'Ir andando' : 'Ir rápido'}{TACTIL ? '' : ' (R)'}
-      </button>
+      {!dron && (
+        <>
+          <button className="aereo" onPointerDown={parar} onClick={(e) => { e.stopPropagation(); alternarAereo(); }}>
+            {aereo ? 'Bajar a la calle' : 'Vista aérea'}{TACTIL ? '' : ' (V)'}
+          </button>
+          <button className={rapido ? 'aereo rapido activo' : 'aereo rapido'} onPointerDown={parar} onClick={(e) => { e.stopPropagation(); alternarRapido(); }}>
+            {rapido ? 'Ir andando' : 'Ir rápido'}{TACTIL ? '' : ' (R)'}
+          </button>
+          <button className="aereo vuelo-dron" onPointerDown={parar} onClick={(e) => { e.stopPropagation(); alternarDron(); e.currentTarget.blur(); }}>
+            Modo dron{TACTIL ? '' : ' (F)'}
+          </button>
+        </>
+      )}
     </>
   );
 }
