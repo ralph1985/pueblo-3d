@@ -62,12 +62,12 @@ function perfil(v: Vano): Punto[] {
   return [[izquierda, v.pie], [derecha, v.pie], ...techo];
 }
 
-export function fachada(m: Malla, p: Pared, base: number, perfilSuperior: Punto[], vanos: Vano[] = [], color = PIEDRA) {
+export function fachada(m: Malla, p: Pared, base: number, perfilSuperior: Punto[], vanos: Vano[] = [], color = PIEDRA, aparejo = 2) {
   const contorno: Punto[] = [[0, base], [p.L, base], ...perfilSuperior.toReversed()];
   const huecos = vanos.map(perfil);
   const puntos = contorno.concat(...huecos);
   const normal: V3 = [p.nx, 0, p.nz];
-  marcoPared(m, p.en(0, base, 0), p.en(p.L, base, 0), 2);
+  marcoPared(m, p.en(0, base, 0), p.en(p.L, base, 0), aparejo);
   for (const [a, b, c] of triangulos(contorno, huecos)) {
     const en = ([s, y]: Punto) => p.en(s, y, 0);
     m.tri(en(puntos[a]), en(puntos[b]), en(puntos[c]), color, normal);
