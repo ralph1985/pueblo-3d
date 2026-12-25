@@ -8,6 +8,8 @@ type Dibujar = (malla: Malla, datos: Datos) => ColisionesModelo | void;
 export type ModeloMunicipal = {
   edificios?: Record<string, (malla: Malla, datos: Datos, edificio: Edificio) => ColisionesModelo | false | void>;
   elementos?: Dibujar;
+  // Polígonos [x, z, …] de la escena sin las tapias generadas.
+  sinTapias?: number[][];
 };
 
 const modulos = import.meta.glob<{ default: ModeloMunicipal }>('./*/index.ts');
