@@ -52,7 +52,9 @@ function cumbrera(ext: P2[]) {
   }
   let tx = -mejor.uz, tz = mejor.ux, t0 = mejor.v0, t1 = mejor.v1;
   if (mejor.u1 - mejor.u0 < mejor.v1 - mejor.v0) { tx = mejor.ux; tz = mejor.uz; t0 = mejor.u0; t1 = mejor.u1; }
-  return { tx, tz, centro: (t0 + t1) / 2, semi: Math.max(0.5, (t1 - t0) / 2) };
+  const paralelo = tx === mejor.ux && tz === mejor.uz
+    ? [-mejor.v1, -mejor.v0] : [mejor.u0, mejor.u1];
+  return { tx, tz, centro: (t0 + t1) / 2, semi: Math.max(0.5, (t1 - t0) / 2), paralelo };
 }
 
 function medianeras(eds: Edificio[]) {
@@ -220,23 +222,57 @@ export function mallaEdificios(eds: Edificio[], suelo: (x: number, z: number) =>
       return;
     }
 
-    const f = fs[idx];
+    const rasgos = e.rasgos;
+    const f: Fachada = rasgos ? {
+      m: rasgos.mamposteria ? 'm' : 'r', c: rasgos.fachada ?? '#c0b3a3', k: '#7b6d5f',
+    } : fs[idx];
     const rnd = (k: string) => azar(e.id + k);
     const nave = esNave(e);
     const ruina = e.estado === 'ruina' || f.e === 'ruina';
     const [cx, cz] = centro(ext);
     const dm = detalle(cx, cz);
     const base = e.h0 - 1.5;
-    const ale = e.h1 + alero(e);
-    const al = f.al ?? (f.m === 'b' || nave ? '' : rnd('al') < (f.m === 'r' ? 0.45 : 0.25) ? 'ladrillo' : rnd('al') > 0.65 ? 'madera' : '');
+    const ale = rasgos?.alero ?? e.h1 + alero(e);
+    const al = rasgos ? '' : f.al ?? (f.m === 'b' || nave ? '' : rnd('al') < (f.m === 'r' ? 0.45 : 0.25) ? 'ladrillo' : rnd('al') > 0.65 ? 'madera' : '');
     const vuelo = nave ? 0.25 : al === 'madera' ? 0.62 : al === 'ladrillo' ? 0.32 : VUELO;
     const k = cumbrera(ext);
     const pendienteTejado = nave ? 0.2 : 0.32;
     const sube = Math.min(k.semi * pendienteTejado, nave ? 2.5 : 3.2);
     const dist = (x: number, z: number) => x * k.tx + z * k.tz - k.centro;
-    const alto = (x: number, z: number) => ale + sube * (1 - Math.abs(dist(x, z)) / k.semi);
+    const planos = [
+      (x: number, z: number) => 1 - dist(x,z) / k.semi,
+      (x: number, z: number) => 1 + dist(x,z) / k.semi,
+    ];
+    if (rasgos?.cuatroAguas) {
+      const along = (x: number, z: number) => x * k.tz - z * k.tx;
+      const largo = k.paralelo[1] - k.paralelo[0];
+      const faldon = Math.max(.5, Math.min(k.semi, largo / 2));
+      planos.push((x,z) => (along(x,z) - k.paralelo[0]) / faldon,
+        (x,z) => (k.paralelo[1] - along(x,z)) / faldon);
+    }
+    const alto = (x: number, z: number) => ale + sube * (rasgos?.cuatroAguas
+      ? Math.min(...planos.map(f => f(x,z))) : 1 - Math.abs(dist(x, z)) / k.semi);
+    const dividirArista = (p: P2, q: P2): P2[][] => {
+      if (!rasgos?.cuatroAguas) {
+        const a = dist(...p), b = dist(...q);
+        if (a*b >= 0) return [[p,q]];
+        const t = a/(a-b), c: P2 = [p[0] + (q[0]-p[0])*t,p[1] + (q[1]-p[1])*t];
+        return [[p,c],[c,q]];
+      }
+      const cortes = [0,1];
+      planos.forEach((f,i) => {
+        for (const g of planos.slice(i+1)) {
+          const a = f(...p)-g(...p), b = f(...q)-g(...q);
+          if (a*b<0) cortes.push(a/(a-b));
+        }
+      });
+      const pts = [...new Set(cortes)].sort((a,b)=>a-b)
+        .map((t): P2 => [p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]);
+      return pts.slice(1).map((q,i) => [pts[i],q]);
+    };
 
-    tejado(e.color, t, nave, cTeja);
+    if (rasgos?.cubierta) cTeja.set(rasgos.cubierta);
+    else tejado(e.color, t, nave, cTeja);
     matiz(f.c, rnd('f'), 0.03, cFach);
     if (ruina) cFach.lerp(new Color('#7a6a56'), 0.35);
     else if (f.e === 'mal') cFach.multiplyScalar(0.9);
@@ -287,19 +323,13 @@ export function mallaEdificios(eds: Edificio[], suelo: (x: number, z: number) =>
         ctx.hueco = null;
         const conFachada = anillo === ext && !ruina && !medianera;
         const P = new Pared(p[0], p[1], ux, uz, L);
-        if (conFachada) fachada(dm, P, ctx, a === principal, nave, `${a}`);
+        if (conFachada && !rasgos) fachada(dm, P, ctx, a === principal, nave, `${a}`);
         const hq = (ctx.hueco ?? (anillo === ext ? paso(p, q) : null)) as { s0: number; s1: number; y: number; y0?: number } | null;
         if (hq) {
           if (ctx.hueco) abierta = { a, ...hq };
           segmentos.push([p[0], p[1], p[0] + ux * hq.s0, p[1] + uz * hq.s0], [p[0] + ux * hq.s1, p[1] + uz * hq.s1, q[0], q[1]]);
         } else segmentos.push([p[0], p[1], q[0], q[1]]);
-        const dp = dist(p[0], p[1]), dq = dist(q[0], q[1]);
-        let trozos: P2[][] = [[p, q]];
-        if (dp * dq < 0) {
-          const s = dp / (dp - dq);
-          const c: P2 = [p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s];
-          trozos.splice(0, 1, [p, c], [c, q]);
-        }
+        let trozos = dividirArista(p,q);
         const enHueco = (u: P2, w: P2) => !!hq && ((u[0] + w[0]) / 2 - p[0]) * ux + ((u[1] + w[1]) / 2 - p[1]) * uz > hq.s0
           && ((u[0] + w[0]) / 2 - p[0]) * ux + ((u[1] + w[1]) / 2 - p[1]) * uz < hq.s1;
         if (hq) {
@@ -351,7 +381,7 @@ export function mallaEdificios(eds: Edificio[], suelo: (x: number, z: number) =>
 
     if (abierta) interior(m, ext, abierta, e, suelo, undefined, datos, segmentos);
 
-    if (!nave && !ruina && (f.ch || rnd('ch') < 0.5) && (e.plantas ?? 0) >= 1) {
+    if (!rasgos && !nave && !ruina && (f.ch || rnd('ch') < 0.5) && (e.plantas ?? 0) >= 1) {
       const rx = -k.tz, rz = k.tx, sh = (rnd('chs') - 0.5) * 3;
       const px = cx - k.tx * dist(cx, cz) + rx * sh, pz = cz - k.tz * dist(cx, cz) + rz * sh;
       if (dentro(px, pz, e.p)) chimenea(dm, px + k.tx * 0.6, pz + k.tz * 0.6, alto(px + k.tx * 0.6, pz + k.tz * 0.6), rnd('chc') < 0.6 ? ENCALADO : SILLAR_CLARO);
@@ -363,8 +393,10 @@ export function mallaEdificios(eds: Edificio[], suelo: (x: number, z: number) =>
     const todos = [...contorno, ...agujeros.flat()];
     for (const [i0, i1, i2] of ShapeUtils.triangulateShape(contorno, agujeros)) {
       const tri = [todos[i0], todos[i1], todos[i2]];
-      for (const lado of [1, -1]) {
-        const poli = cortar(tri, (v) => lado * dist(v.x, v.y));
+      const faldones = rasgos?.cuatroAguas
+        ? planos.map(f => planos.reduce((p,g) => f === g ? p : cortar(p,v => g(v.x,v.y) - f(v.x,v.y)), tri))
+        : [1, -1].map(lado => cortar(tri, v => lado * dist(v.x,v.y)));
+      for (const poli of faldones) {
         for (let n = 1; n + 1 < poli.length; n++) {
           const [a, b, c] = [poli[0], poli[n], poli[n + 1]].map((v): V3 => [v.x, alto(v.x, v.y), v.y]);
           m.tri(a, b, c, cTeja, [0, 1, 0]);
@@ -374,13 +406,7 @@ export function mallaEdificios(eds: Edificio[], suelo: (x: number, z: number) =>
     cCanto.copy(cTeja).multiplyScalar(0.72);
     for (let a = 0; a < ancho.length; a++) {
       const p = ancho[a], q = ancho[(a + 1) % ancho.length];
-      const dp = dist(p[0], p[1]), dq = dist(q[0], q[1]);
-      const trozos: P2[][] = [[p, q]];
-      if (dp * dq < 0) {
-        const s = dp / (dp - dq);
-        const c: P2 = [p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s];
-        trozos.splice(0, 1, [p, c], [c, q]);
-      }
+      const trozos = dividirArista(p,q);
       const fuera: V3 = [q[1] - p[1], 0, -(q[0] - p[0])];
       for (const [u, w] of trozos) {
         const hu = alto(u[0], u[1]), hw = alto(w[0], w[1]);
