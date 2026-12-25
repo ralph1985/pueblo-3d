@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { BackSide, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, type DirectionalLight, type Mesh, MeshStandardMaterial, ShaderMaterial } from 'three';
+import { BackSide, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, type DirectionalLight, type Mesh, MeshStandardMaterial, ShaderMaterial, type Vector3 } from 'three';
 import { alturaSuelo, caja, dentro, type Datos } from '../datos';
 import type { ModeloMunicipal } from '../modelos/modelo';
 import { CALIDAD_BAJA, SOMBRAS } from '../entrada';
 import { mallaCalles } from './calles';
 import { Paredes } from './colision';
-import { Arboles } from './Arboles';
+import { Arboles, copas } from './Arboles';
+import { Obstaculos, expulsarCopa } from '../dron/choques';
 import { materialMuros } from './aparejo';
 import { mallaEdificios, SALAS, TROZO } from './edificios';
 import { mallaTapias } from './tapias';
@@ -98,7 +99,7 @@ function Medidor({ montaje, tiempos }: { montaje: number; tiempos: Record<string
 
 export function Mundo({ datos, modelo }: { datos: Datos; modelo?: ModeloMunicipal }) {
   const sol = useRef<DirectionalLight>(null);
-  const { casco, entorno, edificios, detalles, tapias, urbano, mobiliario, cables, calles, paredes, libre, suelo, muros, montaje, tiempos } = useMemo(() => {
+  const { casco, entorno, edificios, detalles, tapias, urbano, mobiliario, cables, calles, paredes, libre, obstaculos, suelo, muros, montaje, tiempos } = useMemo(() => {
     const t0 = performance.now(), tiempos: Record<string, number> = {};
     let tt = t0;
     const marca = (k: string) => { const n = performance.now(); tiempos[k] = Math.round(n - tt); tt = n; };
@@ -130,6 +131,19 @@ export function Mundo({ datos, modelo }: { datos: Datos; modelo?: ModeloMunicipa
       }
       return [x, z];
     };
+    // El índice 3D solo se construye la primera vez que se saca el dron.
+    let indice: ((centro: Vector3, radio: number) => Vector3 | null) | undefined;
+    const obstaculos = () => indice ??= (() => {
+      const solidos = new Obstaculos([ed.malla, ...ed.detalles.map((d) => d.malla), tap.malla, urb.malla, mob.malla].map((m) => m.pos));
+      const arboles = copas(datos.arboles ?? [], suelo);
+      return (centro: Vector3, radio: number) => {
+        let n = solidos.expulsar(centro, radio);
+        for (const a of arboles) {
+          if (Math.abs(a.x - centro.x) < a.rh + radio && Math.abs(a.z - centro.z) < a.rh + radio) n = expulsarCopa(centro, radio, a) ?? n;
+        }
+        return n;
+      };
+    })();
     return {
       casco: mallaCasco(datos).geometria(),
       entorno: mallaEntorno(datos).geometria(),
@@ -141,7 +155,7 @@ export function Mundo({ datos, modelo }: { datos: Datos; modelo?: ModeloMunicipa
       urbano: urb.malla.geometria(),
       mobiliario: mob.malla.geometria(),
       cables: lineas(urb.cables),
-      paredes, libre, suelo,
+      paredes, libre, obstaculos, suelo,
       montaje: performance.now() - t0, tiempos,
     };
   }, [datos, modelo]);
@@ -180,7 +194,7 @@ export function Mundo({ datos, modelo }: { datos: Datos; modelo?: ModeloMunicipa
       </lineSegments>
       <Arboles datos={datos} suelo={suelo} sombras={sombras} />
       {!CALIDAD_BAJA && <Matas datos={datos} suelo={suelo} />}
-      <Jugador datos={datos} paredes={paredes} libre={libre} sol={sol} />
+      <Jugador datos={datos} paredes={paredes} libre={libre} sol={sol} obstaculos={obstaculos} />
     </>
   );
 }

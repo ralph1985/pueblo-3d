@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import type { DirectionalLight } from 'three';
+import type { DirectionalLight, PerspectiveCamera, Vector3 } from 'three';
 import { alturaSuelo, dentro, type Datos } from '../datos';
 import { URL_, entrada, getUi, setUi } from '../entrada';
 import type { Paredes } from './colision';
+import { crearVuelo, type Vuelo } from '../dron/vuelo';
 
 const OJOS = 1.65, RADIO = 0.35, ANDAR = 4.5, CORRER = 8.5, RAPIDO = 18, VUELO = 85;
 
@@ -71,14 +72,16 @@ function lugar(d: Datos, x: number, z: number): string {
   return mejor;
 }
 
-export function Jugador({ datos, paredes, libre, sol }: {
+export function Jugador({ datos, paredes, libre, sol, obstaculos }: {
   datos: Datos; paredes: Paredes; libre: (x: number, z: number) => [number, number];
   sol: React.RefObject<DirectionalLight | null>;
+  obstaculos: () => (centro: Vector3, radio: number) => Vector3 | null;
 }) {
   const { camera } = useThree();
   const pos = useRef({ x: 0, z: 0, y: 0, vuelo: 0, v: 0 });
   const aterrizar = useRef(false);
   const reloj = useRef(0);
+  const vuelo = useRef<Vuelo | null>(null);
   const limites = useMemo(() => {
     const c = datos.casco;
     return { x0: c.x0 - 150, x1: c.x0 + (c.nx - 1) * c.paso + 150, z0: c.z0 - 150, z1: c.z0 + (c.nz - 1) * c.paso + 150 };
@@ -95,39 +98,58 @@ export function Jugador({ datos, paredes, libre, sol }: {
     if (URL_.has('go')) Object.assign(window, { __jugador: pos.current });
   }, [datos, libre, camera]);
 
+  useEffect(() => () => { vuelo.current?.salir(); vuelo.current = null; }, [camera]);
+
   useFrame((_, dtReal) => {
     const dt = Math.min(dtReal, 0.05);
     const p = pos.current, t = entrada.teclas;
-    if (getUi().dentro) {
-      let fwd = (t.has('KeyW') || t.has('ArrowUp') ? 1 : 0) - (t.has('KeyS') || t.has('ArrowDown') ? 1 : 0);
-      let lado = (t.has('KeyD') || t.has('ArrowRight') ? 1 : 0) - (t.has('KeyA') || t.has('ArrowLeft') ? 1 : 0);
-      fwd -= entrada.joyY; lado += entrada.joyX;
-      const n = Math.hypot(fwd, lado);
-      if (n > 1) { fwd /= n; lado /= n; }
-      const joy = Math.hypot(entrada.joyX, entrada.joyY);
-      const prisa = t.has('ShiftLeft') || t.has('ShiftRight') || joy > 0.92;
-      const v = (entrada.rapido ? RAPIDO * (prisa ? 1.6 : 1) : prisa ? CORRER : ANDAR) * (entrada.aereo ? 5 : 1);
-      if (n > 0.01) {
-        const s = Math.sin(entrada.yaw), c = Math.cos(entrada.yaw);
-        const dx = (-s * fwd + c * lado) * v * dt, dz = (-c * fwd - s * lado) * v * dt;
-        if (entrada.aereo) { p.x += dx; p.z += dz; }
-        else {
-          const k = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.2));
-          for (let i = 0; i < k; i++) [p.x, p.z] = paredes.mover(p.x, p.z, dx / k, dz / k, RADIO);
-        }
-        p.x = Math.max(limites.x0, Math.min(limites.x1, p.x));
-        p.z = Math.max(limites.z0, Math.min(limites.z1, p.z));
+    if (getUi().dron) {
+      vuelo.current ??= crearVuelo(camera as PerspectiveCamera, {
+        suelo: (x, z) => alturaSuelo(datos, x, z), expulsar: obstaculos(), limites,
+      });
+      vuelo.current.frame(dt);
+      const d = vuelo.current.d.pos;
+      p.x = d.x; p.y = d.y; p.z = d.z;
+      p.v = d.y - alturaSuelo(datos, d.x, d.z) - OJOS;
+      entrada.x = p.x; entrada.z = p.z;
+    } else {
+      if (vuelo.current) {
+        // Al salir se baja desde la altura a la que estaba el dron.
+        vuelo.current.salir();
+        vuelo.current = null;
+        aterrizar.current = true;
       }
+      if (getUi().dentro) {
+        let fwd = (t.has('KeyW') || t.has('ArrowUp') ? 1 : 0) - (t.has('KeyS') || t.has('ArrowDown') ? 1 : 0);
+        let lado = (t.has('KeyD') || t.has('ArrowRight') ? 1 : 0) - (t.has('KeyA') || t.has('ArrowLeft') ? 1 : 0);
+        fwd -= entrada.joyY; lado += entrada.joyX;
+        const n = Math.hypot(fwd, lado);
+        if (n > 1) { fwd /= n; lado /= n; }
+        const joy = Math.hypot(entrada.joyX, entrada.joyY);
+        const prisa = t.has('ShiftLeft') || t.has('ShiftRight') || joy > 0.92;
+        const v = (entrada.rapido ? RAPIDO * (prisa ? 1.6 : 1) : prisa ? CORRER : ANDAR) * (entrada.aereo ? 5 : 1);
+        if (n > 0.01) {
+          const s = Math.sin(entrada.yaw), c = Math.cos(entrada.yaw);
+          const dx = (-s * fwd + c * lado) * v * dt, dz = (-c * fwd - s * lado) * v * dt;
+          if (entrada.aereo) { p.x += dx; p.z += dz; }
+          else {
+            const k = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.2));
+            for (let i = 0; i < k; i++) [p.x, p.z] = paredes.mover(p.x, p.z, dx / k, dz / k, RADIO);
+          }
+          p.x = Math.max(limites.x0, Math.min(limites.x1, p.x));
+          p.z = Math.max(limites.z0, Math.min(limites.z1, p.z));
+        }
+      }
+      const vueloObj = entrada.aereo ? VUELO : (URL_.has('pos') ? p.vuelo : 0);
+      if (!entrada.aereo && aterrizar.current) { [p.x, p.z] = libre(p.x, p.z); aterrizar.current = false; }
+      if (entrada.aereo) aterrizar.current = true;
+      p.v += (vueloObj - p.v) * Math.min(1, dt * 2.5);
+      entrada.x = p.x; entrada.z = p.z;
+      const objetivo = alturaSuelo(datos, p.x, p.z) + OJOS + p.v;
+      p.y += (objetivo - p.y) * Math.min(1, dt * (p.v > 2 ? 30 : 12));
+      camera.position.set(p.x, p.y, p.z);
+      camera.rotation.set(entrada.pitch, entrada.yaw, 0);
     }
-    const vueloObj = entrada.aereo ? VUELO : (URL_.has('pos') ? p.vuelo : 0);
-    if (!entrada.aereo && aterrizar.current) { [p.x, p.z] = libre(p.x, p.z); aterrizar.current = false; }
-    if (entrada.aereo) aterrizar.current = true;
-    p.v += (vueloObj - p.v) * Math.min(1, dt * 2.5);
-    entrada.x = p.x; entrada.z = p.z;
-    const objetivo = alturaSuelo(datos, p.x, p.z) + OJOS + p.v;
-    p.y += (objetivo - p.y) * Math.min(1, dt * (p.v > 2 ? 30 : 12));
-    camera.position.set(p.x, p.y, p.z);
-    camera.rotation.set(entrada.pitch, entrada.yaw, 0);
 
     const l = sol.current;
     if (l) {
