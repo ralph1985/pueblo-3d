@@ -23,10 +23,15 @@ catálogo de modelos. El límite se aplica por sesión de Codex.
 
 ## Reparto e integración
 
+Para una tarea sencilla, inicia una sola sesión Luna con `codex -m gpt-6-luna`
+o elige Luna al abrir el cliente. Para una tarea compleja, conserva Sol en la
+sesión principal y delega a Luna.
+
 1. El orquestador lee `AGENTS.md` y la [guía de ramas](branching.md), fija la
    rama base y asigna a cada tarea un responsable, un SHA, un alcance, un
-   entregable y una comprobación. Resuelve en la sesión principal los encargos
-   pequeños que no ganan nada con delegación.
+   entregable y una comprobación. Pasa los archivos relevantes, el criterio de
+   aceptación y la evidencia necesaria. Incluye el diff y las comprobaciones
+   en el resultado.
 2. Usa un worktree temporal por tarea con escritura paralela, en `~/dev` y con
    prefijo `pueblo-3d-`. Pasa su ruta absoluta al subagente y comprueba que el
    sandbox admita la escritura allí. Los perfiles no crean worktrees por sí
