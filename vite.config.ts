@@ -10,7 +10,9 @@ export default defineConfig(({ mode }) => {
   const municipio = prueba
     ? { id: 'fixture', nombre: 'Escena de prueba', estado: 'listo', descripcion: 'Escena sintética de pruebas' }
     : config
-  const opciones: { id: string; modeloLidar?: string; modeloEdificio?: string; inventarioEdificios?: string } = municipio
+  const opciones: { id: string; modeloLidar?: string; modeloEdificio?: string; inventarioEdificios?: string } = prueba
+    ? { id: 'fixture', modeloLidar: 'fixture-lidar.json', inventarioEdificios: 'fixture-inventario.json' }
+    : municipio
   const titulo = municipio.id === 'common' ? municipio.nombre : `${municipio.nombre} en 3D`
   return {
     base: './',
