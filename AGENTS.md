@@ -43,6 +43,16 @@ Lee la guía que corresponda a la tarea antes de cambiar nada:
 
 Este archivo es la fuente común para Codex y Claude Code; `CLAUDE.md` solo lo importa. Escribe aquí las instrucciones nuevas.
 
+## Flujo de agentes de Codex
+
+- Resuelve las tareas sencillas con una única sesión Luna (`gpt-6-luna`). Selecciona ese modelo al iniciar la sesión y prescinde de la delegación.
+- En tareas complejas, Sol (`gpt-6.2-sol`) planifica, coordina y verifica la integración. Delega la ejecución acotada a Luna.
+- Ejecuta hasta dos subagentes a la vez cuando las tareas sean independientes. Asigna worktrees distintos si ambos escriben y evita duplicar trabajo.
+- Reserva Sol para las decisiones arquitectónicas y las revisiones críticas. Si Luna necesita escalar una decisión, entrega a Sol la pregunta pendiente y la evidencia ya reunida.
+- Acota el contexto al objetivo, SHA o rama base, worktree, archivos relevantes y criterio de aceptación. Comparte el diff y los resultados de validación evitando reenviar el historial completo.
+
+Consulta la [guía de agentes](docs/codex-agents.md) para configurar los perfiles y comprobar modelos y consumo.
+
 ## Fidelidad municipal
 
 1. Identifica las referencias catastrales y sus partes.
