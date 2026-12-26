@@ -8,7 +8,7 @@ export const ROTULO_BORDE = 'Punto de interés de prueba en el borde occidental'
 
 export async function instalarFixture(page: Page) {
   await page.route('**/data/pueblo.json', (route) => route.fulfill({ json: {
-    origen: { nombre: 'Escena de prueba', alt: 0 },
+    origen: { nombre: 'Escena de prueba', lat: 40, lon: -2, alt: 0 },
     inicio: { x: 0, z: 0, rumbo: 0 },
     terreno: { casco, entorno },
     edificios: [{ id: 'muro-prueba', p: [-5,-9,-5,-5,5,-5,5,-9], plantas: 2, h0: 0, h1: 0, color: '#b08060' }],
