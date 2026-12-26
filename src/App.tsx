@@ -8,6 +8,7 @@ import { despejarTapias } from './modelos/tapias';
 import { modoGeometria } from './modelos/modo';
 import { Mapa } from './ui/Mapa';
 import MarcadorDron from './ui/Dron';
+import AvisoGps from './ui/Gps';
 import { aplicarInventario, cargarInventario, seleccionarAplicaciones, validarInventario, type Ficha, type Inventario } from './inventario';
 import avisoLicencia from '../NOTICE?raw';
 
@@ -79,6 +80,7 @@ export default function App() {
       <Rotulo />
       {datos && <Mapa datos={datos} />}
       {datos && <Vuelo />}
+      {datos && <AvisoGps />}
       {inspeccionar && escena && <Suspense fallback={null}>
         <Inspector datos={escena.datos} inventario={escena.inventario} fichas={escena.fichas} aplicados={escena.aplicados} />
       </Suspense>}
@@ -134,6 +136,7 @@ function RatonEscritorio() {
 function MandosTactiles() {
   const dentro = useUi((u) => u.dentro);
   const dron = useUi((u) => u.dron);
+  const guiado = useUi((u) => u.guiado);
   const joy = useRef<{ id: number; x: number; y: number } | null>(null);
   const mira = useRef<{ id: number; x: number; y: number } | null>(null);
   const [pomo, setPomo] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
@@ -148,7 +151,7 @@ function MandosTactiles() {
   };
   const abajo = (e: React.PointerEvent) => {
     (e.target as Element).setPointerCapture(e.pointerId);
-    if (e.clientX < innerWidth / 2 && !joy.current) {
+    if (!guiado && e.clientX < innerWidth / 2 && !joy.current) {
       joy.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
       setPomo({ x: e.clientX, y: e.clientY, dx: 0, dy: 0 });
     } else if (!mira.current) {
@@ -182,7 +185,7 @@ function MandosTactiles() {
     <div className="tactil" onPointerDown={abajo} onPointerMove={mueve} onPointerUp={arriba} onPointerCancel={arriba}>
       {pomo
         ? <div className="joy" style={{ left: pomo.x, top: pomo.y }}><div className="pomo" style={{ transform: `translate(${pomo.dx}px, ${pomo.dy}px)` }} /></div>
-        : <div className={dron ? 'joy fantasma dron' : 'joy fantasma'}><div className="pomo" /></div>}
+        : !guiado && <div className={dron ? 'joy fantasma dron' : 'joy fantasma'}><div className="pomo" /></div>}
       {dron && (pomo2
         ? <div className="joy" style={{ left: pomo2.x, top: pomo2.y }}><div className="pomo" style={{ transform: `translate(${pomo2.dx}px, ${pomo2.dy}px)` }} /></div>
         : <div className="joy fantasma derecho"><div className="pomo" /></div>)}

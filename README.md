@@ -36,6 +36,13 @@ La rama por defecto, `common`, contiene el motor sin ningún escenario: al arran
 | Ir rápido | R | Botón en pantalla |
 | Plano | M | Tocar el minimapa |
 | Modo dron | F | Botón en pantalla |
+| Modo GPS | G | Botón en pantalla |
+
+### Modo GPS
+
+Para recorrer el pueblo real con el móvil: la posición en la escena sigue a la del dispositivo y la mirada se sigue manejando arrastrando. La precisión habitual es de varios metros, así que puede situarte en la acera o la calle de al lado. Fuera del escenario, o con un error de más de 50 m, no te mueve.
+
+El navegador pide permiso y solo da la ubicación por HTTPS (o en `localhost`). La posición se usa en el propio dispositivo: el visor no la envía ni la guarda.
 
 ### Modo dron
 
