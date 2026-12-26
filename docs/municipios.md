@@ -3,7 +3,7 @@
 1. Crea la rama desde `common`. En el `config.json` raíz, establece el `id` estable que se usará como nombre de rama, el `nombre`, la `descripcion` y `estado: pendiente`. Conserva la estructura `public/data/` vacía e inicia `docs/municipios/<id>.md` con el estado y las fuentes por verificar.
 2. Contrasta el centro con IGN o CartoCiudad y el perímetro real con PNOA, Catastro y OSM. Documenta las fuentes. Cuando la geografía esté verificada, registra `casco` y `entorno` con `sur`, `norte`, `oeste` y `este` en grados WGS84 y marca el estado `listo`. El entorno debe contener el casco. La extensión del horizonte se decide según el relieve.
 3. `origen` puede fijar la latitud y longitud del punto de referencia. `inicio` usa latitud, longitud y `rumbo` en grados horarios desde el norte. Comprueba que el jugador aparece fuera de los edificios. `puntosInteres` contiene registros verificados con `nombre`, `tipo`, `lat`, `lon` y, para un vaso de piscina, un `contorno` de cuatro pares `[lat, lon]`. `nombresOsm` permite corregir una grafía por identificador `tipo/id` sin variar la geometría.
-4. Genera en el worktree del municipio con un entorno virtual local.
+4. Genera en el worktree del municipio con un entorno virtual local. Usa Python 3.14, la versión de CI. Pillow requiere Python 3.11 o posterior.
 
 ```sh
 python3 -m venv .venv
