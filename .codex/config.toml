@@ -1,0 +1,12 @@
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
+
+[features]
+multi_agent_v2 = true
+
+[agents]
+enabled = true
+# Two spawned threads plus the primary thread.
+max_concurrent_threads_per_session = 2
+default_subagent_model = "gpt-6-luna"
+default_subagent_reasoning_effort = "low"
