@@ -172,7 +172,12 @@ export function Jugador({ datos, paredes, libre, sol, obstaculos }: {
       const objetivo = alturaSuelo(datos, p.x, p.z) + OJOS + p.v;
       p.y += (objetivo - p.y) * Math.min(1, dt * (p.v > 2 ? 30 : 12));
       camera.position.set(p.x, p.y, p.z);
-      camera.rotation.set(entrada.pitch, entrada.yaw, 0);
+      if (entrada.orientacion) {
+        // Suavizado contra el temblor del sensor.
+        camera.quaternion.slerp(entrada.orientacion, Math.min(1, dt * 12));
+        entrada.yaw = camera.rotation.y;
+        entrada.pitch = camera.rotation.x;
+      } else camera.rotation.set(entrada.pitch, entrada.yaw, 0);
     }
 
     const l = sol.current;

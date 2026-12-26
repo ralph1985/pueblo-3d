@@ -232,3 +232,24 @@ test('modo GPS: sigue la ubicación, avisa fuera del escenario y se apaga', asyn
   await expect(page.getByRole('status')).toHaveText('');
   expect(errores).toEqual([]);
 });
+
+test('brújula: la vista sigue al móvil y se puede apagar', async ({browser}) => {
+  const context = await browser.newContext({ ...devices['iPhone 13'], permissions: ['accelerometer','gyroscope','magnetometer'] });
+  try {
+    const page = await context.newPage();
+    const errores = await iniciar(page,'go');
+    const boton = page.getByRole('button',{name:'Brújula',exact:true});
+    await boton.tap();
+    await expect(page.getByRole('status')).toContainText('esperando al sensor');
+    // Vertical y mirando al oeste. Un sensor real emite sin parar: se repite hasta que se escucha.
+    await expect(async () => {
+      await page.evaluate(() => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute',{alpha:90,beta:90,gamma:0,absolute:true})));
+      await expect(page.getByRole('status')).toContainText('arrastra para ajustar', {timeout: 500});
+    }).toPass();
+    await expect.poll(() => angle(page)).toBeCloseTo(-Math.PI/2,1);
+    await boton.tap();
+    await expect(page.getByRole('status')).toHaveText('');
+    await expect(boton).toHaveAttribute('aria-pressed','false');
+    expect(errores).toEqual([]);
+  } finally { await context.close(); }
+});
