@@ -1,4 +1,5 @@
 import http.client
+from hashlib import file_digest, sha256
 import json
 import os
 import re
@@ -10,6 +11,8 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+
+from atomic_write import escribir_atomico
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(RAIZ, 'data', 'raw')
@@ -65,19 +68,16 @@ def pedir(url, validar, datos=None, intentos=4, espera=5, timeout=180):
 
 
 def escribir(ruta, contenido):
-    temporal = ruta + '.part'
-    with open(temporal, 'wb') as f:
-        f.write(contenido)
-    os.replace(temporal, ruta)
+    escribir_atomico(ruta, contenido)
 
 
 def leer_manifiesto():
     try:
         with open(MANIFIESTO, encoding='utf-8') as f:
             meta = json.load(f)
-        if meta['zona'] == ZONA:
+        if isinstance(meta, dict) and meta.get('zona') == ZONA and isinstance(meta.get('archivos'), dict):
             return meta['archivos']
-    except (OSError, ValueError, KeyError):
+    except (OSError, ValueError):
         pass
     return {}
 
@@ -89,7 +89,19 @@ def guardar_manifiesto(archivos):
 
 def comprobar_archivo(archivos, nombre):
     ruta = os.path.join(RAW, nombre)
-    return nombre in archivos and os.path.isfile(ruta) and os.path.getsize(ruta) == archivos[nombre]['bytes']
+    entrada = archivos.get(nombre)
+    if not isinstance(entrada, dict) or not os.path.isfile(ruta):
+        return False
+    huella = entrada.get('sha256')
+    if (not isinstance(huella, str) or re.fullmatch(r'[0-9a-f]{64}', huella) is None
+            or type(entrada.get('bytes')) is not int):
+        return False
+    try:
+        with open(ruta, 'rb') as archivo:
+            return (os.fstat(archivo.fileno()).st_size == entrada['bytes']
+                    and file_digest(archivo, 'sha256').hexdigest() == huella)
+    except OSError:
+        return False
 
 
 def verificar_descargas():
@@ -104,7 +116,7 @@ def guardar(nombre, contenido, fuente):
     escribir(os.path.join(RAW, nombre), contenido)
     archivos = leer_manifiesto()
     archivos[nombre] = {'fuente': fuente, 'descargaUtc': datetime.now(timezone.utc).isoformat(timespec='seconds'),
-                        'bytes': len(contenido)}
+                        'bytes': len(contenido), 'sha256': sha256(contenido).hexdigest()}
     guardar_manifiesto(archivos)
     print(f'  → {nombre} ({len(contenido) / 1024:.0f} KB)')
 
