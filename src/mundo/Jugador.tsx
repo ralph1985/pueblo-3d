@@ -4,6 +4,7 @@ import type { DirectionalLight, PerspectiveCamera, Vector3 } from 'three';
 import { alturaSuelo, dentro, type Datos } from '../datos';
 import { URL_, entrada, getUi, setUi } from '../entrada';
 import type { Paredes } from './colision';
+import { situar, type Lectura } from '../gps/posicion';
 import { crearVuelo, type Vuelo } from '../dron/vuelo';
 
 const OJOS = 1.65, RADIO = 0.35, ANDAR = 4.5, CORRER = 8.5, RAPIDO = 18, VUELO = 85;
@@ -82,6 +83,7 @@ export function Jugador({ datos, paredes, libre, sol, obstaculos }: {
   const aterrizar = useRef(false);
   const reloj = useRef(0);
   const vuelo = useRef<Vuelo | null>(null);
+  const gps = useRef<{ lectura: Lectura | null; destino: [number, number] | null }>({ lectura: null, destino: null });
   const limites = useMemo(() => {
     const c = datos.casco;
     return { x0: c.x0 - 150, x1: c.x0 + (c.nx - 1) * c.paso + 150, z0: c.z0 - 150, z1: c.z0 + (c.nz - 1) * c.paso + 150 };
@@ -104,6 +106,7 @@ export function Jugador({ datos, paredes, libre, sol, obstaculos }: {
     const dt = Math.min(dtReal, 0.05);
     const p = pos.current, t = entrada.teclas;
     if (getUi().dron) {
+      gps.current = { lectura: null, destino: null };
       vuelo.current ??= crearVuelo(camera as PerspectiveCamera, {
         suelo: (x, z) => alturaSuelo(datos, x, z), expulsar: obstaculos(), limites,
       });
@@ -119,7 +122,28 @@ export function Jugador({ datos, paredes, libre, sol, obstaculos }: {
         vuelo.current = null;
         aterrizar.current = true;
       }
-      if (getUi().dentro) {
+      const lectura = entrada.lecturaGps, g = gps.current;
+      if (lectura !== g.lectura) {
+        g.lectura = lectura;
+        if (!lectura) g.destino = null;
+        else {
+          const s = situar(lectura, datos.origen, limites);
+          // Con señal débil se conserva el último destino bueno.
+          if (s.estado === 'activo') {
+            const primero = !g.destino;
+            g.destino = libre(s.x, s.z);
+            // Los saltos grandes no se recorren: se va directamente.
+            if (primero || Math.hypot(g.destino[0] - p.x, g.destino[1] - p.z) > 40) [p.x, p.z] = g.destino;
+          } else if (s.estado === 'fuera') g.destino = null;
+          setUi({ gps: s, guiado: !!g.destino });
+        }
+      }
+      if (g.destino) {
+        // Con GPS la posición la manda el dispositivo; la mirada sigue siendo libre.
+        const k = Math.min(1, dt * 1.5);
+        p.x += (g.destino[0] - p.x) * k;
+        p.z += (g.destino[1] - p.z) * k;
+      } else if (getUi().dentro) {
         let fwd = (t.has('KeyW') || t.has('ArrowUp') ? 1 : 0) - (t.has('KeyS') || t.has('ArrowDown') ? 1 : 0);
         let lado = (t.has('KeyD') || t.has('ArrowRight') ? 1 : 0) - (t.has('KeyA') || t.has('ArrowLeft') ? 1 : 0);
         fwd -= entrada.joyY; lado += entrada.joyX;

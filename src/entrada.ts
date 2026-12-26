@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from 'react';
+import type { Lectura, Situacion } from './gps/posicion';
+import { seguirPosicion, type ErrorGps } from './gps/seguimiento';
 
 export const URL_ = new URLSearchParams(location.search);
 
@@ -16,13 +18,16 @@ export const entrada = {
   joy2X: 0, joy2Y: 0,
   ratonX: 0, ratonY: 0,
   reiniciar: false,
+  lecturaGps: null as Lectura | null,
   alCambiarModo: () => alternarModoVuelo(),
 };
 
 const INCLINACIONES = [0, 15, 25, 35, 45];
 
-type Ui = { dentro: boolean; lugar: string; cargado: boolean; error: string | null; aereo: boolean; mapa: boolean; rapido: boolean; raton: boolean; dron: boolean; modoVuelo: 'acro' | 'nivelado'; camara: number };
-let ui: Ui = { dentro: URL_.has('go'), lugar: '', cargado: false, error: null, aereo: false, mapa: false, rapido: false, raton: false, dron: false, modoVuelo: TACTIL ? 'nivelado' : 'acro', camara: 25 };
+export type EstadoGps = Situacion | { estado: 'buscando' | ErrorGps };
+
+type Ui = { dentro: boolean; lugar: string; cargado: boolean; error: string | null; aereo: boolean; mapa: boolean; rapido: boolean; raton: boolean; dron: boolean; modoVuelo: 'acro' | 'nivelado'; camara: number; gps: EstadoGps | null; guiado: boolean };
+let ui: Ui = { dentro: URL_.has('go'), lugar: '', cargado: false, error: null, aereo: false, mapa: false, rapido: false, raton: false, dron: false, modoVuelo: TACTIL ? 'nivelado' : 'acro', camara: 25, gps: null, guiado: false };
 const oyentes = new Set<() => void>();
 export const getUi = () => ui;
 export function setUi(p: Partial<Ui>) {
@@ -43,6 +48,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyV' && !e.repeat) alternarAereo();
   if (e.code === 'KeyM' && !e.repeat) setUi({ mapa: !ui.mapa });
   if (e.code === 'KeyR' && !e.repeat) { if (ui.dron) entrada.reiniciar = true; else alternarRapido(); }
+  if (e.code === 'KeyG' && !e.repeat && !e.ctrlKey && !e.metaKey) alternarGps();
   if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey) alternarDron();
   if (e.code === 'KeyT' && !e.repeat && ui.dron) alternarModoVuelo();
   if (e.code === 'KeyC' && !e.repeat && ui.dron) cambiarCamara();
@@ -63,7 +69,26 @@ export function alternarRapido() {
 }
 export function alternarDron() {
   if (!ui.dron && entrada.aereo) alternarAereo();
+  if (!ui.dron) apagarGps();
   setUi({ dron: !ui.dron });
+}
+let detenerGps: (() => void) | null = null;
+function apagarGps() {
+  detenerGps?.();
+  detenerGps = null;
+  entrada.lecturaGps = null;
+  setUi({ gps: null, guiado: false });
+}
+export function alternarGps() {
+  if (detenerGps) { apagarGps(); return; }
+  if (ui.dron) setUi({ dron: false });
+  setUi({ gps: { estado: 'buscando' } });
+  let fallo = false;
+  const detener = seguirPosicion(
+    (l) => { entrada.lecturaGps = l; },
+    (estado) => { fallo = true; apagarGps(); setUi({ gps: { estado } }); },
+  );
+  if (fallo) detener(); else detenerGps = detener;
 }
 export function alternarModoVuelo() {
   setUi({ modoVuelo: ui.modoVuelo === 'acro' ? 'nivelado' : 'acro' });
