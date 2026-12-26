@@ -9,6 +9,12 @@ function escala({ lat }: OrigenEscena) {
   };
 }
 
+/** Coordenadas geográficas a metros de la escena: x al este, z al sur. */
+export function posicionEnEscena(origen: OrigenEscena, lat: number, lon: number): [number, number] {
+  const e = escala(origen);
+  return [(lon - origen.lon) * e.lon, (origen.lat - lat) * e.lat];
+}
+
 // Misma proyección local que Proy en scripts/build.py.
 export function transformarEscena(desde: OrigenEscena, hacia: OrigenEscena) {
   const a = escala(desde), b = escala(hacia);

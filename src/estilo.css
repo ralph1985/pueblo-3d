@@ -18,6 +18,10 @@ canvas { display: block; touch-action: none; }
 .rotulo { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
   padding: 7px 16px; border-radius: 999px; background: rgba(246, 239, 226, 0.88); font-size: 15px; font-weight: 600;
   pointer-events: none; white-space: nowrap; box-shadow: 0 4px 14px rgba(40, 25, 10, 0.15); }
+.gps-estado { position: fixed; top: calc(max(14px, env(safe-area-inset-top)) + 40px); left: 50%; transform: translateX(-50%); z-index: 8;
+  padding: 5px 12px; border-radius: 999px; background: rgba(46, 38, 29, 0.85); color: #f6efe2; font-size: 13px; font-weight: 600;
+  pointer-events: none; width: max-content; max-width: 90vw; }
+.gps-estado:empty { padding: 0; }
 .creditos { position: fixed; right: 8px; bottom: max(6px, env(safe-area-inset-bottom)); max-width: min(560px, 70vw);
   font-size: 10.5px; line-height: 1.35; color: rgba(46, 38, 29, 0.85); background: rgba(246, 239, 226, 0.7);
   padding: 3px 8px; border-radius: 6px; cursor: pointer; z-index: 20; }
@@ -43,14 +47,27 @@ canvas { display: block; touch-action: none; }
   cursor: pointer; box-shadow: 0 4px 12px rgba(40, 25, 10, 0.18); }
 .aereo.rapido { top: calc(max(12px, env(safe-area-inset-top)) + 220px); }
 .aereo.vuelo-dron { top: calc(max(12px, env(safe-area-inset-top)) + 260px); }
+.aereo.modo-gps { top: calc(max(12px, env(safe-area-inset-top)) + 300px); }
+.aereo:disabled { opacity: 0.45; cursor: default; }
+.aereo.modo-gps.activo,
 .aereo.rapido.activo { background: rgba(46, 38, 29, 0.88); color: #f6efe2; }
 @media (max-width: 600px) {
   .mapa { width: 120px; height: 120px; }
   .aereo { top: calc(max(12px, env(safe-area-inset-top)) + 128px); }
   .aereo.rapido { top: calc(max(12px, env(safe-area-inset-top)) + 168px); }
   .aereo.vuelo-dron { top: calc(max(12px, env(safe-area-inset-top)) + 208px); }
+  .aereo.modo-gps { top: calc(max(12px, env(safe-area-inset-top)) + 248px); }
+  .gps-estado { left: 12px; transform: none; max-width: calc(100vw - 160px); top: calc(max(14px, env(safe-area-inset-top)) + 52px); }
   .rotulo { top: max(14px, env(safe-area-inset-top)); left: 12px; transform: none; max-width: calc(100vw - 160px);
     white-space: normal; font-size: 13px; }
+}
+/* Móvil apaisado: poca altura, así que los botones se juntan bajo un plano más pequeño. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .mapa:not(.grande) { width: 120px; height: 120px; }
+  .aereo { top: calc(max(12px, env(safe-area-inset-top)) + 128px); }
+  .aereo.rapido { top: calc(max(12px, env(safe-area-inset-top)) + 164px); }
+  .aereo.vuelo-dron { top: calc(max(12px, env(safe-area-inset-top)) + 200px); }
+  .aereo.modo-gps { top: calc(max(12px, env(safe-area-inset-top)) + 236px); }
 }
 .mira { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
   background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); z-index: 5; pointer-events: none; }

@@ -211,3 +211,24 @@ test('WebGL 2 y gestos con iPhone emulado', async ({browser}) => {
     expect(errores).toEqual([]);
   } finally { await context.close(); }
 });
+
+test('modo GPS: sigue la ubicación, avisa fuera del escenario y se apaga', async ({page, context}) => {
+  const { origen } = pending
+    ? { origen: { lat: 40, lon: -2 } }
+    : JSON.parse(readFileSync('public/data/pueblo.json','utf8')) as { origen: { lat: number; lon: number } };
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: origen.lat, longitude: origen.lon, accuracy: 8 });
+  // Lejos del origen, para que la llegada por GPS se distinga de la salida.
+  const errores = await iniciar(page,'go&pos=20,15');
+  await expect.poll(() => position(page)).toBeTruthy();
+  await page.keyboard.press('g');
+  await expect(page.getByRole('status')).toContainText('precisión ±8 m');
+  // El origen puede caer dentro de un edificio: se admite el desvío hasta el hueco libre.
+  await expect.poll(async () => dist(await position(page),{x:0,z:0})).toBeLessThan(15);
+  await expect(page.getByRole('button',{name:/Ir rápido/})).toBeDisabled();
+  await context.setGeolocation({ latitude: origen.lat + 1, longitude: origen.lon, accuracy: 8 });
+  await expect(page.getByRole('status')).toContainText('km del escenario');
+  await page.getByRole('button',{name:/Modo GPS/}).click();
+  await expect(page.getByRole('status')).toHaveText('');
+  expect(errores).toEqual([]);
+});
