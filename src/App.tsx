@@ -8,7 +8,7 @@ import { despejarTapias } from './modelos/tapias';
 import { modoGeometria } from './modelos/modo';
 import { Mapa } from './ui/Mapa';
 import MarcadorDron from './ui/Dron';
-import AvisoGps from './ui/Gps';
+import Avisos from './ui/Avisos';
 import { aplicarInventario, cargarInventario, seleccionarAplicaciones, validarInventario, type Ficha, type Inventario } from './inventario';
 import avisoLicencia from '../NOTICE?raw';
 
@@ -80,7 +80,7 @@ export default function App() {
       <Rotulo />
       {datos && <Mapa datos={datos} />}
       {datos && <Vuelo />}
-      {datos && <AvisoGps />}
+      {datos && <Avisos />}
       {inspeccionar && escena && <Suspense fallback={null}>
         <Inspector datos={escena.datos} inventario={escena.inventario} fichas={escena.fichas} aplicados={escena.aplicados} />
       </Suspense>}

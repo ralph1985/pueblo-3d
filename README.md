@@ -37,12 +37,17 @@ La rama por defecto, `common`, contiene el motor sin ningún escenario: al arran
 | Plano | M | Tocar el minimapa |
 | Modo dron | F | Botón en pantalla |
 | Modo GPS | G | Botón en pantalla |
+| Brújula | — | Botón en pantalla |
 
 ### Modo GPS
 
 Para recorrer el pueblo real con el móvil: la posición en la escena sigue a la del dispositivo y la mirada se sigue manejando arrastrando. La precisión habitual es de varios metros, así que puede situarte en la acera o la calle de al lado. Fuera del escenario, o con un error de más de 50 m, no te mueve.
 
 El navegador pide permiso y solo da la ubicación por HTTPS (o en `localhost`). La posición se usa en el propio dispositivo: el visor no la envía ni la guarda.
+
+### Brújula
+
+En móviles y tabletas, la vista sigue la orientación del dispositivo: gira, sube, baja e inclina el móvil para mirar. Arrastrar en horizontal corrige el rumbo, porque la brújula puede desviarse, sobre todo cerca de metales. Se combina con el modo GPS. iOS pide permiso, y hace falta HTTPS.
 
 ### Modo dron
 

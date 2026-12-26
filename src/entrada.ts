@@ -1,4 +1,7 @@
 import { useSyncExternalStore } from 'react';
+import { Quaternion, Vector3 } from 'three';
+import { orientar } from './brujula/orientacion';
+import { seguirOrientacion, type ErrorBrujula } from './brujula/seguimiento';
 import type { Lectura, Situacion } from './gps/posicion';
 import { seguirPosicion, type ErrorGps } from './gps/seguimiento';
 
@@ -19,6 +22,8 @@ export const entrada = {
   ratonX: 0, ratonY: 0,
   reiniciar: false,
   lecturaGps: null as Lectura | null,
+  /** Hacia dónde apunta el móvil, mientras la brújula está activa. */
+  orientacion: null as Quaternion | null,
   alCambiarModo: () => alternarModoVuelo(),
 };
 
@@ -26,8 +31,10 @@ const INCLINACIONES = [0, 15, 25, 35, 45];
 
 export type EstadoGps = Situacion | { estado: 'buscando' | ErrorGps };
 
-type Ui = { dentro: boolean; lugar: string; cargado: boolean; error: string | null; aereo: boolean; mapa: boolean; rapido: boolean; raton: boolean; dron: boolean; modoVuelo: 'acro' | 'nivelado'; camara: number; gps: EstadoGps | null; guiado: boolean };
-let ui: Ui = { dentro: URL_.has('go'), lugar: '', cargado: false, error: null, aereo: false, mapa: false, rapido: false, raton: false, dron: false, modoVuelo: TACTIL ? 'nivelado' : 'acro', camara: 25, gps: null, guiado: false };
+export type EstadoBrujula = 'buscando' | 'activa' | 'sin-norte' | ErrorBrujula;
+
+type Ui = { dentro: boolean; lugar: string; cargado: boolean; error: string | null; aereo: boolean; mapa: boolean; rapido: boolean; raton: boolean; dron: boolean; modoVuelo: 'acro' | 'nivelado'; camara: number; gps: EstadoGps | null; guiado: boolean; brujula: EstadoBrujula | null };
+let ui: Ui = { dentro: URL_.has('go'), lugar: '', cargado: false, error: null, aereo: false, mapa: false, rapido: false, raton: false, dron: false, modoVuelo: TACTIL ? 'nivelado' : 'acro', camara: 25, gps: null, guiado: false, brujula: null };
 const oyentes = new Set<() => void>();
 export const getUi = () => ui;
 export function setUi(p: Partial<Ui>) {
@@ -69,7 +76,7 @@ export function alternarRapido() {
 }
 export function alternarDron() {
   if (!ui.dron && entrada.aereo) alternarAereo();
-  if (!ui.dron) apagarGps();
+  if (!ui.dron) { apagarGps(); apagarBrujula(); }
   setUi({ dron: !ui.dron });
 }
 let detenerGps: (() => void) | null = null;
@@ -90,6 +97,39 @@ export function alternarGps() {
   );
   if (fallo) detener(); else detenerGps = detener;
 }
+let detenerBrujula: (() => void) | null = null;
+// Giro horizontal que se suma al sensor: lo corrige el dedo, porque las brújulas se desvían.
+let ajuste = 0;
+const VERTICAL = new Vector3(0, 1, 0);
+function apagarBrujula() {
+  detenerBrujula?.();
+  detenerBrujula = null;
+  entrada.orientacion = null;
+  setUi({ brujula: null });
+}
+export function alternarBrujula() {
+  if (detenerBrujula) { apagarBrujula(); return; }
+  if (ui.dron) setUi({ dron: false });
+  setUi({ brujula: 'buscando' });
+  ajuste = 0;
+  let fallo = false, conNorte: boolean | undefined;
+  const giro = new Quaternion(), movil = new Quaternion();
+  const detener = seguirOrientacion(
+    (l) => {
+      orientar(l.alpha, l.beta, l.gamma, screen.orientation?.angle ?? 0, movil);
+      if (conNorte !== l.norte) {
+        conNorte = l.norte;
+        // Sin norte se parte de donde se estaba mirando.
+        const frente = new Vector3(0, 0, -1).applyQuaternion(movil);
+        ajuste = l.norte ? 0 : entrada.yaw - Math.atan2(-frente.x, -frente.z);
+        setUi({ brujula: l.norte ? 'activa' : 'sin-norte' });
+      }
+      entrada.orientacion = (entrada.orientacion ?? new Quaternion()).copy(giro.setFromAxisAngle(VERTICAL, ajuste)).multiply(movil);
+    },
+    (estado) => { fallo = true; apagarBrujula(); setUi({ brujula: estado }); },
+  );
+  if (fallo) detener(); else detenerBrujula = detener;
+}
 export function alternarModoVuelo() {
   setUi({ modoVuelo: ui.modoVuelo === 'acro' ? 'nivelado' : 'acro' });
 }
@@ -109,6 +149,7 @@ addEventListener('blur', () => entrada.teclas.clear());
 export const SENS_RATON = 0.0022, SENS_DEDO = 0.0055;
 export function girar(dx: number, dy: number, sens: number) {
   if (ui.dron) { entrada.ratonX += dx; entrada.ratonY += dy; return; }
+  if (entrada.orientacion) { ajuste -= dx * sens; return; }
   entrada.yaw -= dx * sens;
   entrada.pitch = Math.max(-1.35, Math.min(1.35, entrada.pitch - dy * sens));
 }
