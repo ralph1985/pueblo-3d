@@ -18,6 +18,8 @@ npm run test:e2e
 
 `fetch.py` consulta Catastro INSPIRE, IDEE/IGN (MDT05 y MDT25), PNOA y OpenStreetMap mediante Overpass. Registra fuentes efectivas, fechas UTC, zona y bytes en `data/raw/descargas.json`. Si se interrumpe, ejecuta `python3 scripts/fetch.py` sin `--force` para recuperar las partes pendientes de la misma zona. Fuerza la descarga cada vez que cambies de municipio. `build.py` verifica el manifiesto y crea `public/data/pueblo.json` y `public/data/terreno.bin`. El visor usa metros locales con X al este, Y arriba y Z al sur. El binario almacena las cotas en decímetros relativos al origen, con enteros Int16 little-endian.
 
+El contrato de escena actual es v1. El lector conserva la compatibilidad con escenas anteriores sin campo `version`. Las dos rejillas deben ser contiguas en el binario, seguidas del color opcional del casco. El casco necesita al menos 2×2 muestras y el entorno 3×3 para formar una celda al muestrear cada dos puntos.
+
 Versiona el JSON, el binario y el registro de generación con fechas, tamaños, recuentos, coordenadas, procedencia de ajustes y huellas SHA-256. Los brutos, las fotos opcionales, las dependencias y las cachés quedan fuera de Git. Comprueba la escena, los accesos, los puntos de interés, la navegación táctil, el plano, la aparición y las atribuciones antes de publicar.
 
 Conserva las condiciones de cada fuente y los créditos visibles. El relieve, las fachadas, las cubiertas y el mobiliario pueden ser aproximaciones. Una rama pendiente compila, pero el [flujo de despliegue](deployment.md) la mantiene sin publicar.

@@ -58,12 +58,15 @@ def validar_configuracion(config):
 
 
 def validar_terreno(meta, datos):
+    exigir(isinstance(meta, dict), 'Metadatos de terreno inválidos')
     offset = 0
     for nombre, paso in (('casco', 5), ('entorno', 25)):
         rejilla = meta[nombre]
-        exigir(rejilla['offset'] == offset and rejilla['paso'] == paso, f'Offset o paso inválido en {nombre}')
+        exigir(numero(rejilla['offset']) and rejilla['offset'] == offset and rejilla['paso'] == paso, f'Offset o paso inválido en {nombre}')
         exigir(all(type(rejilla.get(k)) is int and rejilla[k] >= 2 for k in ('nx', 'nz')),
                f'Dimensiones inválidas en {nombre}')
+        exigir(nombre != 'entorno' or min(rejilla['nx'], rejilla['nz']) >= 3,
+               'Dimensiones insuficientes para la rejilla de entorno con salto 2')
         exigir(all(numero(rejilla.get(k)) for k in ('x0', 'z0')), f'Origen de rejilla inválido en {nombre}')
         longitud = rejilla['nx'] * rejilla['nz'] * 2
         exigir(offset + longitud <= len(datos), f'Rejilla truncada en {nombre}')
@@ -75,6 +78,9 @@ def validar_terreno(meta, datos):
 
 
 def validar_escenario(config, doc, binario):
+    exigir(isinstance(doc, dict), 'Documento de escena inválido')
+    exigir('version' not in doc or (numero(doc['version']) and doc['version'] == 1),
+           'Versión de escena no compatible')
     origen = doc['origen']
     exigir(origen['nombre'] == config['nombre'], 'El JSON corresponde a otro municipio')
     c = config['casco']
@@ -99,14 +105,30 @@ def validar_escenario(config, doc, binario):
             if clave in ('calles', 'cauces'):
                 exigir(all(dentro_casco(x, z) for x, z in zip(pts[::3], pts[2::3])),
                        f'Tramo fuera del casco en {clave}')
+            if clave in ('edificios', 'zonas'):
+                huecos = elemento.get('huecos', [])
+                exigir(isinstance(huecos, list) and all(
+                    isinstance(h, list) and len(h) >= 6 and len(h) % 2 == 0 and all(numero(v) for v in h)
+                    for h in huecos), f'Huecos inválidos en {clave}')
+            if clave == 'edificios':
+                exigir(isinstance(elemento.get('id'), str), 'Identificador de edificio inválido')
+                exigir(numero(elemento.get('h0')) and numero(elemento.get('h1')),
+                       'Alturas inválidas en edificios')
     exigir(doc['edificios'] and doc['calles'], 'Faltan edificios o calles')
+    exigir(isinstance(doc['pois'], list), 'Puntos de interés inválidos')
     for poi in doc['pois']:
+        exigir(isinstance(poi, dict) and isinstance(poi.get('nombre'), str) and numero(poi.get('y')),
+               'Punto de interés inválido')
         exigir(dentro_casco(poi.get('x'), poi.get('z')), f'Punto de interés fuera del casco: {poi.get("nombre")}')
     if 'inicio' in config:
         inicio = doc['inicio']
         exigir(dentro_casco(inicio.get('x'), inicio.get('z')) and inicio.get('rumbo') == config['inicio']['rumbo'],
                'La aparición difiere de la configuración')
-    fuentes = doc['attribution']['fuentes']
+    atribucion = doc['attribution']
+    fuentes = atribucion['fuentes']
+    exigir(isinstance(atribucion.get('texto'), str) and isinstance(fuentes, list) and all(
+        isinstance(f, dict) and all(isinstance(f.get(k), str) for k in ('nombre', 'licencia', 'url'))
+        for f in fuentes), 'Atribuciones inválidas')
     exigir(all(any(nombre in f['nombre'] for f in fuentes) for nombre in ('Catastro', 'IGN', 'OpenStreetMap')),
            'Faltan atribuciones cartográficas')
     validar_terreno(doc['terreno'], binario)

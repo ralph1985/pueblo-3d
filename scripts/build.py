@@ -3,7 +3,6 @@ import math
 import os
 import re
 import statistics
-import struct
 import sys
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -13,6 +12,7 @@ RAW = os.path.join(RAIZ, 'data', 'raw')
 OUT = os.path.join(RAIZ, 'public', 'data')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fetch import S, N, W, E, MS, MN, MW, ME, CONFIG, verificar_descargas
+from terreno_binario import empaquetar_cotas
 
 PASO_CASCO = 5
 PASO_ENTORNO = 25
@@ -1290,7 +1290,7 @@ def main():
     for nombre, gr in (('casco', casco), ('entorno', entorno)):
         meta[nombre] = {'x0': r1(gr['x0']), 'z0': r1(gr['z0']), 'paso': gr['paso'],
                         'nx': gr['nx'], 'nz': gr['nz'], 'offset': len(bin_)}
-        bin_ += struct.pack(f"<{len(gr['v'])}h", *(round(v * 10) for v in gr['v']))
+        bin_ += empaquetar_cotas(nombre, gr['v'])
     meta['colorCasco'] = len(bin_)
     bin_ += color_suelo(orto, casco, [p['rings'][0] for p in partes])
     with open(os.path.join(OUT, 'terreno.bin'), 'wb') as f:

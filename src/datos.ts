@@ -21,6 +21,7 @@ export type Poi = { nombre: string; tipo: string | null; x: number; y: number; z
 type MetaRejilla = { x0: number; z0: number; paso: number; nx: number; nz: number; offset: number };
 export type Rejilla = MetaRejilla & { v: Int16Array };
 type Json = {
+  version?: number;
   origen: OrigenEscena;
   inicio?: { x: number; z: number; rumbo: number };
   terreno: { casco: MetaRejilla; entorno: MetaRejilla; colorCasco?: number };
@@ -40,6 +41,82 @@ export type TipoTapia = {
  reja_color?: string; reja_h?: number;
 };
 export type Datos = Json & { casco: Rejilla; entorno: Rejilla; colorCasco?: Uint8Array; partesLidar?: ReadonlyMap<string, ParteLidar> };
+
+function validarRejillas(terreno: Json['terreno'] | undefined) {
+  if (!terreno || typeof terreno !== 'object') throw new Error('Metadatos de terreno inválidos');
+  let offset = 0;
+  for (const [nombre, paso, minimo] of [['casco', 5, 2], ['entorno', 25, SALTO_ENTORNO + 1]] as const) {
+    const r = terreno[nombre];
+    if (!r || r.offset !== offset || r.paso !== paso
+        || !Number.isSafeInteger(r.nx) || r.nx < minimo || !Number.isSafeInteger(r.nz) || r.nz < minimo
+        || !Number.isFinite(r.x0) || !Number.isFinite(r.z0)) {
+      throw new Error(`Metadatos o dimensiones inválidos en rejilla ${nombre}`);
+    }
+    offset += r.nx * r.nz * 2;
+  }
+  if (terreno.colorCasco !== undefined) {
+    if (terreno.colorCasco !== offset) throw new Error('Offset inválido de la rejilla de color');
+    offset += terreno.casco.nx * terreno.casco.nz * 3;
+  }
+  if (!Number.isSafeInteger(offset)) throw new Error('Dimensiones de terreno fuera de rango');
+  return offset;
+}
+
+function secuencia(p: unknown, paso: number): p is number[] {
+  return Array.isArray(p) && p.length >= 6 && p.length % paso === 0 && p.every(Number.isFinite);
+}
+
+export function leerJsonEscena(valor: unknown): Json {
+  if (!valor || typeof valor !== 'object') throw new Error('Documento de escena inválido');
+  const doc = valor as Partial<Json>;
+  if (doc.version !== undefined && doc.version !== 1) throw new Error('Versión de escena no compatible');
+  if (typeof doc.origen?.nombre !== 'string'
+      || !Number.isFinite(doc.origen.lat) || !Number.isFinite(doc.origen.lon) || !Number.isFinite(doc.origen.alt)) {
+    throw new Error('Origen de escena inválido');
+  }
+  validarRejillas(doc.terreno);
+  const anillosValidos = (pieza: Edificio | Zona) => pieza && secuencia(pieza.p, 2)
+    && (pieza.huecos === undefined || (Array.isArray(pieza.huecos) && pieza.huecos.every(h => secuencia(h, 2))));
+  if (!Array.isArray(doc.edificios) || !doc.edificios.every(e => anillosValidos(e) && typeof e.id === 'string'
+      && Number.isFinite(e.h0) && Number.isFinite(e.h1))) {
+    throw new Error('Geometría o alturas inválidas en edificios');
+  }
+  if (!Array.isArray(doc.zonas) || !doc.zonas.every(anillosValidos)) throw new Error('Geometría inválida en zonas');
+  if (!Array.isArray(doc.calles) || !doc.calles.every(c => c && secuencia(c.p, 3))
+      || !Array.isArray(doc.cauces) || !doc.cauces.every(c => c && secuencia(c.p, 3))) {
+    throw new Error('Geometría inválida en calles o cauces');
+  }
+  if (!Array.isArray(doc.pois) || !doc.pois.every(p => p && typeof p.nombre === 'string'
+      && Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z))) {
+    throw new Error('Puntos de interés inválidos');
+  }
+  if (typeof doc.attribution?.texto !== 'string' || !Array.isArray(doc.attribution.fuentes)
+      || !doc.attribution.fuentes.every(f => f && typeof f.nombre === 'string'
+        && typeof f.licencia === 'string' && typeof f.url === 'string')) {
+    throw new Error('Atribuciones inválidas');
+  }
+  return doc as Json;
+}
+
+const LITTLE_ENDIAN = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
+
+export function decodificarTerreno(terreno: Json['terreno'], bin: ArrayBuffer) {
+  if (bin.byteLength !== validarRejillas(terreno)) throw new Error('La longitud del terreno no coincide con sus rejillas');
+  const rejilla = (m: MetaRejilla): Rejilla => {
+    const n = m.nx * m.nz;
+    if (LITTLE_ENDIAN) return { ...m, v: new Int16Array(bin, m.offset, n) };
+    const lectura = new DataView(bin, m.offset, n * 2);
+    const v = new Int16Array(n);
+    for (let i = 0; i < n; i++) v[i] = lectura.getInt16(i * 2, true);
+    return { ...m, v };
+  };
+  const { casco, entorno, colorCasco } = terreno;
+  return {
+    casco: rejilla(casco),
+    entorno: rejilla(entorno),
+    colorCasco: colorCasco === undefined ? undefined : new Uint8Array(bin, colorCasco, casco.nx * casco.nz * 3),
+  };
+}
 
 export async function cargarDatos(nombre: string, archivoLidar?: string): Promise<Datos> {
   const base = import.meta.env.BASE_URL;
@@ -67,20 +144,17 @@ export async function cargarDatos(nombre: string, archivoLidar?: string): Promis
       console.warn(`Modelo LiDAR ${archivo} omitido`, error);
     }
   };
-  const escenario = recurso('pueblo.json').then(r => r.json() as Promise<Json>);
-  const [json, bin, modelo] = await Promise.all([
-    escenario,
-    recurso('terreno.bin').then((r) => r.arrayBuffer()),
-    leerLidar(archivoLidar, escenario),
-  ]);
-  if (json.origen.nombre !== nombre) throw new Error('Los datos corresponden a otra configuración municipal');
-  const rejilla = (m: MetaRejilla): Rejilla => ({ ...m, v: new Int16Array(bin, m.offset, m.nx * m.nz) });
-  const c = json.terreno.casco, oc = json.terreno.colorCasco;
+  const escenario = recurso('pueblo.json').then(async (r) => {
+    const json = leerJsonEscena(await r.json());
+    if (json.origen.nombre !== nombre) throw new Error('Los datos corresponden a otra configuración municipal');
+    return json;
+  });
+  const baseEscena = Promise.all([escenario, recurso('terreno.bin').then(r => r.arrayBuffer())])
+    .then(([json, bin]) => ({ json, terreno: decodificarTerreno(json.terreno, bin) }));
+  const [{ json, terreno }, modelo] = await Promise.all([baseEscena, leerLidar(archivoLidar, escenario)]);
   return {
-    ...json, partesLidar: modelo?.partes,
+    ...json, ...terreno, partesLidar: modelo?.partes,
     attribution: modelo ? { ...json.attribution, fuentes: [...json.attribution.fuentes, modelo.fuente] } : json.attribution,
-    casco: rejilla(c), entorno: rejilla(json.terreno.entorno),
-    colorCasco: oc !== undefined ? new Uint8Array(bin, oc, c.nx * c.nz * 3) : undefined,
   };
 }
 
@@ -90,7 +164,7 @@ export function alturaRejilla(r: Rejilla, x: number, z: number, salto = 1): numb
   const paso = r.paso * salto;
   const u = (x - r.x0) / paso, w = (z - r.z0) / paso;
   const ni = Math.floor((r.nx - 1) / salto), nj = Math.floor((r.nz - 1) / salto);
-  if (u < 0 || w < 0 || u > ni || w > nj) return null;
+  if (ni < 1 || nj < 1 || u < 0 || w < 0 || u > ni || w > nj) return null;
   const i = Math.min(Math.floor(u), ni - 1), j = Math.min(Math.floor(w), nj - 1);
   const fx = u - i, fz = w - j;
   const a = cota(r, i * salto, j * salto), b = cota(r, (i + 1) * salto, j * salto);

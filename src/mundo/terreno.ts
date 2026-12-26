@@ -1,6 +1,6 @@
 import { Color, SRGBColorSpace } from 'three';
-import { SALTO_ENTORNO, azar, caja, cota, dentro, type Datos, type Rejilla, type Zona } from '../datos';
-import { Malla, matiz, type V3 } from './malla';
+import { SALTO_ENTORNO, azar, caja, cota, dentro, type Datos, type Rejilla, type Zona } from '../datos.ts';
+import { Malla, matiz, type V3 } from './malla.ts';
 
 const SUELO: Record<string, string> = {
   tierra: '#b59a72',
