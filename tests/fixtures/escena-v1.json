@@ -1,0 +1,29 @@
+{
+  "escena": {
+    "version": 1,
+    "origen": { "nombre": "Demo", "lat": 40, "lon": -2, "alt": 900 },
+    "metrosPorGrado": { "lat": 111000, "lon": 85000 },
+    "terreno": {
+      "casco": { "x0": 0, "z0": 0, "nx": 2, "nz": 2, "paso": 5, "offset": 0 },
+      "entorno": { "x0": -25, "z0": -25, "nx": 3, "nz": 3, "paso": 25, "offset": 8 },
+      "colorCasco": 26
+    },
+    "edificios": [{
+      "id": "demo", "p": [0, 0, 4, 0, 4, 4, 0, 4], "huecos": [[1, 1, 1, 2, 2, 2, 2, 1]],
+      "plantas": 1, "h0": -1, "h1": 0, "color": null
+    }],
+    "calles": [{ "id": 1, "tipo": "residential", "ancho": 4, "p": [0, 0, 0, 5, 0, 0] }],
+    "cauces": [],
+    "zonas": [],
+    "pois": [],
+    "attribution": {
+      "texto": "Escena de prueba",
+      "fuentes": [
+        { "nombre": "Catastro", "licencia": "Ejemplo", "url": "https://example.test/catastro" },
+        { "nombre": "IGN", "licencia": "Ejemplo", "url": "https://example.test/ign" },
+        { "nombre": "OpenStreetMap", "licencia": "Ejemplo", "url": "https://example.test/osm" }
+      ]
+    }
+  },
+  "terrenoHex": "00006400c8005802ecff0000000000000000000000000000ff7f000000000000000000000000"
+}
