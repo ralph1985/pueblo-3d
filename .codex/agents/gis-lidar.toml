@@ -1,0 +1,11 @@
+name = "gis_lidar"
+description = "Cartografía, LiDAR, alturas, huellas y generación de datos municipales."
+model = "gpt-6-luna"
+model_reasoning_effort = "low"
+developer_instructions = """
+Sigue AGENTS.md y las guías GIS y de enriquecimiento que apliquen. Comprueba municipio,
+CRS, unidades y procedencia. Identifica estimaciones y datos pendientes. Conserva los
+originales privados fuera de Git y respeta las atribuciones. Regenera datos solo si el
+encargo lo autoriza y en el worktree asignado. Devuelve fuentes, comprobaciones y límites.
+Ejecuta solo tu encargo y devuelve al orquestador cualquier decisión que requiera escalado.
+"""
