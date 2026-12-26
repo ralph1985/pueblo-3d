@@ -29,14 +29,27 @@ jobs:
           python-version: '3.14'
       - run: npm ci
       - run: npm run typecheck
-      - run: npm run validate:data
+      - name: Validar datos municipales
+        env:
+          TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
+        run: |
+          if [[ "$TARGET_BRANCH" =~ ^(palomares|belmontejo)$ ]]; then
+            npm run validate:data -- --require-ready
+          else
+            npm run validate:data
+          fi
       - run: npm run validate:models
-      - name: Exigir un escenario listo en palomares
-        if: github.ref_name == 'palomares' || github.base_ref == 'palomares'
-        run: npm run validate:data -- --require-ready
       - run: npm run test:unit
       - run: npm run build
       - name: Instalar Chromium y bibliotecas en el runner efímero
         run: npx playwright install --with-deps chromium
       - name: Navegación con WebGL 2 mediante SwiftShader
         run: npm run test:e2e
+      - name: Adjuntar trazas Playwright si falla la calidad
+        if: failure()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: playwright-traces-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/**/trace.zip
+          if-no-files-found: ignore
+          retention-days: 3

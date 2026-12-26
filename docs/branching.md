@@ -23,6 +23,8 @@ noentiendox/pueblo-3d:main → main → common ┬→ palomares
 
 Las reglas se aplican también a administradores. Comprueba los [rulesets del fork](https://github.com/ralph1985/pueblo-3d/rules) si cambia la configuración o se renombra el job. Antes de publicar `main`, quien sincroniza comprueba que el SHA coincide con `upstream/main`.
 
+La comprobación `quality` valida los datos una vez según la rama del push o el destino de la PR. Exige `listo` en `palomares` y `belmontejo` y admite el estado pendiente en `common`. Prueba el guard de publicación y simula el **Ignored Build Step** de Vercel con fixtures locales. Si falla, conserva las trazas `trace.zip` de Playwright durante tres días.
+
 ## Sincronización
 
 1. Comprueba que el árbol está limpio y ejecuta `git fetch upstream main` y `git fetch origin`.
