@@ -23,7 +23,8 @@ Para una tarea sencilla abre una sola sesión con `codex -m gpt-6-luna` o `claud
    aceptación y la evidencia necesaria, sin reenviar el historial.
 2. Hay un orquestador por tarea y hasta dos subagentes a la vez, sumando ambos
    proveedores. La configuración aplica ese límite solo dentro de cada sesión.
-   Usa una sola capa de delegación.
+   Usa una sola capa de delegación. Espera cada resultado antes de reutilizar la
+   plaza y cierra el hilo si el cliente ofrece esa acción.
 3. Usa un worktree temporal por tarea con escritura paralela, en `~/dev` y con
    prefijo `pueblo-3d-`. Pasa su ruta absoluta al subagente y comprueba que
    pueda escribir allí. Los perfiles no crean worktrees. Para lectura, los
@@ -35,7 +36,8 @@ Para una tarea sencilla abre una sola sesión con `codex -m gpt-6-luna` o `claud
    contradictorias que afecten a la geometría, una regresión sin causa tras un
    intento acotado, o un riesgo relevante para datos, rendimiento móvil o
    despliegue. Cierra el trabajo del ejecutor y pasa a `reviewer` la pregunta
-   pendiente, el diff, la evidencia y lo que ya se intentó.
+   pendiente, el diff, la evidencia y lo que ya se intentó. Resuelta la decisión,
+   el ejecutor puede implementar el cambio.
 6. Comprueba el diff integrado y el workflow `quality` para el SHA de la PR.
    Publicar requiere autorización y fusionar, aprobación explícita de Rafa.
 
@@ -56,8 +58,8 @@ El estado de la tarea vive en la descripción de su PR, en borrador si aún est�
 
 Quien recibe la tarea:
 
-1. Comprueba que rama, SHA y estado de Git coinciden con el traspaso. Si no, revisa `git diff <SHA>` antes de seguir.
-2. Reutiliza los análisis y resultados anotados. Repite una comprobación solo si han cambiado los archivos que cubre o el entorno.
+1. Comprueba que rama, SHA y estado de Git coinciden con el traspaso. Revisa los cambios sin confirmar con `git status --short` y `git diff <SHA>`, que no muestra los archivos sin seguimiento.
+2. Reutiliza los análisis y resultados anotados. Repite una comprobación si han cambiado los archivos que cubre o el entorno, o si se hizo sobre cambios sin confirmar.
 3. Actualiza el mismo bloque al terminar, sin acumular versiones.
 
 Omite conversaciones, credenciales, datos privados y rutas a originales. El repositorio es público.
@@ -78,14 +80,16 @@ Incorpora un aprendizaje cuando esté comprobado y sea reutilizable, en la misma
 Resérvala para cambios de riesgo. Desde el worktree de la rama, con su autor en el otro proveedor:
 
 ```bash
+base=origin/common   # la base real de la PR: también origin/palomares u origin/belmontejo
+
 # Revisa Codex
 codex -a never exec --sandbox read-only -m gpt-6.2-sol \
-  'Aplica docs/agentes/reviewer.md al diff origin/common...HEAD.'
+  "Aplica docs/agentes/reviewer.md al diff $base...HEAD."
 
 # Revisa Claude Code
-claude -p --agent reviewer \
+claude -p --agent reviewer --permission-mode dontAsk \
   --allowedTools 'Bash(git diff *)' 'Bash(git log *)' 'Bash(git show *)' \
-  -- 'Revisa el diff origin/common...HEAD.'
+  -- "Revisa el diff $base...HEAD."
 ```
 
 Anota en la PR los hallazgos aceptados y los descartados con su motivo.
@@ -103,8 +107,9 @@ Anota en la PR los hallazgos aceptados y los descartados con su motivo.
 - Abre una sesión nueva desde un checkout de confianza que incluya la configuración. Una sesión ya abierta, un modelo elegido explícitamente o una política administrada pueden cambiar la configuración efectiva.
 - Si tu cuenta no ofrece un modelo configurado, comunica el bloqueo antes de sustituirlo.
 - Los alias de Claude apuntan a la versión vigente de cada familia. En Codex se fija la versión.
-- En Claude Code, `ANTHROPIC_API_KEY` tiene prioridad sobre la suscripción en modo `-p`. Quítala del entorno y no uses `--bare`, que exige clave de API.
-- El perfil `reviewer` de Claude carece de herramientas de edición, pero conserva Bash. La lectura estricta depende de los permisos de la sesión.
+- Antes de usar `claude -p`, comprueba que `claude auth status` indica `claude.ai`. `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` y `apiKeyHelper` tienen prioridad sobre la suscripción. No uses `--bare`, que exige clave de API.
+- El perfil `reviewer` de Claude carece de herramientas de edición, pero conserva Bash. `dontAsk` deniega lo que no esté permitido, aunque respeta los permisos que ya tengas en tu configuración. No equivale al sandbox de solo lectura de Codex.
+- Para reutilizar los perfiles en otro repositorio, adapta las fichas y las guías de dominio.
 - Evita `isolation: worktree` en Claude Code: crea el worktree fuera de `~/dev` y parte de la rama por defecto.
 
 ## Piloto reproducible y consumo
@@ -135,14 +140,15 @@ modelo que registra el runtime. La respuesta del agente por sí sola no lo acred
 
 - **Codex:** en las trazas locales del CLI 0.180.0, vincula `agent_role` del hilo
   con el campo `model` de `token_usage_record`. El evento `turn.completed` informa
-  del consumo del turno.
+  del consumo del turno. Para atribuirlo a cada hilo, usa sus registros locales.
 - **Claude Code:** cruza `parent_tool_use_id` de cada mensaje con la llamada a
   `Agent` que lo originó y lee `message.model`. El evento `result` desglosa el
   consumo por modelo en `modelUsage`. Con suscripción, su coste en dólares es una
   estimación y no una factura.
 
 Registra el rol, el modelo solicitado y el observado, y los tokens de entrada,
-caché y salida disponibles. Mantén separados el uso de cada hilo y cualquier
+caché y salida disponibles. En Codex, los tokens en caché forman parte de la
+entrada; Claude Code los informa aparte. Mantén separados el uso de cada hilo y cualquier
 agregado cuyo alcance no puedas comprobar. Indica como no disponibles los
 créditos facturados si el cliente no los expone. Comparte solo el resumen de uso,
 ya que las trazas pueden contener contenido del repositorio.
