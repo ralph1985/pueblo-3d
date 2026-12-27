@@ -12,6 +12,16 @@ Las pruebas estáticas y unitarias no consultan servidores cartográficos. Playw
 
 En cada altura, `visor` es la cota de la malla que se dibuja y `generador` la que obtiene `build.py`. Difieren por su interpolación. Si cambias una conversión o un muestreo, revisa ambos lenguajes antes de tocar los valores esperados.
 
+## Orientación de los rásteres
+
+`test_raster.py` fija la orientación norte-arriba del MDT (ArcGrid), la ortofoto y el MDSn (GeoTIFF), lo que hoy se rechaza y las entradas que se aceptan mal situadas (pruebas `limitacion`). No mide el error de la proyección local. La CI solo ejecuta las partes de MDT y ortofoto; las de GeoTIFF se saltan sin las dependencias GIS. Para ejecutarlas:
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-lidar.txt
+.venv/bin/python -m unittest discover -s tests/unit -p "test_*.py" -v
+```
+
 ## Software y GPU
 
 Por defecto Playwright usa **SwiftShader por software**. `PW_GL=hardware npm run test:e2e` permite comprobar un controlador OpenGL/EGL compatible en Linux y exige un renderizador distinto de SwiftShader y llvmpipe. No uses los FPS de software como referencia de rendimiento en un dispositivo real.
