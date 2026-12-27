@@ -50,7 +50,7 @@ Se validó la ruta de nube con una tesela PNOA2 real de Segovia, LAS 1.4 formato
 Usa `edificios` para sustituir partes identificadas por `Edificio.id` y `elementos` para geometría adicional. El módulo municipal solo necesita exportar un `ModeloMunicipal`. Invoca `return false` para rechazar una huella que ya no coincide. Usa datos reales del inmueble al sustituir las medidas del ejemplo.
 
 ```ts
-import type { ModeloMunicipal } from '../modelo';
+import type { ModeloMunicipal } from '../contrato';
 import { alturaTerreno } from '../../datos';
 import { segmentosDePlanta } from '../geometria';
 import { prisma } from '../../mundo/piezas';
