@@ -1,9 +1,9 @@
 import { Color, ShapeUtils, Vector2 } from 'three';
-import { azar, caja, dentro, registrarSuelo, type Datos, type Edificio, type Fachada } from '../datos';
-import { integrarModelo, segmentosDePlanta } from '../modelos/geometria';
+import { alturaSuelo, azar, caja, dentro, registrarSuelo, type Datos, type Edificio, type Fachada } from '../datos.ts';
+import { integrarModelo, segmentosDePlanta } from '../modelos/geometria.ts';
 import type { ModeloMunicipal } from '../modelos/modelo';
-import { Malla, matiz, type V3 } from './malla';
-import { Pared } from './pared';
+import { Malla, matiz, type V3 } from './malla.ts';
+import { Pared } from './pared.ts';
 
 const PLANTA = 2.9, BAJA = 3.3;
 const VUELO = 0.45, CANTO = 0.18;
@@ -123,13 +123,15 @@ type Ctx = {
   hueco: { s0: number; s1: number; y: number; y0?: number } | null;
 };
 
-export type Sala = { p: number[]; y: number; puerta?: [number, number, number, number] };
-export const SALAS: Sala[] = [];
-export function abrirSala(d: Datos | undefined, segs: Segmento[], sala: [number, number][], y0: number,
-  puerta: { u: [number, number]; w: [number, number]; g: number } | null, suelo: (x: number, z: number) => number) {
+type Sala = { p: number[]; y: number; puerta?: [number, number, number, number] };
+type PuertaSala = { u: P2; w: P2; g: number } | null;
+type AbrirSala = (sala: P2[], y0: number, puerta: PuertaSala) => void;
+
+function abrirSala(d: Datos, segs: Segmento[], salas: Sala[], paso: CortePaso, suelo: (x: number, z: number) => number,
+  sala: P2[], y0: number, puerta: PuertaSala) {
   const p = sala.flat();
-  const nueva = !SALAS.some((q) => q.p.length === p.length && q.p.every((v, i) => Math.abs(v - p[i]) < 1e-6));
-  if (nueva) SALAS.push({ p, y: y0, puerta: puerta ? [...puerta.u, ...puerta.w] : undefined });
+  const nueva = !salas.some((q) => q.p.length === p.length && q.p.every((v, i) => Math.abs(v - p[i]) < 1e-6));
+  if (nueva) salas.push({ p, y: y0, puerta: puerta ? [...puerta.u, ...puerta.w] : undefined });
   let ux = 0, uz = 0, nx = 0, nz = 0, W = 0;
   if (puerta) {
     W = Math.hypot(puerta.w[0] - puerta.u[0], puerta.w[1] - puerta.u[1]);
@@ -151,7 +153,7 @@ export function abrirSala(d: Datos | undefined, segs: Segmento[], sala: [number,
         continue;
       }
     }
-    const cp = cortePaso(a, b);
+    const cp = paso(a, b);
     if (cp) {
       const L = Math.hypot(b[0] - a[0], b[1] - a[1]), at = (sv: number): [number, number] => [a[0] + ((b[0] - a[0]) * sv) / L, a[1] + ((b[1] - a[1]) * sv) / L];
       if (cp.s0 > 0.02) segs.push([a[0], a[1], ...at(cp.s0)] as Segmento);
@@ -160,7 +162,7 @@ export function abrirSala(d: Datos | undefined, segs: Segmento[], sala: [number,
     }
     segs.push([a[0], a[1], b[0], b[1]]);
   }
-  if (!d || !nueva) return;
+  if (!nueva) return;
   if (puerta) {
     const T0 = -0.5, T1 = 0.4, gOut = suelo(puerta.u[0] + ux * W / 2 - nx * 0.5, puerta.u[1] + uz * W / 2 - nz * 0.5);
     const st = (x: number, z: number) => [(x - puerta.u[0]) * ux + (z - puerta.u[1]) * uz, (x - puerta.u[0]) * nx + (z - puerta.u[1]) * nz];
@@ -176,7 +178,12 @@ export function abrirSala(d: Datos | undefined, segs: Segmento[], sala: [number,
   registrarSuelo(d, { ...bb, dentro: (x, z) => dentro(x, z, p), y: () => y0 });
 }
 
-export function mallaEdificios(eds: Edificio[], suelo: (x: number, z: number) => number, datos?: Datos, modelo?: ModeloMunicipal) {
+export function mallaEdificios(escena: Datos, modelo?: ModeloMunicipal) {
+  // Cada montaje registra los suelos sobre su propia identidad de escena.
+  const datos = { ...escena };
+  const eds = datos.edificios;
+  const suelo = (x: number, z: number) => alturaSuelo(datos, x, z);
+  const salas: Sala[] = [];
   const m = new Malla();
   const segmentos: Segmento[] = [];
   const plantasExtra: number[][] = [];
@@ -190,9 +197,8 @@ export function mallaEdificios(eds: Edificio[], suelo: (x: number, z: number) =>
   };
   const cTeja = new Color(), cFach = new Color(), cZoc = new Color(), cCanto = new Color(), cPied = new Color();
   const pasos = [...pasosDeSalas(eds, suelo), ...puertasEntre(suelo)];
-  PASOS.length = 0;
-  PASOS.push(...pasos);
-  const paso = cortePaso;
+  const paso: CortePaso = (p, q) => cortePaso(p, q, pasos);
+  const abrir: AbrirSala = (sala, y0, puerta) => abrirSala(datos, segmentos, salas, paso, suelo, sala, y0, puerta);
   eds.forEach((e, idx) => {
     const ext = pares(e.p);
     if (ext.length < 3) return;
@@ -379,7 +385,7 @@ export function mallaEdificios(eds: Edificio[], suelo: (x: number, z: number) =>
       }
     }
 
-    if (abierta) interior(m, ext, abierta, e, suelo, undefined, datos, segmentos);
+    if (abierta) interior(m, ext, abierta, e, suelo, abrir, paso);
 
     if (!rasgos && !nave && !ruina && (f.ch || rnd('ch') < 0.5) && (e.plantas ?? 0) >= 1) {
       const rx = -k.tz, rz = k.tx, sh = (rnd('chs') - 0.5) * 3;
@@ -422,7 +428,7 @@ export function mallaEdificios(eds: Edificio[], suelo: (x: number, z: number) =>
       plantasExtra.push(...extras.plantas);
     }
   }
-  return { malla: m, segmentos, plantasExtra, detalles: [...trozos.values()] };
+  return { malla: m, segmentos, plantasExtra, detalles: [...trozos.values()], salas, suelo };
 }
 
 function fachada(m: Malla, P: Pared, c: Ctx, principal: boolean, nave: boolean, sem: string) {
@@ -665,10 +671,11 @@ function puertasEntre(suelo: (x: number, z: number) => number) {
     return { p, y1: Math.max(...p.map(([x, z]) => suelo(x, z))) + 0.1 + alto, alto };
   });
 }
-const PASOS: { p: P2[]; y1: number; alto?: number }[] = [];
-function cortePaso(p: P2, q: P2) {
+type CortePaso = (p: P2, q: P2) => ReturnType<typeof cortePaso>;
+
+function cortePaso(p: P2, q: P2, pasos: { p: P2[]; y1: number; alto?: number }[]) {
   const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
-  for (const r of PASOS) {
+  for (const r of pasos) {
     const t = recorteSegmento(p, q, r.p);
     if (t && (t[1] - t[0]) * L > 0.3) return { s0: t[0] * L, s1: t[1] * L, y: r.y1, alto: r.alto };
   }
@@ -730,7 +737,7 @@ function recortar(poli: P2[], f: (p: P2) => number): P2[] {
   return out;
 }
 
-function interior(m: Malla, ext: P2[], ab: { a: number; s0: number; s1: number; y: number; y0?: number }, e: Edificio, suelo: (x: number, z: number) => number, alturas?: { y0: number; y1: number }, d?: Datos, segs: Segmento[] = []) {
+function interior(m: Malla, ext: P2[], ab: { a: number; s0: number; s1: number; y: number; y0?: number }, e: Edificio, suelo: (x: number, z: number) => number, abrir: AbrirSala, paso: CortePaso, alturas?: { y0: number; y1: number }) {
   const G = 0.35;
   let ins = ensanchar(ext, -G);
   const pa = ext[ab.a], qa = ext[(ab.a + 1) % ext.length], La = Math.hypot(qa[0] - pa[0], qa[1] - pa[1]);
@@ -745,14 +752,14 @@ function interior(m: Malla, ext: P2[], ab: { a: number; s0: number; s1: number; 
       const P0 = (s: number, t: number): P2 => [pa[0] + ux * s + nx * t, pa[1] + uz * s + nz * t];
       ins = [P0(a, G), P0(b, G), P0(b, sala.fondo), P0(a, sala.fondo)];
     } else ins = recortar(recortar(ins, (q) => sP(q) - a), (q) => b - sP(q));
-    return salaEstrecha(m, ins, ab, pa, ux, uz, a, b, suelo, e, d, segs);
+    return salaEstrecha(m, ins, ab, pa, ux, uz, a, b, suelo, e, abrir);
   }
   const gp = suelo(pa[0] + (qa[0] - pa[0]) * ((ab.s0 + ab.s1) / 2 / La), pa[1] + (qa[1] - pa[1]) * ((ab.s0 + ab.s1) / 2 / La));
   const y0 = alturas ? alturas.y0 + 0.02 : Math.max(gp, ...ins.map(([x, z]) => suelo(x, z))) + 0.04;
   const y1 = alturas ? alturas.y1 : TECHO_ALTO.has(e.id) ? e.h1 + alero(e) - 0.3 : Math.max(y0 + 2.8, e.h1 + BAJA - 0.1);
   {
     const P = (sv: number): P2 => [pa[0] + ((qa[0] - pa[0]) * sv) / La, pa[1] + ((qa[1] - pa[1]) * sv) / La];
-    abrirSala(d, segs, ins, y0, { u: P(ab.s0), w: P(ab.s1), g: gp }, suelo);
+    abrir(ins, y0, { u: P(ab.s0), w: P(ab.s1), g: gp });
   }
   const PARED = PARED_INTERIOR[e.id] ?? '#e8e1d2', SUELO = SUELO_INTERIOR[e.id] ?? '#9c8a74', TECHO = TECHO_INTERIOR[e.id] ?? (PARED_INTERIOR[e.id] ? '#8a6040' : '#d9d1c1'), VIGA = '#6b4a32', ZI = ZOCALO_INTERIOR[e.id];
   for (let a = 0; a < ins.length; a++) {
@@ -780,7 +787,7 @@ function interior(m: Malla, ext: P2[], ab: { a: number; s0: number; s1: number; 
       m.quad([w0[0], gu, w0[2]], [u0[0], gu, u0[2]], [u0[0], y0, u0[2]], [w0[0], y0, w0[2]], '#b9ab92', [uz, 0, -ux]);
       continue;
     }
-    const cp = cortePaso(p, q);
+    const cp = paso(p, q);
     if (cp) {
       tramo(0, cp.s0, y0 - 0.1); tramo(cp.s1, L, y0 - 0.1); tramo(cp.s0, cp.s1, cp.alto ? y0 + cp.alto : cp.y);
       for (const [r0, r1] of [[0, cp.s0], [cp.s1, L]]) if (r1 > r0) {
@@ -817,11 +824,11 @@ function interior(m: Malla, ext: P2[], ab: { a: number; s0: number; s1: number; 
 }
 
 function salaEstrecha(m: Malla, ins: P2[], ab: { s0: number; s1: number; y: number }, pa: P2, ux: number, uz: number, a: number, b: number,
-  suelo: (x: number, z: number) => number, e: Edificio, d?: Datos, segs: Segmento[] = []) {
+  suelo: (x: number, z: number) => number, e: Edificio, abrir: AbrirSala) {
   if (ins.length < 3) return;
   const gp = suelo(pa[0] + ux * (ab.s0 + ab.s1) / 2, pa[1] + uz * (ab.s0 + ab.s1) / 2);
   const y0 = Math.max(gp, ...ins.map(([x, z]) => suelo(x, z))) + 0.06, y1 = Math.max(y0 + 2.8, e.h1 + BAJA - 0.1);
-  abrirSala(d, segs, ins, y0, { u: [pa[0] + ux * ab.s0, pa[1] + uz * ab.s0], w: [pa[0] + ux * ab.s1, pa[1] + uz * ab.s1], g: gp }, suelo);
+  abrir(ins, y0, { u: [pa[0] + ux * ab.s0, pa[1] + uz * ab.s0], w: [pa[0] + ux * ab.s1, pa[1] + uz * ab.s1], g: gp });
   const sP = (q: P2) => (q[0] - pa[0]) * ux + (q[1] - pa[1]) * uz;
   const enPuerta = (q: P2, r: P2) => Math.abs(-((q[0] - pa[0]) * uz - (q[1] - pa[1]) * ux)) < 0.6 && Math.abs(-((r[0] - pa[0]) * uz - (r[1] - pa[1]) * ux)) < 0.6;
   const cx = ins.reduce((t, q) => t + q[0], 0) / ins.length, cz = ins.reduce((t, q) => t + q[1], 0) / ins.length;

@@ -1,4 +1,4 @@
-import { alturaSuelo, azar, type Calle, type Datos } from '../datos';
+import { azar, type Calle, type Datos } from '../datos';
 import { Malla, matiz, type V3 } from './malla';
 
 function firme(c: Calle): { color: string; sobre: number } {
@@ -10,7 +10,7 @@ function firme(c: Calle): { color: string; sobre: number } {
 
 const ENLOSADA = /Iglesia|Plaza/;
 
-export function mallaCalles(d: Datos): Malla {
+export function mallaCalles(d: Datos, suelo: (x: number, z: number) => number): Malla {
   const m = new Malla();
   const carreteras = d.calles.filter((c) => c.tipo === 'primary' || c.tipo === 'tertiary');
   const cruces: [number, number][] = [];
@@ -40,7 +40,7 @@ export function mallaCalles(d: Datos): Malla {
       const nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l;
       return ancho.map((f): V3 => {
         const x = p[0] + nx * semi * f, z = p[1] + nz * semi * f;
-        return [x, alturaSuelo(d, x, z) + sobre, z];
+        return [x, suelo(x, z) + sobre, z];
       });
     });
     for (let k = 0; k + 1 < filas.length; k++) {
@@ -59,7 +59,7 @@ export function mallaCalles(d: Datos): Malla {
         if (!libre || l < 0.05) continue;
         const nx = -(bz - az) / l, nz = (bx - ax) / l;
         const tira = (o: number, w: number) => {
-          const p = (x: number, z: number, f: number): V3 => { const px = x + nx * (o + f * w), pz = z + nz * (o + f * w); return [px, alturaSuelo(d, px, pz) + sobre + 0.015, pz]; };
+          const p = (x: number, z: number, f: number): V3 => { const px = x + nx * (o + f * w), pz = z + nz * (o + f * w); return [px, suelo(px, pz) + sobre + 0.015, pz]; };
           m.quad(p(ax, az, -0.5), p(ax, az, 0.5), p(bx, bz, 0.5), p(bx, bz, -0.5), '#e9e7e0', [0, 1, 0]);
         };
         tira(semi - 0.35, 0.12); tira(-(semi - 0.35), 0.12);

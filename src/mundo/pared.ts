@@ -3,7 +3,9 @@ import type { Malla, V3 } from './malla';
 
 export class Pared {
   nx: number; nz: number;
-  constructor(public x: number, public z: number, public ux: number, public uz: number, public L: number) {
+  x: number; z: number; ux: number; uz: number; L: number;
+  constructor(x: number, z: number, ux: number, uz: number, L: number) {
+    this.x = x; this.z = z; this.ux = ux; this.uz = uz; this.L = L;
     this.nx = uz; this.nz = -ux;
   }
   en(s: number, y: number, d: number): V3 {
