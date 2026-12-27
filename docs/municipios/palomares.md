@@ -18,13 +18,13 @@ La consulta del casco se repartió en cuatro teselas por capa de edificación y 
 
 - **1 903 geometrías de edificación**, registradas bajo 913 referencias catastrales y 6 geometrías complementarias de OpenStreetMap. Un edificio puede tener varias partes.
 - **141 tramos de calle** procedentes de 140 vías de OpenStreetMap. Hay 44 nombres distintos y están presentes los accesos CM-2102, CM-2102a y CU-V-7031.
-- **9 puntos de interés**, incluido el nodo de población. Se muestran la iglesia de Nuestra Señora de la Asunción, el Ayuntamiento, Plaza del Coso y la piscina municipal. También se generaron 297 zonas y 535 árboles.
+- **13 puntos de interés**, incluido el nodo de población. Se muestran, entre otros, la iglesia de Nuestra Señora de la Asunción, el Ayuntamiento, Plaza del Coso, la plaza de toros, el pabellón, el frontón, la pista de pádel y la piscina municipal. También se generaron 297 zonas y 535 árboles.
 - **Relieve** de 227 × 206 muestras cada 5 m para el casco y 320 × 319 cada 25 m para el entorno. El origen está a 884,5 m de altitud y el casco abarca de 864,1 a 910,0 m.
 - **Aparición** sobre la vía cartografiada de Plaza del Coso, con 3,5 m de separación horizontal respecto a la huella de edificio más cercana. El vaso principal de la piscina se incorporó con un contorno de cuatro vértices obtenido de PNOA.
 
 | Archivo | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `pueblo.json` | 497 175 | `d40920bd09beb538b2964c28078a473b72530719a99d6becc06895a84adfb258` |
+| `pueblo.json` | 497 500 | `9042ceae1bf641481fa40401299339846bde9e65edea113a7caa5f9c38c90b91` |
 | `terreno.bin` | 437 970 | `6463278fa7e2c8c98a9855b762f12f4813759b841a56963d2499347f204afb0d` |
 
 Se comprobaron los límites del casco, las coordenadas de los puntos de interés, la continuidad de los desplazamientos del binario y la longitud de sus rejillas de altura y color. Las alturas se codifican como enteros de 16 bits en little-endian y en decímetros respecto a la altitud del origen. La ortofoto y los archivos GML descargados se usan para la generación y quedan fuera de Git.
@@ -40,7 +40,11 @@ El origen `39.945842, -2.598374` corresponde al nodo de población de OpenStreet
 
 La grafía de Nuestra Señora de la Asunción se corrige en la configuración sin cambiar la geometría. El contorno de la piscina procede de PNOA, situado con ayuda del localizador de direcciones. [Iglesia en OpenStreetMap](https://www.openstreetmap.org/way/804566556) · [Parroquia](https://www.diocesisdecuenca.es/parroquia/parroquia-de-ntra-sra-de-la-asuncion-58/) · [PNOA](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&REQUEST=GetCapabilities) · [CartoCiudad](https://www.cartociudad.es/web/portal/directorio-de-servicios/geoprocesamiento)
 
-La generación original usó Node.js 22.23.4, npm 10.9.9, Vite 8.4.4, Python 3.14.4 y Pillow 12.1.1. Las primeras pruebas se ejecutaron con Playwright 1.65.1 y Chromium 159.0.8154.6. Esta migración conserva exactamente el JSON y el binario de la PR #1. La cartografía sigue siendo una aproximación y queda vinculada al [procedimiento GIS común](../municipios.md).
+La generación original usó Node.js 22.23.4, npm 10.9.9, Vite 8.4.4, Python 3.14.4 y Pillow 12.1.1. Las primeras pruebas se ejecutaron con Playwright 1.65.1 y Chromium 159.0.8154.6. La migración inicial conservó exactamente el JSON y el binario de la PR #1.
+
+El 27 de diciembre de 2026 se regeneró la escena con las mismas descargas, Python 3.14.4 y Pillow 13.0.0. El código de la migración inicial reproduce byte a byte sus dos archivos. Con la configuración actual, el binario no cambia y `pueblo.json` solo difiere del publicado antes en los puntos de interés: su orden y la altura del frontón, que pasa de 10,7 a 10,5 m. El manifiesto local de descargas era anterior a las huellas SHA-256 obligatorias, así que se calcularon sobre una copia de los archivos tras comprobar que sus tamaños coincidían con la tabla inicial.
+
+La cartografía sigue siendo una aproximación y queda vinculada al [procedimiento GIS común](../municipios.md).
 
 ## Prueba local LiDAR de Nuestra Señora de la Asunción
 
