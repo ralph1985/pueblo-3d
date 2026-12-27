@@ -14,7 +14,8 @@ function caracterizar(id, uso, fachada, plantas = 1) {
     p: [0, 0, 10, 0, 10, 8, 0, 8], huecos: [], fachada,
   };
   const montado = mallaEdificios({ ...escena, ...plano, edificios: [edificio] });
-  const hash = (valor) => createHash('sha256').update(JSON.stringify(valor)).digest('hex');
+  // Float32, como llega a la GPU: el último decimal de un double cambia entre versiones de Node.
+  const hash = (valor) => createHash('sha256').update(new Float32Array(valor.flat())).digest('hex');
   return {
     triangulos: montado.malla.triangulos,
     posicion: hash(montado.malla.pos), color: hash(montado.malla.col), atributos: hash(montado.malla.asp),
@@ -30,11 +31,11 @@ test('caracterización de fachadas residenciales, de nave y entrada interior abi
     m: 'r', c: '#eeeeee', k: '#222222', frente: [0, 0, 10, 0], h: 'P V',
   }, 2), {
     triangulos: 30,
-    posicion: '075e48efd01ebc79adcaf34d698051edea3dc6afd78fe671d89351439ab9df98',
-    color: 'a5c3fd3d1b3bcd3f7f34773ff411e87dbefd9ab868d388fa19b4c68160bb79f9',
-    atributos: '0db64b71889bc921163d2dbe408e10fb22b1785a75914c5375b4d1f5a9fc9b2b',
-    detalle: [{ x: 32, z: 32, triangulos: 726, posicion: 'fc207031e0a3ccb2ffc78e2b3204fcaa9ca11543185bc83abff6827e516b981f', color: '331662ba9b607d3026e411a06527de3a9b3b66689956ae1064ca615825c63754', atributos: 'cfeafc99bfb146bd2a07868509d7cc23a8c99912016aa7f344c31ae6a6fa43fc' }],
-    segmentos: '4cf48ac41f8eba4e3542e0e4f501e52ae498518c3077d19cfce8b0fae87e0ec2',
+    posicion: '0823b240813c8cb4df3a68b2f74397eb179db93f4ae39c31c3299eeac4600436',
+    color: 'df8bc299dcb26eb4b81275ee79e24d15d91d2d6694bcd5ca45f7083c4022414d',
+    atributos: 'e63d818e9a7c8a12fec9b52986f715e49690da6edb85c643a90555a457b3b0c5',
+    detalle: [{ x: 32, z: 32, triangulos: 726, posicion: 'fe9941d0f73ab70538e12fb15f3aaddbf7404deca8a6bf7a3000bbca90413539', color: 'c7511ae8079c8d50225b654ab394ac6e35ce67dc359b1512ca2a09b7a024cb4e', atributos: '12d4a1ea11da98e4d0d27607ce369d5701089956b0ed413487b321223ca74a3e' }],
+    segmentos: '9f7c49fa8c037ab004cd804676517a446771d82c15a92055a5f3041b21b0b0d3',
     salas: [], suelo: 0,
   });
 
@@ -42,11 +43,11 @@ test('caracterización de fachadas residenciales, de nave y entrada interior abi
     m: 'b', c: '#ddd8ce', k: '#222222', frente: [0, 0, 10, 0],
   }), {
     triangulos: 30,
-    posicion: 'db032268ba3d8346c246b42e9a7647e370f3fc02430ee5060acc1f8b97d22201',
-    color: '51caeb7c5767655a954596e64f5e610149f929cbce25e019db4a21592bf8e4f2',
-    atributos: 'd16c36dde4ec50a5b6ebd6c6a3e84f4d6e218503b3958906d46db87e0ec95682',
-    detalle: [{ x: 32, z: 32, triangulos: 64, posicion: 'd749638e88401f7dff5619b080f76a838deab2a2c3542143a54be494559638f8', color: 'd796d1af22fd62c202ae4a69bff2ad4a449a500dbaf78bbe682da4e04fd6dab3', atributos: '3628a52a320a38dd309e6cbe86545502ec8ca8c93d2677d1f364de5f03d94e44' }],
-    segmentos: '4cf48ac41f8eba4e3542e0e4f501e52ae498518c3077d19cfce8b0fae87e0ec2',
+    posicion: '9944c05ac509ca285296fbb96c7d7607156ec57e336a1fa09bf40ecd633c5956',
+    color: '7ae66c27296f55aac4aa1f90fda0ce58e9eef9cb951c9a8a28607a430bd8d54b',
+    atributos: '95cc641ccf132c252104641c2a989015e78500857da961fdf7cc4a6e1f93ff73',
+    detalle: [{ x: 32, z: 32, triangulos: 64, posicion: 'a99e9d8b334ef3c9910217670679c1320633ee8cf1778c1fe2fe3c3633671d22', color: 'd9c77d23a2b61c16831de12709976462798dd9eee6bfdced429db6af32c82b4f', atributos: 'e80232b4d18d0bb7e794be263ba937626f383f9917d4b8a737ba893a8f752293' }],
+    segmentos: '9f7c49fa8c037ab004cd804676517a446771d82c15a92055a5f3041b21b0b0d3',
     salas: [], suelo: 0,
   });
 
@@ -54,11 +55,11 @@ test('caracterización de fachadas residenciales, de nave y entrada interior abi
     m: 'r', c: '#eeeeee', k: '#222222', frente: [0, 0, 10, 0], h: 'O',
   }), {
     triangulos: 96,
-    posicion: '9c2dc127a29976f4cd8d8b7a086129d42cc43859d1274d1d4a6bc9cc79a81f57',
-    color: 'c7d45d0ca8a9420e73f940ae113391d7420be410bb273776b62c9afcd23749da',
-    atributos: 'da06734158707d0bdb783a88c4d34bb1db7ad9efa46cc1c299b8879f44c67da1',
-    detalle: [{ x: 32, z: 32, triangulos: 216, posicion: '7713c371f75b8f925759f6af3c87edc1a3ae9d5acf8a54a8882176bccc2e63ae', color: '73f89cc7716b6bbe8668a32b9b3e9102b43fa44b4944ff6c966307ea73c48e84', atributos: '6a518bd5f3ed20a16af2d268b4ffe3cde7068fad0fafdce425b97bf125162d69' }],
-    segmentos: '0c22ef9804075a761d73daa4d6b0349ea05cd89a9d25bf8a8433e1fde531371d',
+    posicion: '48c27dd9676aa91ab3157632002614f6573a19c4ef274c608429800149ed26e5',
+    color: '052c9c392c34139c36f33176fe25053ae24808c365e1d1d55ea51f959f0effc9',
+    atributos: '7fdcc3ddcbb59f306d5fb8683ea79f419e9930aaa18a539f07b7ed7c3bcfa874',
+    detalle: [{ x: 32, z: 32, triangulos: 216, posicion: '3438bd6b54c4850899996c4f06bf4c37b64bfb1f7b4193f721491a5dc3672584', color: '412ae1d292053e273381ab9558f4f7e7766bda4ee1a052b62b3418f3d0d7b3fb', atributos: '3b8b40b17f089bb594741d74ef45006e9f7bdbf1e4c59306cbaceeb5a29285c3' }],
+    segmentos: '40602f9d1939014016aebec32cc7b47d81e04ff5559a4a9b28dde8c4bbc0a18d',
     salas: [{ p: [0.35, 0.35, 9.65, 0.35, 9.65, 7.65, 0.35, 7.65], y: 0.04, puerta: [3.8, 0, 6.2, 0] }],
     suelo: 0.04,
   });

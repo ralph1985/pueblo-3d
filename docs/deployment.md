@@ -11,7 +11,7 @@ Ambos proyectos existen y están enlazados a `ralph1985/pueblo-3d` (comprobado e
 
 **Fusionar en `palomares` o `belmontejo` despliega en producción.** Autoriza la publicación antes de fusionar la PR. Un proyecto nuevo requiere autorización expresa.
 
-En cada proyecto configura el directorio raíz del repositorio, el preset Vite y Node.js 22.x, la versión de `.nvmrc`. A 25 de diciembre de 2026 los dos proyectos usan 26.x en Vercel: está pendiente alinearlos. Define `PUEBLO_DEPLOY_BRANCH` y permite exponer las variables de sistema de Vercel. El archivo `vercel.json` en las ramas personalizadas ejecuta `npm ci` y `npm run build:vercel` y publica `dist`. El comando comprueba el escenario, la rama Git y los recursos estáticos antes de construir. Catastro, IGN y Overpass no participan en el build.
+En cada proyecto configura el directorio raíz del repositorio, el preset Vite y Node.js 26.x, la versión mayor de `.nvmrc`. Los dos proyectos ya la usaban el 25 de diciembre de 2026. Define `PUEBLO_DEPLOY_BRANCH` y permite exponer las variables de sistema de Vercel. El archivo `vercel.json` en las ramas personalizadas ejecuta `npm ci` y `npm run build:vercel` y publica `dist`. El comando comprueba el escenario, la rama Git y los recursos estáticos antes de construir. Catastro, IGN y Overpass no participan en el build.
 
 ## Evitar despliegues cruzados
 
