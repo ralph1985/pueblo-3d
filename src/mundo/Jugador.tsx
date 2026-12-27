@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { DirectionalLight, PerspectiveCamera, Vector3 } from 'three';
-import { alturaSuelo, dentro, type Datos } from '../datos';
+import { dentro, type Datos } from '../datos';
 import { URL_, entrada, getUi, setUi } from '../entrada';
 import type { Paredes } from './colision';
 import { situar, type Lectura } from '../gps/posicion';
@@ -73,8 +73,8 @@ function lugar(d: Datos, x: number, z: number): string {
   return mejor;
 }
 
-export function Jugador({ datos, paredes, libre, sol, obstaculos }: {
-  datos: Datos; paredes: Paredes; libre: (x: number, z: number) => [number, number];
+export function Jugador({ datos, suelo, paredes, libre, sol, obstaculos }: {
+  datos: Datos; suelo: (x: number, z: number) => number; paredes: Paredes; libre: (x: number, z: number) => [number, number];
   sol: React.RefObject<DirectionalLight | null>;
   obstaculos: () => (centro: Vector3, radio: number) => Vector3 | null;
 }) {
@@ -93,12 +93,12 @@ export function Jugador({ datos, paredes, libre, sol, obstaculos }: {
     const p = URL_.get('pos')?.split(',').map(Number);
     const ini = inicio(datos);
     const [x, z] = libre(p?.[0] ?? ini.x, p?.[1] ?? ini.z);
-    pos.current = { x, z, y: alturaSuelo(datos, x, z) + OJOS + (p?.[2] ?? 0), vuelo: p?.[2] ?? 0, v: p?.[2] ?? 0 };
+    pos.current = { x, z, y: suelo(x, z) + OJOS + (p?.[2] ?? 0), vuelo: p?.[2] ?? 0, v: p?.[2] ?? 0 };
     entrada.yaw = URL_.has('yaw') ? (Number(URL_.get('yaw')) * Math.PI) / 180 : p ? 0 : ini.yaw;
     entrada.pitch = URL_.has('pitch') ? (Number(URL_.get('pitch')) * Math.PI) / 180 : p ? 0 : 0;
     camera.rotation.order = 'YXZ';
     if (URL_.has('go')) Object.assign(window, { __jugador: pos.current });
-  }, [datos, libre, camera]);
+  }, [datos, suelo, libre, camera]);
 
   useEffect(() => () => { vuelo.current?.salir(); vuelo.current = null; }, [camera]);
 
@@ -108,12 +108,12 @@ export function Jugador({ datos, paredes, libre, sol, obstaculos }: {
     if (getUi().dron) {
       gps.current = { lectura: null, destino: null };
       vuelo.current ??= crearVuelo(camera as PerspectiveCamera, {
-        suelo: (x, z) => alturaSuelo(datos, x, z), expulsar: obstaculos(), limites,
+        suelo, expulsar: obstaculos(), limites,
       });
       vuelo.current.frame(dt);
       const d = vuelo.current.d.pos;
       p.x = d.x; p.y = d.y; p.z = d.z;
-      p.v = d.y - alturaSuelo(datos, d.x, d.z) - OJOS;
+      p.v = d.y - suelo(d.x, d.z) - OJOS;
       entrada.x = p.x; entrada.z = p.z;
     } else {
       if (vuelo.current) {
@@ -169,7 +169,7 @@ export function Jugador({ datos, paredes, libre, sol, obstaculos }: {
       if (entrada.aereo) aterrizar.current = true;
       p.v += (vueloObj - p.v) * Math.min(1, dt * 2.5);
       entrada.x = p.x; entrada.z = p.z;
-      const objetivo = alturaSuelo(datos, p.x, p.z) + OJOS + p.v;
+      const objetivo = suelo(p.x, p.z) + OJOS + p.v;
       p.y += (objetivo - p.y) * Math.min(1, dt * (p.v > 2 ? 30 : 12));
       camera.position.set(p.x, p.y, p.z);
       if (entrada.orientacion) {
