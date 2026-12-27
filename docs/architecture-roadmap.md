@@ -27,9 +27,9 @@ Las tres últimas PR se comprobaron juntas en dos candidatos locales con datos m
 
 ### Otros hallazgos abiertos
 
-- A08. Python y TypeScript comprueban los mismos casos de proyección, cambio de origen y altura del terreno. [Pruebas](pruebas.md#paridad-entre-python-y-typescript). `build.py` interpola las cotas de forma bilineal y el visor sigue los triángulos de la malla, con la mitad de nodos en el entorno. La diferencia queda caracterizada y corregirla exige regenerar ambos municipios. Queda medir supuestos de CRS y orientación de raster antes de modificar conversiones.
-- A09. El E2E de colisión de `common` ya usa la huella del fixture como oráculo y falla si se anula la colisión. Queda ampliar la navegación por foco y decidir cómo conservar regresiones visuales estables y un recorrido offline productor, validador y consumidor en CI.
-- A11. Completar el checklist de incorporación de municipios y los diagnósticos de recursos opcionales.
+- A08. Python y TypeScript comprueban los mismos casos de proyección, cambio de origen y altura del terreno. [Pruebas](pruebas.md#paridad-entre-python-y-typescript). `build.py` interpola las cotas de forma bilineal y el visor sigue los triángulos de la malla, con la mitad de nodos en el entorno. La diferencia queda caracterizada y corregirla exige regenerar ambos municipios. La orientación de los rásteres está caracterizada y la proyección local medida ([#74](https://github.com/ralph1985/pueblo-3d/pull/74)). Queda decidir si se rechazan los insumos que hoy se aceptan mal situados.
+- A09. El E2E de colisión de `common` ya usa la huella del fixture como oráculo y falla si se anula la colisión. Queda ampliar la navegación por foco y decidir cómo conservar regresiones visuales estables. El recorrido offline de productor, validador y consumidor se ejecuta en `test:unit`. La ortofoto real solo se prueba donde hay Pillow.
+- A11. La lista de alta y los avisos de recursos ausentes están integrados ([#75](https://github.com/ralph1985/pueblo-3d/pull/75)). Queda un ejemplo v1 ejecutable y dar de alta en CI y en la protección de ramas cada municipio nuevo.
 
 ## Arquitectura objetivo
 
