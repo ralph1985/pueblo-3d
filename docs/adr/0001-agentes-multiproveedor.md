@@ -20,6 +20,6 @@ El proyecto tenía perfiles nativos solo para Codex, con las responsabilidades d
 
 ## Consecuencias
 
-- Cambiar un rol exige editar una ficha. Cambiar un modelo exige editar un perfil y la tabla de la guía.
+- Cambiar un rol exige editar una ficha. Cambiar un modelo exige editar los perfiles afectados, la configuración de la sesión principal, `AGENTS.md` y la guía. Localiza las menciones con `git grep` y el nombre del modelo.
 - Cada agente gasta una lectura breve al arrancar, y seguir la ficha depende de que la haga.
 - El límite de concurrencia es por sesión. Con ambos proveedores abiertos, el reparto lo vigila el orquestador.

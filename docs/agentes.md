@@ -108,7 +108,7 @@ Anota en la PR los hallazgos aceptados y los descartados con su motivo.
 - Si tu cuenta no ofrece un modelo configurado, comunica el bloqueo antes de sustituirlo.
 - Los alias de Claude apuntan a la versión vigente de cada familia. En Codex se fija la versión.
 - Antes de usar `claude -p`, comprueba que `claude auth status` indica `claude.ai`. `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` y `apiKeyHelper` tienen prioridad sobre la suscripción. No uses `--bare`, que exige clave de API.
-- El perfil `reviewer` de Claude carece de herramientas de edición, pero conserva Bash. `dontAsk` deniega lo que no esté permitido, aunque respeta los permisos que ya tengas en tu configuración. No equivale al sandbox de solo lectura de Codex.
+- El perfil `reviewer` de Claude carece de herramientas de edición, pero conserva Bash. `dontAsk` deniega lo que no esté permitido, aunque respeta los permisos que ya tengas en tu configuración, y los comandos `git` autorizados admiten `--output=<archivo>`. No equivale al sandbox de solo lectura de Codex: comprueba `git status --short` al terminar.
 - Para reutilizar los perfiles en otro repositorio, adapta las fichas y las guías de dominio.
 - Evita `isolation: worktree` en Claude Code: crea el worktree fuera de `~/dev` y parte de la rama por defecto.
 
