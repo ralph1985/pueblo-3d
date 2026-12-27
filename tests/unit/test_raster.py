@@ -169,11 +169,6 @@ class GeoTiffTest(unittest.TestCase):
             'sin CRS proyectado': (ValueError, {'crs': 0, 'extra': ((34735, (1, 1, 0, 1, 1025, 0, 1, 1), 3),)}),
             'proyección en pies': (ValueError, {'crs': 2227}),
             'dos puntos de anclaje': (ValueError, {'anclaje': (0.0,) * 12}),
-            # Solo ModelTransformation: se rechaza por faltar la escala, sin diagnóstico propio.
-            'solo matriz de transformación': (KeyError, {
-                'escala': (), 'anclaje': (),
-                'extra': ((34264, (4.0, 3.0, 0.0, self.X0, 3.0, -4.0, 0.0, self.Y0,
-                                   0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0), 12),)}),
         }
         for caso, (error, opciones) in casos.items():
             with self.subTest(caso), self.assertRaises(error):
@@ -183,14 +178,22 @@ class GeoTiffTest(unittest.TestCase):
         puntos = self.leer(escala=(10.0, 4.0, 0.0), anclaje=(0.0, 0.0, 0.0, self.X0 + 100, self.Y0, 0.0))
         self.cerca(puntos[0], (self.X0 + 105, self.Y0 - 2, 5))
 
-    def test_limitacion_escala_vertical_negativa_invierte_norte_y_sur(self):
-        puntos = self.leer(escala=(self.DX, -self.DY, 0.0))
-        self.cerca(puntos[:, 1], (self.Y0 + 1, self.Y0 + 1, self.Y0 + 3))
-
-    def test_limitacion_ignora_la_rotacion_si_tambien_hay_escala(self):
+    def test_rechaza_rasteres_girados_o_invertidos(self):
         matriz = (4.0, 3.0, 0.0, self.X0, 3.0, -4.0, 0.0, self.Y0,
                   0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0)
-        self.cerca(self.leer(extra=((34264, matriz, 12),)), self.ESPERADO)
+        rotacion = ((34264, matriz, 12),)
+        casos = {
+            'norte y sur invertidos': {'escala': (self.DX, -self.DY, 0.0)},
+            'este y oeste invertidos': {'escala': (-self.DX, self.DY, 0.0)},
+            'escala nula': {'escala': (self.DX, 0.0, 0.0)},
+            'rotación junto a la escala': {'extra': rotacion},
+            'solo matriz de transformación': {'escala': (), 'anclaje': (), 'extra': rotacion},
+        }
+        for caso, opciones in casos.items():
+            ruta = self.tiff(**opciones)
+            for lector in (self.lidar.leer_raster, self.recorte):
+                with self.subTest(caso, lector=lector.__name__), self.assertRaisesRegex(ValueError, 'norte arriba'):
+                    lector(ruta)
 
     def test_nodata_no_positivo_o_nan_se_descarta(self):
         for tipo, vacio in (('int32', -9999), ('float32', float('nan'))):
