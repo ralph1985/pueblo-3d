@@ -2,7 +2,7 @@ import { azar, type Datos } from '../datos';
 import { Malla, matiz } from './malla';
 import { Pared } from './pared';
 import { bola, poste, prisma, type Suelo } from './piezas';
-import type { Segmento } from './edificios';
+import type { Segmento } from './colision';
 
 const FORJA = '#1f1d1b', MADERA = '#7a5a3c', TIERRA = '#b0603c', HOJA = '#56783a', GRIS = '#8f969a';
 

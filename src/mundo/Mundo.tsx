@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BackSide, BufferGeometry, Color, DoubleSide, type DirectionalLight, type Mesh, MeshStandardMaterial, ShaderMaterial } from 'three';
 import { type Datos } from '../datos';
-import type { ModeloMunicipal } from '../modelos/modelo';
+import type { ModeloMunicipal } from '../modelos/contrato';
 import { CALIDAD_BAJA, SOMBRAS } from '../entrada';
 import { Arboles } from './Arboles';
 import { TROZO } from './edificios';

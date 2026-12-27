@@ -92,7 +92,7 @@ Las pruebas de navegador usan por defecto SwiftShader, que renderiza por softwar
 | Probar el visor | [Pruebas](docs/pruebas.md) |
 | Publicar en Vercel | [Despliegue](docs/deployment.md) |
 
-Si trabajas con Codex o Claude Code, sus instrucciones están en [AGENTS.md](AGENTS.md).
+Si trabajas con Codex o Claude Code, sus instrucciones están en [AGENTS.md](AGENTS.md). La [guía de agentes](docs/agentes.md) explica los modelos y cómo pasar una tarea de uno a otro.
 
 ## Fuentes y licencia
 

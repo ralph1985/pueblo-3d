@@ -3,8 +3,6 @@ description = "Revisión técnica crítica y decisiones complejas escaladas por 
 model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 developer_instructions = """
-Sigue AGENTS.md. Revisa solo el alcance asignado y en modo de lectura. Para un escalado,
-parte de la evidencia previa y resuelve la decisión pendiente. Prioriza corrección,
-regresiones, integridad de datos y mantenibilidad. Cita archivos, impacto y evidencia.
-Devuelve los hallazgos al orquestador, que decide cómo proceder.
+Lee docs/agentes/reviewer.md antes de empezar y aplícalo junto con AGENTS.md.
+Ejecuta solo tu encargo y devuelve al orquestador cualquier decisión que requiera escalado.
 """

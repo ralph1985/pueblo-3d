@@ -1,0 +1,107 @@
+# Hoja de ruta de arquitectura
+
+El plan original se conserva debajo del seguimiento. Las referencias de código y las prioridades de partida están en la [auditoría](architecture-audit.md).
+
+## Seguimiento de la auditoría
+
+`common` está en `c1b22ed`. Palomares (`762fcd7`, [PR #63](https://github.com/ralph1985/pueblo-3d/pull/63)) y Belmontejo (`27dd5c8`, [PR #64](https://github.com/ralph1985/pueblo-3d/pull/64)) comparten las mejoras hasta `common@cc3e092`. Las cuatro PR posteriores se agrupan en las PR de propagación de [Palomares #70](https://github.com/ralph1985/pueblo-3d/pull/70) y [Belmontejo #71](https://github.com/ralph1985/pueblo-3d/pull/71), abiertas para revisión.
+
+| Fase | Entregado y propagado a ambos municipios | Pendiente |
+| --- | --- | --- |
+| R1 | Actualización de Pillow a 13.0.0 para el entorno GIS. [#48](https://github.com/ralph1985/pueblo-3d/pull/48) | Seguir los avisos de la dependencia en el mantenimiento habitual. |
+| R2 | Validación del JSON y del binario, y corrección de la consulta de cotas en rejillas pequeñas. Se conservó el formato v1. [#50](https://github.com/ralph1985/pueblo-3d/pull/50) | La prueba y decisión sobre pares de archivos de distintas generaciones se siguen en R5. |
+| R3 | Caracterización de opciones, fallos y prioridades, seguida de la extracción de la preparación de escena de React. [#54](https://github.com/ralph1985/pueblo-3d/pull/54) · [#56](https://github.com/ralph1985/pueblo-3d/pull/56) | Evaluar plazo y cancelación de la carga base si se necesitan. |
+| R4 | `quality` exige escenario listo en ambas ramas municipales, ejercita el guard de publicación y adjunta trazas de Playwright en fallo. [#49](https://github.com/ralph1985/pueblo-3d/pull/49) | Alinear la versión de Node documentada para Vercel con la de CI y revisar el coste del build repetido. [Guía de despliegue](deployment.md) |
+| R5 | Huellas SHA-256 en caché y reemplazo atómico por archivo. Reproducción LiDAR de ambos municipios y generación completa de Belmontejo con los mismos bytes antes y después. [#53](https://github.com/ralph1985/pueblo-3d/pull/53) | Repetir la generación completa de Palomares con su manifiesto original. Evaluar la coherencia de `pueblo.json` y `terreno.bin` como conjunto. Las reglas GIS que afectan a cotas, duplicados o rasters requieren una decisión con evidencia. |
+| R6 | Salas y suelos aislados por montaje. Contrato municipal separado del cargador, ensamblaje separado del render e interiores y pasos en su propio módulo. [#55](https://github.com/ralph1985/pueblo-3d/pull/55) · [#60](https://github.com/ralph1985/pueblo-3d/pull/60) · [#61](https://github.com/ralph1985/pueblo-3d/pull/61) · [#62](https://github.com/ralph1985/pueblo-3d/pull/62) | Propagar los refactors posteriores indicados debajo. |
+| R7 | El mapa oculto deja de programar callbacks. En la muestra de escritorio con GPU, pasó de 31 a 0 oculto y se mantuvo en 31 visible. [#57](https://github.com/ralph1985/pueblo-3d/pull/57) | Medir en móvil físico antes de decidir optimizaciones de memoria, mallas, rótulos o índices. |
+
+### Integrado en common y pendiente de propagación
+
+- Soporte de agentes para Claude Code y Codex. [#65](https://github.com/ralph1985/pueblo-3d/pull/65)
+- Importaciones de tipos desde sus módulos de origen. [#66](https://github.com/ralph1985/pueblo-3d/pull/66)
+- Controles de ratón y táctiles extraídos de `App`. [#67](https://github.com/ralph1985/pueblo-3d/pull/67)
+- Detalle de fachadas separado, con caracterización de vivienda, nave y puerta abierta. [#68](https://github.com/ralph1985/pueblo-3d/pull/68)
+
+Las tres últimas PR se comprobaron juntas en dos candidatos locales con datos municipales reales. Coincidieron las mallas y las consultas de colisión comprobadas. Los controles pasaron en Chromium de escritorio y con iPhone emulado en ambos candidatos. El [`quality` posfusión](https://github.com/ralph1985/pueblo-3d/actions/runs/52115394392) de `common@c1b22ed` pasó. La propagación requiere sus propias PR y validación municipal.
+
+### Otros hallazgos abiertos
+
+- A08. Añadir oráculos de paridad entre Python y TypeScript y medir supuestos de CRS y orientación de raster antes de modificar conversiones.
+- A09. Usar la huella real del fixture como oráculo en el E2E de colisión de `common`. Ampliar navegación por foco y decidir cómo conservar regresiones visuales estables y un recorrido offline productor, validador y consumidor en CI.
+- A11. Completar el checklist de incorporación de municipios y los diagnósticos de recursos opcionales.
+
+## Arquitectura objetivo
+
+Arquitectura modular con puertos y adaptadores en la preparación de la escena. El visor sigue siendo una aplicación estática. Los artefactos de escena son el contrato publicado por el GIS offline. El motor conserva Three.js y React Three Fiber como dependencias concretas en montaje y render. Las reglas que pueden probarse como datos y funciones quedan independientes del navegador.
+
+```mermaid
+flowchart LR
+  Fuentes["Catastro · IGN · OSM · insumos LiDAR"] --> GIS["GIS offline · descarga, normalización, generación"]
+  GIS --> Formato["Contrato escena v1 · JSON + Int16 + opcionales"]
+  Formato --> Adaptadores["Adaptadores · fetch y decodificación"]
+  Vite["Composición Vite · configuración y glob municipal"] --> Adaptadores
+  Presentacion["React · estado visible y controles"] --> Caso["Aplicación · preparar escena y resolver alternativas"]
+  Adaptadores -. "implementan las funciones de carga" .-> Caso
+  Caso --> Reglas["Dominio · coordenadas, terreno, huellas y reglas de composición"]
+  Caso --> Motor["Motor Three/R3F · construir y presentar la escena"]
+  Motor --> Reglas
+  Vite --> Municipal["Módulo municipal · geometría específica"]
+  Municipal --> Motor
+```
+
+| Área | Responsabilidad y frontera |
+| --- | --- |
+| Dominio | Ejes, referentes de origen, decímetros, anillos y huecos, muestreo del terreno y reglas de precedencia. Funciones puras con entradas explícitas. Simulación y consultas de colisión pueden evolucionar hacia este límite cuando la caracterización permita aislarlas. |
+| Aplicación | `prepararEscena(config, opciones, cargar)` como firma orientativa. Decide qué cargar y qué hacer cuando falla, conserva el paralelismo, devuelve escena y diagnósticos. Las funciones de carga son el punto de sustitución por fixtures; empezar con firmas concretas. |
+| Infraestructura | En Python, clientes, caché, XML, raster, LAZ, escritura y validación. En TS, `fetch`, lectura JSON/binaria, `BASE_URL` y carga de módulos. Vite compone escenario y cargadores en el punto de entrada. Mantener el contrato de archivos independiente de sus implementaciones en ambos lenguajes. |
+| Motor 3D | Construcción de mallas, instancias, iluminación, culling, simulación y colisiones con tiempo de vida por mundo. Mantener módulos de geometría pura donde ya existan. La UI llama a controles y lee el estado que presenta. |
+| Presentación | React, HUD, canvas del mapa, avisos y controles. Sensores e input son adaptadores del navegador que alimentan el estado de sesión; extraer su ciclo de vida por comportamiento verificable. |
+| Configuración municipal | Datos, procedencia y módulos del municipio en su rama. Mantener `ModeloMunicipal`, su acceso documentado y la prioridad de reemplazo. Un tercero debe poder llegar a `listo` mediante configuración y artefactos verificados y añadir un módulo solo para geometría específica. |
+
+### Patrones y criterios de diseño
+
+- **Adaptador** en lecturas externas y conversión a coordenadas locales. Inyectar funciones de carga para verificar tiempos de espera y fallbacks, con importaciones directas en composición. **Strategy** mediante las funciones concretas que ya seleccionan geometría municipal, LiDAR o procedural. **Builder** en `Malla` y composición de escena cuando se necesite controlar la propiedad de recursos.
+- Aplicar **SRP** a la carga y al montaje para probarlos por separado. Verificar **LSP** con conservación de huellas, selección y colisiones al sustituir piezas. Aplicar **ISP/DIP** en puntos con una sustitución real o útil para tests, como la carga de recursos. Mantener el contrato de módulo municipal al aplicar **OCP**.
+- Aplicar **DRY** a operaciones de semántica idéntica, con vectores compartidos entre Python y TS como verificador de paridad. Permitir dos implementaciones de la misma transformación cuando cada runtime la necesita. Priorizar **KISS/YAGNI** al evitar un contenedor DI, repositorios genéricos, puertos por clase, un motor paralelo, un catálogo remoto, microservicios y una reorganización global de carpetas. Reconsiderarlos cuando exista un caso reproducible que una solución pequeña no pueda atender.
+- Preservar el formato v1, los nombres `pueblo.json` y `terreno.bin`, escalas y códigos de error observables acordados. El fixture de Playwright acepta hoy una escena sin campo `version`. Caracterizar ese caso y definir la política explícita para ausencia, v1 conocida y versión incompatible antes de endurecer un productor o lector. La identidad municipal compara nombre y origen según el contexto actual. Cualquier futuro identificador adicional requiere una migración aditiva probada.
+
+## Caracterización previa
+
+| Ref. | Prueba mínima y oráculo | Cuándo |
+| --- | --- | --- |
+| C1 | Una escena diminuta con archivos reales que pasen productor, validador y decodificador. Afirmar ejes E+/S+, dato vertical relativo, Int16 little-endian, signo, offsets, versión, identidad, longitudes exactas, huecos, campos finitos y atribuciones. Documentar los casos de versión de fixture y los dos fallos reproducidos. | Antes de R2 |
+| C2 | Rejilla con cuatro alturas distintas, dos triángulos, diagonal, borde, punto fuera, rejilla 2×2 con salto 2, unión casco/entorno y extremos Int16. Comparar altura calculada con la cara renderizada dentro de tolerancia derivada de la cuantización de 0,1 m. | Antes de R2/R5 |
+| C3 | Matriz base correcta, truncada, ausente y de otro municipio. Fallos opcionales HTTP, timeout, archivo inválido y parte inválida con otras válidas. Afirmar prioridad de pieza municipal sobre LiDAR y procedural, reserva de enriquecimiento, tapias, atribución, modos de URL y estado final visible. Usar tiempo controlado en pruebas de carga. | Antes de R3 |
+| C4 | Construir dos veces la misma escena y otra distinta. Comparar salas, suelos, segmentos, spawn, cámara y totales de malla. Cubrir esquina, movimiento paralelo, hueco, puerta, limitación del mapa y colisión de dron en esquina de celda, sobrevuelo y copa. Comprobar tolerancias físicas y deduplicación con el mismo orden de resolución si se toca el índice. | Antes de R6/R7 |
+| C5 | Datos brutos mínimos sin pedir red. Repetir y permutar duplicados en teselas/LiDAR, raster norte-arriba y raster no admitido o rotado, NoData, fallo de escritura, manifiesto corrupto del mismo tamaño y par JSON/binario de generaciones distintas. Comparar hashes si se preservan bytes e invariantes con tolerancia si el orden es irrelevante. | Antes de R5 |
+| C6 | Proteger la publicación local: estado pendiente, rama ajena, identidad ajena, variable ausente bajo Vercel, recurso ausente y escenario listo del municipio correcto. Verificar salida del guard y del filtro simulado con entornos aislados. Probar ambos municipios y documentar `quality`. | Antes de R4 |
+| C7 | E2E de colisión del fixture con el anillo real del edificio en el oráculo, teclado y foco, rótulo largo al borde, arranque sin datos en escenario pendiente, GPS negado y recurso opcional fallido. Capturas acotadas para plano en móvil y geometría en cámara fija. Controlar Chromium, fuentes, OS, hora/animaciones, viewport, DPR y renderer. Tres repeticiones iniciales como comprobación de estabilidad, con artefactos en fallo. | Antes de R6/R7 y cambios visuales |
+| C8 | Línea base de rendimiento sobre el mismo SHA y ruta en dispositivo móvil real y escritorio: arranque, recorrido, mapa abierto/cerrado, activación del dron y montaje repetido. Registrar p50/p95 de tiempo de frame, tiempo de montaje, heap cuando sea observable, draw calls, triángulos, geometrías, texturas y pérdida de contexto. Fijar presupuesto una vez medida la variación de la línea base. | Antes de implementar una optimización en R7 |
+
+Capturas y métricas deben quedar asociadas al SHA, municipio, cámara y calidad elegida. SwiftShader permite detectar regresiones funcionales y visuales reproducibles en CI. El perfilado local con GPU permite decidir si la optimización justifica el riesgo. Usar fixtures pequeños y pruebas de invariantes para evitar cargar navegadores, GPU o GIS en cada ciclo de prueba unitaria.
+
+## PR incrementales del plan original
+
+Jornadas de unas seis horas de trabajo, incluyendo revisión y validación, antes de esperas o aprobación de publicación. Complejidad B/M/A es baja/media/alta. Las bandas de tokens son presumibles de entrada y salida combinadas para un ciclo de implementación y revisión con contexto acotado, incluyendo repetición razonable. Son presupuestos orientativos, no mediciones ni créditos. El baseline de `quality` observado fue de unos 2,5–3,3 min por rama con ese runner y esos SHA.
+
+| PR | Alcance y condición de cierre | Depende de | Complejidad · esfuerzo · riesgo | Recursos previstos |
+| --- | --- | --- | --- | --- |
+| R1 | **Pillow.** Confirmar versión corregida frente a los avisos vigentes y compatibilidad de Python. PR de dependencia, con lectura de fixtures de formatos GIS admitidos y validaciones compartidas. Revisar formatos que el flujo necesita antes de proponer restricciones explícitas. | Aprobación | B · 0,5–1 j · medio | Luna y revisión Sol; 8–20k tokens, una instalación temporal y CI |
+| R2 | **Contrato de escena.** Primer parche de C1/C2 y segundo parche de validación/decodificación. Reproducir primero A02/A03 y comprobar salida apta o error legible. Conservar los dos juegos de datos municipales v1 y validar el fixture pendiente. Si crece, separar la corrección de rejilla 2×2 de la versión y los campos de dominio. | Aprobación | M · 2–3 j · medio | Luna GIS o QA y Sol para el contrato; 25–55k, CPU y Chromium |
+| R3 | **Preparación de escena.** Caracterizar C3 y extraer la decisión de carga de `App`. Mantener precedencia, concurrencia, degradación y extensiones. Separar un eventual cambio de cancelación o timeout visible en otra PR. | C3 con cargadores actuales. R2 facilita la integración | M · 1–2 j · medio | Luna y revisión Sol; 15–35k, CPU y Chromium |
+| R4 | **CI y publicación.** C6, política simétrica de ramas listas y trazas de Playwright como artefacto de fallo. Medir si eliminar el build duplicado simplifica la salida. Documentar comprobación de Node en el panel y endurecer de forma independiente el proceso de avisos de npm/Python si requiere otra PR. | Aprobación, sin depender de cambios de motor | B · 0,5–1,5 j · bajo | Luna QA; 8–20k, varios runners. Verificación remota de solo lectura |
+| R5 | **Reproducibilidad GIS.** C5. Cambiar primero integridad de caché y escritura individual, aprovechando el patrón de reemplazo temporal de `fetch.py`. Si se requiere consistencia entre varios artefactos, caracterizar publicación del conjunto antes de cambiarla. Extraer muestreo raster o serialización por separado si preservan bytes o equivalencia demostrable. Cualquier cambio de CRS o datum requiere su propia decisión y evidencia. | C5; R2 para cambios del contrato | M/A · 2–4 j · medio/alto | Luna GIS, Sol si cambia semántica; 25–60k, fixtures y dependencias locales con generación offline |
+| R6 | **Aislamiento de montaje.** Reproducir interferencia con C4. Mover salas y suelos a una instancia sólo si la prueba demuestra el defecto. Separar el contrato de tipos municipal del registro dinámico si mejora la testabilidad y preservar el acceso actual. C7 antes de tocar resultados visuales. | C4/C7. Puede implementarse sin reordenar GIS | M · 1,5–3 j · alto | Luna motor y Sol; 20–45k, Chromium y ambos municipios |
+| R7 | **Rendimiento medido.** C8 primero como sesión breve. Si hay mejora, una PR para el ciclo del mapa y otras independientes para retención, rótulos o índice si el perfil lo justifica. Preservar resolución de colisiones y carga perezosa. Separar geometría de fachadas/interiores cuando una prueba facilite el cambio y su valor supere el coste de sincronizar upstream. | C4/C7/C8 según cambio. R6 si se modifica propiedad de mallas | Variable · 1–3 j iniciales · según parche | Luna motor, Sol si cambia diseño; 15–50k, GPU/móvil y perfilador |
+
+El primer bloque de valor es R1, R2 y R4. Se pueden planificar en paralelo de dos en dos cuando el diff y los recursos sean independientes. Reestimar tras los fixtures y decidir R3, R5, R6 y R7 según evidencia y tiempo. Excluir de cada PR regeneraciones municipales completas, cambios de estilo y traslados masivos. El presupuesto total se recalcula si una fase se divide o se descarta.
+
+## Integración y coste de delegación
+
+- Abrir PR compartidas desde ramas temporales con base `common`. Para escritura en paralelo usar worktrees independientes y un escritor por archivo. Mantener `main` como espejo de `upstream/main`. Si un parche aislado aporta valor a upstream, prepararlo contra su base sin arrastrar datos, CI local o cambios municipales.
+- Antes de cada PR contra `common`, ejecutar las pruebas enfocadas y `quality`. Verificar sobre copias de ambos municipios cuando cambie el contrato, el motor o la publicación. Para propagación usar una PR por municipio, comparar configuración, datos y atribución con la base y comprobar la ascendencia y `quality` resultante. La fusión municipal requiere autorización de publicación. Conservar el merge commit como unidad reversible mediante una PR posterior.
+- Pasar a Luna el SHA, 3–8 archivos de entrada por encargo cuando sea posible, el hallazgo, la prueba que lo protege, los archivos de escritura y el límite de salida. Entregar resumen, diff y resultados en lugar del historial completo o mapas/datos generados. Sol recibe sólo decisión, evidencia, alternativas ya evaluadas y compatibilidad que hay que preservar. QA revisa por comportamiento, reutiliza fixtures y evita repetir una ejecución larga del mismo SHA sin motivo.
+- Un Luna para PR sencilla. Sol coordina las complejas y revisa sistema de coordenadas, contratos, colisiones y publicación. Hasta dos subagentes a la vez. Ante un fallo, pasar a Sol el caso mínimo reproducible y un resumen del intento de Luna. Registrar modelo y consumo observable por hilo, cacheado y total cuando el cliente lo exponga, evitando estimar créditos a partir de tokens.
+
+La propuesta inicial priorizaba R1, R2 y R4. El [seguimiento](#seguimiento-de-la-auditoría) recoge las decisiones y resultados posteriores.
