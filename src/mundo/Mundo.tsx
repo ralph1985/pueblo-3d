@@ -1,38 +1,15 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { BackSide, BufferGeometry, Color, DoubleSide, type DirectionalLight, type Mesh, MeshStandardMaterial, ShaderMaterial } from 'three';
+import { BufferGeometry, DoubleSide, type DirectionalLight, type Mesh, MeshStandardMaterial } from 'three';
 import { type Datos } from '../datos';
 import type { ModeloMunicipal } from '../modelos/contrato';
 import { CALIDAD_BAJA, SOMBRAS } from '../entrada';
+import { Ambiente, useAmbiente } from './Ambiente';
 import { Arboles } from './Arboles';
 import { TROZO } from './edificios';
 import { montarMundo } from './ensamblar';
 import { Jugador } from './Jugador';
 import { Matas } from './Matas';
-
-export const HORIZONTE = '#e6d8c0';
-const CENIT = '#5f8fcf';
-
-function Cielo() {
-  const mat = useMemo(() => new ShaderMaterial({
-    side: BackSide, depthWrite: false, fog: false,
-    uniforms: { arriba: { value: new Color(CENIT) }, medio: { value: new Color('#a9c3df') }, abajo: { value: new Color(HORIZONTE) } },
-    vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }`,
-    fragmentShader: `uniform vec3 arriba; uniform vec3 medio; uniform vec3 abajo; varying vec3 vP;
-      void main(){ float h = clamp(vP.y, -1., 1.);
-        vec3 c = h < 0.12 ? mix(abajo, medio, smoothstep(-0.02, 0.12, h)) : mix(medio, arriba, smoothstep(0.12, 0.7, h));
-        gl_FragColor = vec4(c, 1.); }`,
-  }), []);
-  const ref = useRef<import('three').Mesh>(null);
-  const camera = useThree((s) => s.camera);
-  useEffect(() => {
-    let f = 0;
-    const tick = () => { ref.current?.position.copy(camera.position); f = requestAnimationFrame(tick); };
-    tick();
-    return () => cancelAnimationFrame(f);
-  }, [camera]);
-  return <mesh ref={ref} material={mat} renderOrder={-1} frustumCulled={false}><sphereGeometry args={[5000, 24, 12]} /></mesh>;
-}
 
 const CERCA = CALIDAD_BAJA ? 70 : 150;
 
@@ -88,17 +65,12 @@ export function Mundo({ datos, modelo }: { datos: Datos; modelo?: ModeloMunicipa
   const sol = useRef<DirectionalLight>(null);
   const { casco, entorno, edificios, detalles, tapias, urbano, mobiliario, cables, calles, paredes, libre, obstaculos, suelo, muros, montaje, tiempos } = useMemo(() => montarMundo(datos, modelo), [datos, modelo]);
   const sombras = SOMBRAS;
+  const ambiente = useAmbiente(datos.origen);
 
   return (
     <>
-      <fog attach="fog" args={[HORIZONTE, 180, 3600]} />
-      <Cielo />
+      <Ambiente estado={ambiente} sol={sol} sombras={sombras} />
       {MEDIR && <Medidor montaje={montaje} tiempos={tiempos} />}
-      <hemisphereLight args={['#dfe9f7', '#9c8466', 1.05]} />
-      <directionalLight ref={sol} color="#fff0d6" intensity={2.4} castShadow={sombras}
-        shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.04}
-        shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={70} shadow-camera-bottom={-70}
-        shadow-camera-near={1} shadow-camera-far={500} />
       <mesh name="casco" geometry={casco} receiveShadow>
         <meshStandardMaterial vertexColors flatShading roughness={1} metalness={0} />
       </mesh>
@@ -122,7 +94,7 @@ export function Mundo({ datos, modelo }: { datos: Datos; modelo?: ModeloMunicipa
       </lineSegments>
       <Arboles datos={datos} suelo={suelo} sombras={sombras} />
       {!CALIDAD_BAJA && <Matas datos={datos} suelo={suelo} />}
-      <Jugador datos={datos} suelo={suelo} paredes={paredes} libre={libre} sol={sol} obstaculos={obstaculos} />
+      <Jugador datos={datos} suelo={suelo} paredes={paredes} libre={libre} sol={sol} haciaLuz={ambiente.haciaLuz} obstaculos={obstaculos} />
     </>
   );
 }

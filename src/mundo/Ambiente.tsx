@@ -1,0 +1,77 @@
+import { useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { BackSide, Fog, type DirectionalLight, type HemisphereLight, type Mesh, ShaderMaterial } from 'three';
+import { URL_ } from '../entrada';
+import { actualizarAmbiente, crearAmbiente, instante, leerHora, type Ambiente as Estado } from './hora';
+
+const HORA = leerHora(URL_.get('hora'));
+
+/** Cielo y luz del pueblo a su hora, o a la de `?hora=`. */
+export function useAmbiente({ lat, lon }: { lat: number; lon: number }): Estado {
+  const estado = useMemo(() => actualizarAmbiente(crearAmbiente(), instante(Date.now(), HORA), lat, lon), [lat, lon]);
+  const reloj = useRef(0);
+  useFrame((_, dt) => {
+    reloj.current += dt;
+    if (HORA !== null || reloj.current < 1) return;
+    reloj.current = 0;
+    actualizarAmbiente(estado, Date.now(), lat, lon);
+  });
+  return estado;
+}
+
+function Cielo({ estado }: { estado: Estado }) {
+  const mat = useMemo(() => new ShaderMaterial({
+    side: BackSide, depthWrite: false, fog: false,
+    uniforms: {
+      arriba: { value: estado.cenit }, medio: { value: estado.medio }, abajo: { value: estado.horizonte },
+      resplandor: { value: estado.resplandor }, sol: { value: estado.haciaSol }, noche: { value: 0 },
+    },
+    vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }`,
+    fragmentShader: `uniform vec3 arriba; uniform vec3 medio; uniform vec3 abajo; uniform vec3 resplandor; uniform vec3 sol; uniform float noche; varying vec3 vP;
+      float azar(vec3 p){ p = fract(p * .1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+      void main(){ vec3 d = normalize(vP); float h = clamp(d.y, -1., 1.), cerca = max(dot(d, sol), 0.);
+        vec3 c = h < 0.12 ? mix(abajo, medio, smoothstep(-0.02, 0.12, h)) : mix(medio, arriba, smoothstep(0.12, 0.7, h));
+        c += resplandor * (pow(cerca, 4.) * .45 * (1. - smoothstep(0., .45, h)) + pow(cerca, 32.) * .5);
+        c = mix(c, vec3(1., .95, .82), smoothstep(.99975, .9999, cerca));
+        if (noche > 0.) {
+          float e = azar(floor(d * 300.));
+          c += vec3(.8, .85, 1.) * smoothstep(.998, 1., e) * noche * smoothstep(.04, .3, h);
+        }
+        gl_FragColor = vec4(c, 1.); }`,
+  }), [estado]);
+  const ref = useRef<Mesh>(null);
+  const camera = useThree((s) => s.camera);
+  useFrame(() => {
+    ref.current?.position.copy(camera.position);
+    mat.uniforms.noche.value = estado.noche;
+  });
+  return <mesh ref={ref} material={mat} renderOrder={-1} frustumCulled={false}><sphereGeometry args={[5000, 24, 12]} /></mesh>;
+}
+
+/** Cielo, niebla y luces. `Jugador` coloca la luz directa alrededor de la cámara. */
+export function Ambiente({ estado, sol, sombras }: { estado: Estado; sol: React.RefObject<DirectionalLight | null>; sombras: boolean }) {
+  const hemi = useRef<HemisphereLight>(null), niebla = useRef<Fog>(null);
+  useFrame(() => {
+    niebla.current?.color.copy(estado.niebla);
+    if (hemi.current) {
+      hemi.current.color.copy(estado.cielo);
+      hemi.current.groundColor.copy(estado.suelo);
+      hemi.current.intensity = estado.ambiente;
+    }
+    if (sol.current) {
+      sol.current.color.copy(estado.luz);
+      sol.current.intensity = estado.intensidad;
+    }
+  });
+  return (
+    <>
+      <fog ref={niebla} attach="fog" args={[estado.niebla.getHex(), 180, 3600]} />
+      <Cielo estado={estado} />
+      <hemisphereLight ref={hemi} />
+      <directionalLight ref={sol} castShadow={sombras}
+        shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.04}
+        shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={70} shadow-camera-bottom={-70}
+        shadow-camera-near={1} shadow-camera-far={500} />
+    </>
+  );
+}

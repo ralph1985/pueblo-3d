@@ -35,18 +35,24 @@ function terreno() {
   return bin;
 }
 
-const CAMARAS = {
-  calle: 'pos=-18,3&yaw=-65&pitch=4',
-  patio: 'pos=26,-22,22&yaw=128&pitch=-48',
-  conjunto: 'pos=-34,34,30&yaw=-45&pitch=-30',
+// Cámara e instante: el sol depende de la fecha, además de la hora.
+const DIA = '2026-04-12T14:25Z';
+const VISTAS = {
+  calle: ['pos=-18,3&yaw=-65&pitch=4', DIA],
+  patio: ['pos=26,-22,22&yaw=128&pitch=-48', DIA],
+  conjunto: ['pos=-34,34,30&yaw=-45&pitch=-30', DIA],
+  // Hacia el oeste, con el sol a punto de ponerse.
+  atardecer: ['pos=26,12&yaw=62&pitch=8', '2026-06-21T19:25Z'],
+  noche: ['pos=-34,34,30&yaw=-45&pitch=-10', '2026-06-21T23:00Z'],
 };
 
 test.describe('regresión visual', () => {
   test.skip(!pending || hardware, 'referencias de la escena sintética con SwiftShader');
   test.use({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 1 });
 
-  for (const [nombre, camara] of Object.entries(CAMARAS)) {
+  for (const [nombre, [camara, instante]] of Object.entries(VISTAS)) {
     test(`la vista ${nombre} coincide con su referencia`, async ({ page }) => {
+      await page.clock.setFixedTime(instante);
       await page.route('**/data/pueblo.json', (route) => route.fulfill({ json: escena }));
       await page.route('**/data/terreno.bin', (route) => route.fulfill({ contentType: 'application/octet-stream', body: terreno() }));
       await page.goto(`${scene}/?perf&go&${camara}`);
