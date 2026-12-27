@@ -24,6 +24,7 @@ Este fork mantiene visores 3D experimentales y no comerciales generados con cart
 | `data/enriquecimiento/<id>/` | Catálogo y observaciones por municipio, en su rama |
 | `public/data/` | Datos generados que consume el visor |
 | `tests/` | Pruebas unitarias (`unit/`) y de navegador (`e2e/`) |
+| `.codex/`, `.claude/` | Modelos, límites y perfiles de agentes de cada proveedor |
 
 ## Documentación
 
@@ -34,7 +35,8 @@ Lee la guía que corresponda a la tarea antes de cambiar nada:
 | Arranque, controles y comprobaciones | [README](README.md) |
 | Pruebas de navegador y renderizado | [Pruebas](docs/pruebas.md) |
 | Ramas, PR y sincronización | [Flujo de ramas](docs/branching.md) |
-| Delegación, modelos y escalado | [Agentes de Codex](docs/codex-agents.md) |
+| Delegación, modelos, traspaso y escalado | [Agentes](docs/agentes.md) |
+| Decisiones arquitectónicas | [`docs/adr/`](docs/adr/) |
 | Añadir o regenerar un municipio | [Municipios](docs/municipios.md) |
 | Modelos propios y mallas LiDAR | [Modelos personalizados](docs/modelos-personalizados.md) |
 | Mejorar edificios con fotos y ortofotos | [Enriquecimiento](docs/enriquecimiento-edificios.md) |
@@ -43,15 +45,20 @@ Lee la guía que corresponda a la tarea antes de cambiar nada:
 
 Este archivo es la fuente común para Codex y Claude Code; `CLAUDE.md` solo lo importa. Escribe aquí las instrucciones nuevas.
 
-## Flujo de agentes de Codex
+## Flujo de agentes
 
-- Resuelve las tareas sencillas con una única sesión Luna (`gpt-6-luna`). Selecciona ese modelo al iniciar la sesión y prescinde de la delegación.
-- En tareas complejas, Sol (`gpt-6.2-sol`) planifica, coordina y verifica la integración. Delega la ejecución acotada a Luna.
+Vale para Codex y Claude Code. «Ejecutor» es Luna (`gpt-6-luna`) o Sonnet y «superior» es Sol (`gpt-6.2-sol`) u Opus.
+
+- Resuelve las tareas sencillas en una única sesión, con Luna o Haiku y sin delegar.
+- En tareas complejas, el modelo superior planifica, coordina y verifica la integración. Delega la ejecución acotada al ejecutor.
 - Ejecuta hasta dos subagentes a la vez cuando las tareas sean independientes. Asigna worktrees distintos si ambos escriben y evita duplicar trabajo.
-- Reserva Sol para las decisiones arquitectónicas y las revisiones críticas. Si Luna necesita escalar una decisión, entrega a Sol la pregunta pendiente y la evidencia ya reunida.
+- Reserva el modelo superior para las decisiones arquitectónicas y las revisiones críticas. Para escalar, entrega la pregunta pendiente y la evidencia ya reunida.
 - Acota el contexto al objetivo, SHA o rama base, worktree, archivos relevantes y criterio de aceptación. Comparte el diff y los resultados de validación evitando reenviar el historial completo.
+- Al retomar una tarea, lee antes el bloque «Traspaso» de su PR o el `HANDOFF.md` del worktree y reutiliza lo ya comprobado. Al dejarla a medias, actualízalo.
+- Registra las decisiones arquitectónicas duraderas en `docs/adr/`. No guardes en Git conversaciones, credenciales ni datos privados.
+- Usa las suscripciones existentes. Una API de pago requiere autorización de Rafa.
 
-Consulta la [guía de agentes](docs/codex-agents.md) para configurar los perfiles y comprobar modelos y consumo.
+Los subagentes leen solo la ficha de su rol en `docs/agentes/`. El orquestador consulta la [guía de agentes](docs/agentes.md) para el reparto, el traspaso, la revisión cruzada y la configuración de cada proveedor.
 
 ## Fidelidad municipal
 
