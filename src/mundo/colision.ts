@@ -1,4 +1,4 @@
-import type { Segmento } from './edificios';
+export type Segmento = [number, number, number, number];
 
 const CELDA = 8;
 
