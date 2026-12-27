@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { devices, expect, test, type Page } from '@playwright/test';
-import { instalarFixture, ROTULO_BORDE } from './fixture';
+import { escenaPrueba, instalarFixture, ROTULO_BORDE } from './fixture';
 import { hardware, municipio, pending, preview, scene } from './settings';
 
 type Point = { x: number; z: number };
@@ -57,7 +57,7 @@ async function cargar(page: Page, params = '') {
 }
 
 function colision() {
-  if (pending) return { start: {x: 0, z: -2.2}, hit: {x: 0, z: -5}, edificios: [] };
+  if (pending) return { start: {x: 0, z: -2.2}, hit: {x: 0, z: -5}, edificios: escenaPrueba.edificios };
   const doc = JSON.parse(readFileSync('public/data/pueblo.json','utf8')) as { edificios: Geometry[]; inicio: Point };
   const edges: { start: Point; hit: Point }[] = [];
   for (const e of doc.edificios) {
