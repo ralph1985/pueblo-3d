@@ -1,7 +1,7 @@
 import { pares } from '../datos.ts';
 import type { Segmento } from '../mundo/edificios';
 import { Malla } from '../mundo/malla.ts';
-import type { ColisionesModelo } from './modelo';
+import type { ColisionesModelo } from './contrato';
 
 export function segmentosDePlanta(planta: number[]): Segmento[] {
   const puntos = pares(planta);

@@ -30,6 +30,23 @@ test('dos montajes de la misma escena abren la puerta y registran el mismo suelo
   assert.ok(paredes.mover(0.35, -1, 0, 2, 0.35)[1] < 0);
 });
 
+test('una puerta abierta conserva la sala interior, los cortes de pared y el suelo registrado', () => {
+  const montado = mallaEdificios(abierto);
+  assert.equal(montado.malla.triangulos, 72);
+  assert.equal(montado.segmentos.length, 10);
+  assert.deepEqual(montado.segmentos.slice(0, 2), [[0, 0, 0.8, 0], [3.2, 0, 4, 0]]);
+  assert.deepEqual(montado.segmentos.slice(-4), [
+    [3.2000000000000006, 0.35, 3.65, 0.35], [3.65, 0.35, 3.65, 3.65],
+    [3.65, 3.65, 0.35, 3.65], [0.35, 3.65, 0.35, 0.35],
+  ]);
+  assert.deepEqual(montado.salas, [{
+    p: [0.35, 0.35, 3.65, 0.35, 3.65, 3.65, 0.35, 3.65],
+    y: 0.04,
+    puerta: [0.8, 0, 3.2, 0],
+  }]);
+  assert.equal(montado.suelo(2, 2), 0.04);
+});
+
 test('una escena cerrada con la misma planta queda libre de salas anteriores', () => {
   const uno = mallaEdificios(abierto);
   const cerrada = { ...abierto, edificios: [{ ...edificio, fachada: { ...edificio.fachada, pu: 'ciega' } }] };

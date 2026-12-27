@@ -4,7 +4,7 @@ import {
   type Ficha, type Inventario,
 } from './inventario.ts';
 import { despejarTapias } from './modelos/tapias.ts';
-import type { ModeloMunicipal } from './modelos/modelo.ts';
+import type { ModeloMunicipal } from './modelos/contrato.ts';
 import { modoGeometria } from './modelos/modo.ts';
 
 export type ConfiguracionEscena = {
