@@ -42,6 +42,7 @@ export function Mapa({ datos }: { datos: Datos }) {
   const plano = useMemo(() => dibujarPlano(datos), [datos]);
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
+    if (!dentro) return;
     let f = 0;
     const c = datos.casco;
     const pintar = () => {
@@ -91,7 +92,7 @@ export function Mapa({ datos }: { datos: Datos }) {
     };
     pintar();
     return () => cancelAnimationFrame(f);
-  }, [datos, plano, grande]);
+  }, [datos, plano, grande, dentro]);
   if (!dentro) return null;
   const parar = (e: React.PointerEvent) => e.stopPropagation();
   return (
