@@ -53,7 +53,7 @@ test.describe('regresión visual', () => {
       await page.waitForFunction(() => (window as any).__perf?.triangulos > 0, null, { timeout: 30_000 });
       // Sin interfaz: las fuentes del sistema cambian entre equipos.
       await page.addStyleTag({ content: '#root > :not(:has(canvas[data-engine])) { visibility: hidden !important; }' });
-      await expect(page).toHaveScreenshot(`${nombre}.png`, { threshold: 0.03, maxDiffPixelRatio: 0.002, timeout: 40_000 });
+      await expect(page).toHaveScreenshot(`${nombre}.png`, { threshold: 0.012, maxDiffPixelRatio: 0.002, timeout: 40_000 });
     });
   }
 });
