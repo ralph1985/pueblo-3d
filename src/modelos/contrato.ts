@@ -1,6 +1,6 @@
 import type { Datos, Edificio } from '../datos';
 import type { Malla } from '../mundo/malla';
-import type { Segmento } from '../mundo/edificios';
+import type { Segmento } from '../mundo/colision';
 
 export type ColisionesModelo = { segmentos?: Segmento[]; plantas?: number[][] };
 type Dibujar = (malla: Malla, datos: Datos) => ColisionesModelo | void;

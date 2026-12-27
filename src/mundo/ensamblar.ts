@@ -1,6 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, type Vector3 } from 'three';
 import { caja, dentro, type Datos } from '../datos';
-import type { ModeloMunicipal } from '../modelos/modelo';
+import type { ModeloMunicipal } from '../modelos/contrato';
 import { Obstaculos, expulsarCopa } from '../dron/choques';
 import { materialMuros } from './aparejo';
 import { mallaEdificios } from './edificios';

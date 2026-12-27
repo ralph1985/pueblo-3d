@@ -4,7 +4,7 @@ import { azar, caja, dentro, pares, type Calle, type Datos } from '../datos';
 import { Malla, matiz, type V3 } from './malla';
 import { Pared } from './pared';
 import { prisma } from './piezas';
-import { type Segmento } from './edificios';
+import { type Segmento } from './colision';
 
 const CALLES_CASCO = new Set(['residential', 'living_street', 'pedestrian', 'service', 'tertiary', 'unclassified', 'primary']);
 const ENLOSADAS = /Iglesia|Plaza/;
