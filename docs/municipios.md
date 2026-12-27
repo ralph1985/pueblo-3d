@@ -1,5 +1,24 @@
 # Añadir y mantener municipios
 
+## Lista de alta
+
+Sigue los pasos en orden. `<id>` es el identificador del municipio y el nombre de su rama.
+
+1. [ ] Crea la rama `<id>` desde `common`, en su propio worktree ([ramas](branching.md)). Trabaja en una rama temporal que salga de ella.
+2. [ ] Deja la configuración pendiente: `id`, `nombre`, `descripcion` y `"estado": "pendiente"` en `config.json`, sin `casco`, `entorno`, `origen`, `inicio`, `puntosInteres` ni `nombresOsm`, y sin datos de escena. Inicia `docs/municipios/<id>.md`.
+3. [ ] Verifica los límites y puntos de interés con sus fuentes. Solo entonces registra `casco`, `entorno` y los campos opcionales y cambia a `"estado": "listo"` (pasos 2 y 3 del detalle).
+4. [ ] Descarga y genera con `python3 scripts/fetch.py --force` y `python3 scripts/build.py`, en el entorno virtual del paso 4 del detalle.
+5. [ ] Valida: `npm run validate:data -- --require-ready`, `npm run validate:models`, `npm run typecheck`, `npm run test:unit`, `npm run build` y `npm run test:e2e` ([pruebas](pruebas.md)).
+6. [ ] Si los necesitas, añade los opcionales y repite la validación. Cada clave de `config.json` es independiente y requiere su archivo:
+   - `modeloEdificio`: `src/modelos/<nombre>/index.ts` ([modelos personalizados](modelos-personalizados.md)).
+   - `modeloLidar`: un JSON en `public/data/` (misma guía).
+   - `inventarioEdificios`: un JSON en `public/data/` ([enriquecimiento](enriquecimiento-edificios.md)).
+7. [ ] Versiona los resultados públicos y su procedencia, y facilita a Rafa una vista previa privada por Tailnet para que valide la escena en escritorio y móvil.
+8. [ ] Abre las PR: primero la de las mejoras compartidas hacia `common` y después la municipal hacia `<id>` ([ramas](branching.md)). En una rama nueva, acuerda antes con Rafa su alta en `.github/workflows/ci.yml` y en la protección de GitHub: hoy solo cubren `common`, `palomares` y `belmontejo`.
+9. [ ] Publica solo con la autorización de Rafa ([despliegue](deployment.md)).
+
+## Detalle de la configuración y la generación
+
 1. Crea la rama desde `common`. En el `config.json` raíz, establece el `id` estable que se usará como nombre de rama, el `nombre`, la `descripcion` y `estado: pendiente`. Conserva la estructura `public/data/` vacía e inicia `docs/municipios/<id>.md` con el estado y las fuentes por verificar.
 2. Contrasta el centro con IGN o CartoCiudad y el perímetro real con PNOA, Catastro y OSM. Documenta las fuentes. Cuando la geografía esté verificada, registra `casco` y `entorno` con `sur`, `norte`, `oeste` y `este` en grados WGS84 y marca el estado `listo`. El entorno debe contener el casco. La extensión del horizonte se decide según el relieve.
 3. `origen` puede fijar la latitud y longitud del punto de referencia. `inicio` usa latitud, longitud y `rumbo` en grados horarios desde el norte. Comprueba que el jugador aparece fuera de los edificios. `puntosInteres` contiene registros verificados con `nombre`, `tipo`, `lat`, `lon` y, para un vaso de piscina, un `contorno` de cuatro pares `[lat, lon]`. `nombresOsm` permite corregir una grafía por identificador `tipo/id` sin variar la geometría.
