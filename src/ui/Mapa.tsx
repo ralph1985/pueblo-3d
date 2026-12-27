@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { Datos } from '../datos';
 import { TACTIL, alternarAereo, alternarBrujula, alternarDron, alternarGps, alternarRapido, entrada, setUi, useUi } from '../entrada';
+import { colocarRotulos, type Rotulo } from './rotulos';
 
 const ZONAS: Record<string, string> = {
   verde: '#9bb36e', bosque: '#7d9460', piscina: '#6cc3e3', deporte: '#c9c2b0', plaza: '#e3d6b8',
@@ -45,6 +46,8 @@ export function Mapa({ datos }: { datos: Datos }) {
     if (!dentro) return;
     let f = 0;
     const c = datos.casco;
+    const pois = datos.pois.filter((p) => p.tipo !== 'place=village' && p.tipo !== 'tourism=attraction');
+    let rotulos: Rotulo[] = [], medidas = [0, 0];
     const pintar = () => {
       f = requestAnimationFrame(pintar);
       const cv = ref.current;
@@ -67,22 +70,20 @@ export function Mapa({ datos }: { datos: Datos }) {
       g.drawImage(plano, ox, oz, plano.width * esc, plano.height * esc);
       if (grande && w > 8) {
         g.font = '600 13px system-ui, sans-serif'; g.textAlign = 'center';
-        const puestos: [number, number, number][] = [];
-        const margen = 4;
-        const anchoMaximo = w - 2 * margen;
-        for (const p of datos.pois) {
-          if (p.tipo === 'place=village' || p.tipo === 'tourism=attraction') continue;
-          const x = ox + (p.x - c.x0) * esc, y = oz + (p.z - c.z0) * esc;
-          g.fillStyle = '#2e261d'; g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill();
-          const semiancho = Math.min(g.measureText(p.nombre).width, anchoMaximo) / 2;
-          const tx = Math.min(w - margen - semiancho, Math.max(margen + semiancho, x));
-          const mw = semiancho + 3;
-          let ty = y - 8;
-          while (puestos.some(([px, py, pw]) => Math.abs(px - tx) < pw + mw && Math.abs(py - ty) < 15)) ty += 15;
-          puestos.push([tx, ty, mw]);
-          g.lineWidth = 3; g.strokeStyle = 'rgba(255,250,240,0.9)'; g.strokeText(p.nombre, tx, ty, anchoMaximo);
-          g.fillText(p.nombre, tx, ty, anchoMaximo);
+        const anchoMaximo = w - 8;
+        const puntos = pois.map((p) => ({ x: ox + (p.x - c.x0) * esc, y: oz + (p.z - c.z0) * esc }));
+        if (w !== medidas[0] || h !== medidas[1]) {
+          medidas = [w, h];
+          rotulos = colocarRotulos(puntos.map((p, i) => ({
+            ...p, ancho: Math.min(g.measureText(pois[i].nombre).width, anchoMaximo),
+          })), w, h);
         }
+        g.fillStyle = '#2e261d'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,250,240,0.9)';
+        for (const p of puntos) { g.beginPath(); g.arc(p.x, p.y, 3.5, 0, 7); g.fill(); }
+        rotulos.forEach((r, i) => {
+          g.strokeText(pois[i].nombre, r.x, r.y, anchoMaximo);
+          g.fillText(pois[i].nombre, r.x, r.y, anchoMaximo);
+        });
       }
       const x = ox + px * esc, y = oz + pz * esc;
       g.save(); g.translate(x, y); g.rotate(-entrada.yaw);
