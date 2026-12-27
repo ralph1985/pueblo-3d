@@ -6,6 +6,12 @@ Los comandos están en el [README](../README.md#comprobar-cambios). La CI de Git
 
 Las pruebas estáticas y unitarias no consultan servidores cartográficos. Playwright controla un Chromium real y verifica WebGL 2. Si la rama contiene una escena, prueba el resultado compilado. En una rama pendiente comprueba la pantalla vacía de producción y monta una escena cartesiana mínima exclusivamente en una compilación de pruebas, separada en `.playwright-dist/`.
 
+## Paridad entre Python y TypeScript
+
+`tests/fixtures/paridad-gis.json` contiene casos de proyección, cambio de origen y altura del terreno que comprueban `paridad.test.mjs` y `test_paridad.py`. Las posiciones esperadas se calcularon con los radios de curvatura del elipsoide WGS84, sin usar la serie abreviada del código. Las alturas proceden de una rejilla sintética.
+
+En cada altura, `visor` es la cota de la malla que se dibuja y `generador` la que obtiene `build.py`. Difieren por su interpolación. Si cambias una conversión o un muestreo, revisa ambos lenguajes antes de tocar los valores esperados.
+
 ## Software y GPU
 
 Por defecto Playwright usa **SwiftShader por software**. `PW_GL=hardware npm run test:e2e` permite comprobar un controlador OpenGL/EGL compatible en Linux y exige un renderizador distinto de SwiftShader y llvmpipe. No uses los FPS de software como referencia de rendimiento en un dispositivo real.

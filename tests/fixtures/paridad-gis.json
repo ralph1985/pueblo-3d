@@ -1,0 +1,32 @@
+{
+  "proyeccion": [
+    {"caso": "origen", "origen": {"lat": 40, "lon": -2, "alt": 900}, "lat": 40, "lon": -2, "esperado": [0.0, 0.0]},
+    {"caso": "norte", "origen": {"lat": 40, "lon": -2, "alt": 900}, "lat": 40.01, "lon": -2, "esperado": [0.0, -1110.3463]},
+    {"caso": "sur", "origen": {"lat": 40, "lon": -2, "alt": 900}, "lat": 39.99, "lon": -2, "esperado": [0.0, 1110.3463]},
+    {"caso": "este", "origen": {"lat": 40, "lon": -2, "alt": 900}, "lat": 40, "lon": -1.99, "esperado": [853.9386, 0.0]},
+    {"caso": "oeste", "origen": {"lat": 40, "lon": -2, "alt": 900}, "lat": 40, "lon": -2.01, "esperado": [-853.9386, 0.0]},
+    {"caso": "otra latitud y longitud positiva", "origen": {"lat": 28, "lon": 3, "alt": 0}, "lat": 28.01, "lon": 3.01, "esperado": [983.6187, -1108.1945]}
+  ],
+  "cambioDeOrigen": [
+    {"caso": "ida", "desde": {"lat": 40, "lon": -2, "alt": 900}, "hacia": {"lat": 40.02, "lon": -2.03, "alt": 870}, "punto": [100, 5, -200], "esperado": [2661.039, 35, 2020.6996]},
+    {"caso": "vuelta", "desde": {"lat": 40.02, "lon": -2.03, "alt": 870}, "hacia": {"lat": 40, "lon": -2, "alt": 900}, "punto": [-300, -5, 400], "esperado": [-2861.9033, -35, -1820.694]}
+  ],
+  "terreno": {
+    "altOrigen": 900,
+    "casco": {"x0": -5, "z0": -5, "paso": 5, "nx": 4, "nz": 3, "cotas": [0, 1, 3, 2, 2, 6, 4, 8, 5, 3, 9, 1]},
+    "entorno": {"x0": -50, "z0": -50, "paso": 25, "nx": 5, "nz": 5, "cotas": [0, 1, 4, 2, 6, 3, 9, 5, 7, 1, 8, 2, 6, 4, 10, 5, 7, 3, 8, 2, 2, 6, 9, 1, 12]},
+    "alturas": [
+      {"caso": "vértice", "x": 0, "z": 0, "visor": 6, "generador": 6, "lidar": true},
+      {"caso": "primer triángulo", "x": -3.75, "z": -3.75, "visor": 0.75, "generador": 0.9375, "lidar": true},
+      {"caso": "diagonal", "x": -2.5, "z": -2.5, "visor": 1.5, "generador": 2.25, "lidar": true},
+      {"caso": "segundo triángulo", "x": -1.25, "z": -1.25, "visor": 3.75, "generador": 3.9375, "lidar": true},
+      {"caso": "celda interior asimétrica", "x": 6, "z": 2, "visor": 6.8, "generador": 5.84, "lidar": true},
+      {"caso": "borde este del casco", "x": 10, "z": 2.5, "visor": 4.5, "generador": 4.5, "lidar": false},
+      {"caso": "esquina sureste del casco", "x": 10, "z": 5, "visor": 1, "generador": 1, "lidar": false},
+      {"caso": "entorno en un nodo que omite el visor", "x": -25, "z": -25, "visor": 6, "generador": 9, "lidar": false},
+      {"caso": "entorno entre nodos", "x": -37.5, "z": -25, "visor": 5, "generador": 6, "lidar": false},
+      {"caso": "entorno en el segundo triángulo", "x": 25, "z": 37.5, "visor": 10, "generador": 4.5, "lidar": false},
+      {"caso": "fuera de las rejillas", "x": 60, "z": 0, "visor": 0, "generador": 10, "lidar": false}
+    ]
+  }
+}

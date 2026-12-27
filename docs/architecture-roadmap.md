@@ -27,7 +27,7 @@ Las tres últimas PR se comprobaron juntas en dos candidatos locales con datos m
 
 ### Otros hallazgos abiertos
 
-- A08. Añadir oráculos de paridad entre Python y TypeScript y medir supuestos de CRS y orientación de raster antes de modificar conversiones.
+- A08. Python y TypeScript comprueban los mismos casos de proyección, cambio de origen y altura del terreno. [Pruebas](pruebas.md#paridad-entre-python-y-typescript). `build.py` interpola las cotas de forma bilineal y el visor sigue los triángulos de la malla, con la mitad de nodos en el entorno. La diferencia queda caracterizada y corregirla exige regenerar ambos municipios. Queda medir supuestos de CRS y orientación de raster antes de modificar conversiones.
 - A09. El E2E de colisión de `common` ya usa la huella del fixture como oráculo y falla si se anula la colisión. Queda ampliar la navegación por foco y decidir cómo conservar regresiones visuales estables y un recorrido offline productor, validador y consumidor en CI.
 - A11. Completar el checklist de incorporación de municipios y los diagnósticos de recursos opcionales.
 
