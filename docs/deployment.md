@@ -15,14 +15,18 @@ En cada proyecto configura el directorio raíz del repositorio, el preset Vite y
 
 ## Evitar despliegues cruzados
 
-Vercel ofrece una rama de producción por proyecto. Selecciónala antes de habilitar los eventos Git. Como primera opción, restringe en Vercel los eventos, ramas o entornos disponibles en el plan. Si los eventos producen previews en todas las ramas, configura este **Ignored Build Step** en el panel de cada proyecto (los dos actuales ya tienen uno equivalente), para que también se aplique a `main`, que carece de configuración propia:
+Vercel ofrece una rama de producción por proyecto. Selecciónala antes de habilitar los eventos Git.
+
+`git.deploymentEnabled`, en `vercel.json`, limita los despliegues automáticos a `palomares` y `belmontejo`. Las demás ramas que contienen ese archivo no crean ninguno. El patrón es `**` porque `*` no abarca los nombres con barra, como `fix/ejemplo`. Al añadir un municipio, incluye su rama en la lista.
+
+El archivo es común a los dos proyectos, así que un push a una rama municipal también crea un intento en el proyecto del otro municipio. Para cancelarlo, y para cubrir `main`, que carece de `vercel.json`, configura este **Ignored Build Step** en el panel de cada proyecto (los dos actuales ya tienen uno equivalente):
 
 ```sh
 node -e 'try { const config = require("./config.json"); const branch = process.env.PUEBLO_DEPLOY_BRANCH; process.exit(branch && process.env.VERCEL_GIT_COMMIT_REF === branch && config.id === branch && config.estado === "listo" ? 1 : 0); } catch { process.exit(0); }'
 ```
 
-El código de salida 0 cancela el build y 1 permite continuar. Los builds cancelados todavía pueden contar para cuotas y concurrencia. Evita conectar repositorios o activar previews solo para probar cambios compartidos. Usa GitHub Actions y la previsualización local para las ramas temporales, `main` y `common`. Si se necesita una preview municipal, autoriza su rama y su proyecto expresamente antes de ampliar el filtro.
+El código de salida 0 cancela el build y 1 permite continuar. Los builds cancelados cuentan para la cuota: en Hobby, 100 despliegues al día entre todos los proyectos de la cuenta. El 27 de diciembre de 2026 los intentos cancelados la agotaron y Vercel rechazó dos despliegues municipales. Evita conectar repositorios o activar previews solo para probar cambios compartidos. Usa GitHub Actions y la previsualización local para las ramas temporales, `main` y `common`. Si se necesita una preview municipal, autoriza su rama y su proyecto expresamente antes de ampliar el filtro.
 
 Hobby limita, entre otras cosas, el uso personal no comercial, los repositorios Git de organizaciones y los recursos de compilación. Este fork pertenece a una cuenta personal. Comprueba periódicamente las condiciones y cuotas vigentes. Los entornos personalizados y algunos controles de despliegue dependen del plan. El filtro anterior no necesita un entorno personalizado.
 
-[Configuración del proyecto y filtros](https://vercel.com/docs/project-configuration/project-settings) · [Ramas de Git](https://vercel.com/docs/git) · [Límites de Vercel](https://vercel.com/docs/limits)
+[Configuración del proyecto y filtros](https://vercel.com/docs/project-configuration/project-settings) · [Despliegues por rama](https://vercel.com/docs/project-configuration/git-configuration) · [Ramas de Git](https://vercel.com/docs/git) · [Límites de Vercel](https://vercel.com/docs/limits)
