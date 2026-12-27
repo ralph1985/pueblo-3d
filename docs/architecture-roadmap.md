@@ -4,7 +4,7 @@ El plan original se conserva debajo del seguimiento. Las referencias de código 
 
 ## Seguimiento de la auditoría
 
-`common` está en `c1b22ed`. Palomares (`762fcd7`, [PR #63](https://github.com/ralph1985/pueblo-3d/pull/63)) y Belmontejo (`27dd5c8`, [PR #64](https://github.com/ralph1985/pueblo-3d/pull/64)) comparten las mejoras hasta `common@cc3e092`. Las cuatro PR posteriores siguen pendientes de propagación municipal.
+`common` está en `c1b22ed`. Palomares (`762fcd7`, [PR #63](https://github.com/ralph1985/pueblo-3d/pull/63)) y Belmontejo (`27dd5c8`, [PR #64](https://github.com/ralph1985/pueblo-3d/pull/64)) comparten las mejoras hasta `common@cc3e092`. Las cuatro PR posteriores se agrupan en las PR de propagación de [Palomares #70](https://github.com/ralph1985/pueblo-3d/pull/70) y [Belmontejo #71](https://github.com/ralph1985/pueblo-3d/pull/71), abiertas para revisión.
 
 | Fase | Entregado y propagado a ambos municipios | Pendiente |
 | --- | --- | --- |
