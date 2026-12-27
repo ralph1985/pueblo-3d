@@ -105,8 +105,9 @@ test('recorrido offline: build.py produce, validate_data.py acepta y el visor le
   assert.deepEqual([...d.colorCasco.slice(0, 4)], [0, 1, 2, 3]);
 });
 
+// La CI instala Pillow: allí su ausencia es un fallo y no un salto.
 test('recorrido offline con ortofoto real, sin dobles', {
-  skip: HAY_PILLOW ? false : 'Pillow no está instalado',
+  skip: HAY_PILLOW || process.env.CI ? false : 'Pillow no está instalado',
 }, (t) => {
   const d = recorrer(t, '--orto-real');
   comprobarEscena(d);
