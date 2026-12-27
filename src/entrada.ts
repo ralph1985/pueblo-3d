@@ -50,7 +50,8 @@ export function useUi<T>(sel: (u: Ui) => T): T {
 const MOVIMIENTO = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
 addEventListener('keydown', (e) => {
   const t = e.target as HTMLElement | null;
-  if (t?.tagName === 'TEXTAREA' || t?.tagName === 'INPUT') return;
+  // En los campos de formulario las teclas son suyas: las flechas cambian la opción del selector.
+  if (t?.tagName === 'TEXTAREA' || t?.tagName === 'INPUT' || t?.tagName === 'SELECT') return;
   if (MOVIMIENTO.has(e.code)) { entrada.teclas.add(e.code); e.preventDefault(); }
   if (e.code === 'KeyV' && !e.repeat) alternarAereo();
   if (e.code === 'KeyM' && !e.repeat) setUi({ mapa: !ui.mapa });

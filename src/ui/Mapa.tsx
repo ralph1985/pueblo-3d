@@ -115,10 +115,10 @@ export function Mapa({ datos }: { datos: Datos }) {
           <button className={rapido ? 'aereo rapido activo' : 'aereo rapido'} disabled={guiado} onPointerDown={parar} onClick={(e) => { e.stopPropagation(); alternarRapido(); }}>
             {rapido ? 'Ir andando' : 'Ir rápido'}{TACTIL ? '' : ' (R)'}
           </button>
-          <button className="aereo vuelo-dron" onPointerDown={parar} onClick={(e) => { e.stopPropagation(); alternarDron(); e.currentTarget.blur(); }}>
+          <button className="aereo vuelo-dron" onPointerDown={parar} onClick={(e) => { e.stopPropagation(); alternarDron(); if (e.detail) e.currentTarget.blur(); }}>
             Modo dron{TACTIL ? '' : ' (F)'}
           </button>
-          <button className={conGps ? 'aereo modo-gps activo' : 'aereo modo-gps'} aria-pressed={conGps} onPointerDown={parar} onClick={(e) => { e.stopPropagation(); alternarGps(); e.currentTarget.blur(); }}>
+          <button className={conGps ? 'aereo modo-gps activo' : 'aereo modo-gps'} aria-pressed={conGps} onPointerDown={parar} onClick={(e) => { e.stopPropagation(); alternarGps(); if (e.detail) e.currentTarget.blur(); }}>
             Modo GPS{TACTIL ? '' : ' (G)'}
           </button>
           {TACTIL && (
