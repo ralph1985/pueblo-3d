@@ -13,6 +13,7 @@ OUT = os.path.join(RAIZ, 'public', 'data')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fetch import S, N, W, E, MS, MN, MW, ME, CONFIG, verificar_descargas
 from terreno_binario import empaquetar_cotas
+from atomic_write import escribir_atomico
 
 PASO_CASCO = 5
 PASO_ENTORNO = 25
@@ -1293,8 +1294,7 @@ def main():
         bin_ += empaquetar_cotas(nombre, gr['v'])
     meta['colorCasco'] = len(bin_)
     bin_ += color_suelo(orto, casco, [p['rings'][0] for p in partes])
-    with open(os.path.join(OUT, 'terreno.bin'), 'wb') as f:
-        f.write(bin_)
+    escribir_atomico(os.path.join(OUT, 'terreno.bin'), bin_)
 
     doc = {
         'version': 1,
@@ -1350,8 +1350,7 @@ def main():
             raise ValueError('El punto de aparición debe estar dentro de la rejilla del casco')
         doc['inicio'] = {'x': r1(x), 'z': r1(z), 'rumbo': inicio['rumbo']}
     ruta = os.path.join(OUT, 'pueblo.json')
-    with open(ruta, 'w', encoding='utf-8') as f:
-        json.dump(doc, f, ensure_ascii=False, separators=(',', ':'))
+    escribir_atomico(ruta, json.dumps(doc, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
 
     from collections import Counter
     pl = Counter(ed['plantas'] for ed in edificios)
