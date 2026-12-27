@@ -16,20 +16,20 @@
     "build:vercel": "node scripts/require-release.mjs && npm run build"
   },
   "dependencies": {
-    "@react-three/fiber": "^9.8.2",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "three": "^0.186.1"
+    "@react-three/fiber": "9.8.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.186.1"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
-    "@types/node": "^26.6.12",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "@types/three": "^0.186.0",
-    "@vitejs/plugin-react": "^6.1.2",
-    "typescript": "~6.0.3",
-    "vite": "^8.3.4"
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.186.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.4"
   },
   "author": "noentiendox",
   "license": "PolyForm-Noncommercial-1.0.0"
