@@ -4,7 +4,7 @@ El plan original se conserva debajo del seguimiento. Las referencias de código 
 
 ## Seguimiento de la auditoría
 
-`common` está en `c1b22ed`. Palomares (`762fcd7`, [PR #63](https://github.com/ralph1985/pueblo-3d/pull/63)) y Belmontejo (`27dd5c8`, [PR #64](https://github.com/ralph1985/pueblo-3d/pull/64)) comparten las mejoras hasta `common@cc3e092`. Las cuatro PR posteriores se agrupan en las PR de propagación de [Palomares #70](https://github.com/ralph1985/pueblo-3d/pull/70) y [Belmontejo #71](https://github.com/ralph1985/pueblo-3d/pull/71), abiertas para revisión.
+Palomares (`fcd7fb8`, [PR #70](https://github.com/ralph1985/pueblo-3d/pull/70)) y Belmontejo (`dd99e80`, [PR #71](https://github.com/ralph1985/pueblo-3d/pull/71)) comparten las mejoras hasta `common@dc58344`. Ambas propagaciones se fusionaron y desplegaron el 27 de diciembre de 2026, con `quality` en verde y la carga y el movimiento comprobados en las webs publicadas mediante render por software.
 
 | Fase | Entregado y propagado a ambos municipios | Pendiente |
 | --- | --- | --- |
@@ -13,23 +13,23 @@ El plan original se conserva debajo del seguimiento. Las referencias de código 
 | R3 | Caracterización de opciones, fallos y prioridades, seguida de la extracción de la preparación de escena de React. [#54](https://github.com/ralph1985/pueblo-3d/pull/54) · [#56](https://github.com/ralph1985/pueblo-3d/pull/56) | Evaluar plazo y cancelación de la carga base si se necesitan. |
 | R4 | `quality` exige escenario listo en ambas ramas municipales, ejercita el guard de publicación y adjunta trazas de Playwright en fallo. [#49](https://github.com/ralph1985/pueblo-3d/pull/49) | Alinear la versión de Node documentada para Vercel con la de CI y revisar el coste del build repetido. [Guía de despliegue](deployment.md) |
 | R5 | Huellas SHA-256 en caché y reemplazo atómico por archivo. Reproducción LiDAR de ambos municipios y generación completa de Belmontejo con los mismos bytes antes y después. [#53](https://github.com/ralph1985/pueblo-3d/pull/53) | Repetir la generación completa de Palomares con su manifiesto original. Evaluar la coherencia de `pueblo.json` y `terreno.bin` como conjunto. Las reglas GIS que afectan a cotas, duplicados o rasters requieren una decisión con evidencia. |
-| R6 | Salas y suelos aislados por montaje. Contrato municipal separado del cargador, ensamblaje separado del render e interiores y pasos en su propio módulo. [#55](https://github.com/ralph1985/pueblo-3d/pull/55) · [#60](https://github.com/ralph1985/pueblo-3d/pull/60) · [#61](https://github.com/ralph1985/pueblo-3d/pull/61) · [#62](https://github.com/ralph1985/pueblo-3d/pull/62) | Propagar los refactors posteriores indicados debajo. |
+| R6 | Salas y suelos aislados por montaje. Contrato municipal separado del cargador, ensamblaje separado del render e interiores y pasos en su propio módulo. [#55](https://github.com/ralph1985/pueblo-3d/pull/55) · [#60](https://github.com/ralph1985/pueblo-3d/pull/60) · [#61](https://github.com/ralph1985/pueblo-3d/pull/61) · [#62](https://github.com/ralph1985/pueblo-3d/pull/62) | Sin trabajo pendiente en esta fase. |
 | R7 | El mapa oculto deja de programar callbacks. En la muestra de escritorio con GPU, pasó de 31 a 0 oculto y se mantuvo en 31 visible. [#57](https://github.com/ralph1985/pueblo-3d/pull/57) | Medir en móvil físico antes de decidir optimizaciones de memoria, mallas, rótulos o índices. |
 
-### Integrado en common y pendiente de propagación
+### Última propagación a ambos municipios
 
 - Soporte de agentes para Claude Code y Codex. [#65](https://github.com/ralph1985/pueblo-3d/pull/65)
 - Importaciones de tipos desde sus módulos de origen. [#66](https://github.com/ralph1985/pueblo-3d/pull/66)
 - Controles de ratón y táctiles extraídos de `App`. [#67](https://github.com/ralph1985/pueblo-3d/pull/67)
 - Detalle de fachadas separado, con caracterización de vivienda, nave y puerta abierta. [#68](https://github.com/ralph1985/pueblo-3d/pull/68)
 
-Las tres últimas PR se comprobaron juntas en dos candidatos locales con datos municipales reales. Coincidieron las mallas y las consultas de colisión comprobadas. Los controles pasaron en Chromium de escritorio y con iPhone emulado en ambos candidatos. El [`quality` posfusión](https://github.com/ralph1985/pueblo-3d/actions/runs/52115394392) de `common@c1b22ed` pasó. La propagación requiere sus propias PR y validación municipal.
+Las tres últimas PR se comprobaron juntas en dos candidatos locales con datos municipales reales. Coincidieron las mallas y las consultas de colisión comprobadas. Los controles pasaron en Chromium de escritorio y con iPhone emulado en ambos candidatos. El [`quality` posfusión](https://github.com/ralph1985/pueblo-3d/actions/runs/52115394392) de `common@c1b22ed` pasó.
 
 ### Otros hallazgos abiertos
 
-- A08. Añadir oráculos de paridad entre Python y TypeScript y medir supuestos de CRS y orientación de raster antes de modificar conversiones.
-- A09. Usar la huella real del fixture como oráculo en el E2E de colisión de `common`. Ampliar navegación por foco y decidir cómo conservar regresiones visuales estables y un recorrido offline productor, validador y consumidor en CI.
-- A11. Completar el checklist de incorporación de municipios y los diagnósticos de recursos opcionales.
+- A08. Python y TypeScript comprueban los mismos casos de proyección, cambio de origen y altura del terreno. [Pruebas](pruebas.md#paridad-entre-python-y-typescript). `build.py` interpola las cotas de forma bilineal y el visor sigue los triángulos de la malla, con la mitad de nodos en el entorno. La diferencia queda caracterizada y corregirla exige regenerar ambos municipios. La orientación de los rásteres está caracterizada y la proyección local medida ([#74](https://github.com/ralph1985/pueblo-3d/pull/74)). Queda decidir si se rechazan los insumos que hoy se aceptan mal situados.
+- A09. El E2E de colisión de `common` ya usa la huella del fixture como oráculo y falla si se anula la colisión. Queda ampliar la navegación por foco y decidir cómo conservar regresiones visuales estables. El recorrido offline de productor, validador y consumidor se ejecuta en `test:unit`. La ortofoto real solo se prueba donde hay Pillow.
+- A11. La lista de alta y los avisos de recursos ausentes están integrados ([#75](https://github.com/ralph1985/pueblo-3d/pull/75)). Queda un ejemplo v1 ejecutable y dar de alta en CI y en la protección de ramas cada municipio nuevo.
 
 ## Arquitectura objetivo
 

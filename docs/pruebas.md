@@ -6,6 +6,24 @@ Los comandos están en el [README](../README.md#comprobar-cambios). La CI de Git
 
 Las pruebas estáticas y unitarias no consultan servidores cartográficos. Playwright controla un Chromium real y verifica WebGL 2. Si la rama contiene una escena, prueba el resultado compilado. En una rama pendiente comprueba la pantalla vacía de producción y monta una escena cartesiana mínima exclusivamente en una compilación de pruebas, separada en `.playwright-dist/`.
 
+`recorrido-offline.test.mjs` genera una escena sintética con `build.main()` en un directorio temporal, la pasa por `validate_data.py --require-ready` y la lee con las funciones del visor. No usa red ni datos municipales. Sin Pillow sustituye las tres piezas que leen la ortofoto (`Orto`, `color_suelo` y `arboles`). Con Pillow ejecuta además el generador completo. La CI no instala Pillow, así que allí quedan sin probar los árboles y el color de la ortofoto.
+
+## Paridad entre Python y TypeScript
+
+`tests/fixtures/paridad-gis.json` contiene casos de proyección, cambio de origen y altura del terreno que comprueban `paridad.test.mjs` y `test_paridad.py`. Las posiciones esperadas se calcularon con los radios de curvatura del elipsoide WGS84, sin usar la serie abreviada del código. Las alturas proceden de una rejilla sintética.
+
+En cada altura, `visor` es la cota de la malla que se dibuja y `generador` la que obtiene `build.py`. Difieren por su interpolación. Si cambias una conversión o un muestreo, revisa ambos lenguajes antes de tocar los valores esperados.
+
+## Orientación de los rásteres
+
+`test_raster.py` fija la orientación norte-arriba del MDT (ArcGrid), la ortofoto y el MDSn (GeoTIFF), lo que hoy se rechaza y las entradas que se aceptan mal situadas (pruebas `limitacion`). No mide el error de la proyección local. La CI solo ejecuta las partes de MDT y ortofoto; las de GeoTIFF se saltan sin las dependencias GIS. Para ejecutarlas:
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-lidar.txt
+.venv/bin/python -m unittest discover -s tests/unit -p "test_*.py" -v
+```
+
 ## Software y GPU
 
 Por defecto Playwright usa **SwiftShader por software**. `PW_GL=hardware npm run test:e2e` permite comprobar un controlador OpenGL/EGL compatible en Linux y exige un renderizador distinto de SwiftShader y llvmpipe. No uses los FPS de software como referencia de rendimiento en un dispositivo real.

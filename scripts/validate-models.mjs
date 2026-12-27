@@ -2,26 +2,52 @@ import { readFileSync, statSync } from 'node:fs';
 import { MAX_BYTES_INVENTARIO, nombreInventario, validarInventario } from '../src/inventario.ts';
 import { MAX_BYTES_LIDAR, nombreArchivoLidar, validarModeloLidar } from '../src/lidar.ts';
 
-const leer = ruta => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
-const config = leer('../config.json');
-if (config.modeloEdificio !== undefined) {
-  if (typeof config.modeloEdificio !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(config.modeloEdificio)
-      || !statSync(new URL(`../src/modelos/${config.modeloEdificio}/index.ts`, import.meta.url)).isFile()) {
-    throw new Error('El módulo municipal configurado no es válido');
+const fallar = mensaje => {
+  console.error(mensaje);
+  process.exit(1);
+};
+// Ejecuta una operación sobre un archivo y explica el fallo sin volcar la traza de Node.
+const acceder = (clave, archivo, remedio, operacion) => {
+  try {
+    return operacion(new URL(`../${archivo}`, import.meta.url));
+  } catch (error) {
+    const causa = error instanceof SyntaxError ? `no contiene JSON válido (${error.message})`
+      : error.code === 'ENOENT' || error.code === 'ENOTDIR' ? 'no existe' : `no se puede leer (${error.code ?? error.message})`;
+    return fallar(`${clave}: ${archivo} ${causa}. ${remedio}`);
   }
+};
+const leer = (clave, archivo, remedio) =>
+  acceder(clave, archivo, remedio, url => JSON.parse(readFileSync(url, 'utf8')));
+const escena = clave => leer(`config.json ("${clave}" necesita la escena)`, 'public/data/pueblo.json',
+  `Genera la escena con "npm run datos" (docs/municipios.md) o retira "${clave}" de config.json.`);
+
+const config = leer('Configuración municipal', 'config.json', 'Corrige el archivo en la raíz del repositorio.');
+if (config.modeloEdificio !== undefined) {
+  const invalido = 'El módulo municipal configurado no es válido';
+  if (typeof config.modeloEdificio !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(config.modeloEdificio)) {
+    throw new Error(invalido);
+  }
+  const archivo = `src/modelos/${config.modeloEdificio}/index.ts`;
+  const info = acceder(`config.json "modeloEdificio": "${config.modeloEdificio}"`, archivo,
+    'Crea ese módulo, corrige el nombre o retira la clave.', url => statSync(url));
+  if (!info.isFile()) throw new Error(`${invalido}: ${archivo} no es un archivo`);
 }
 if (config.modeloLidar !== undefined) {
   if (!nombreArchivoLidar(config.modeloLidar)) throw new Error('Nombre de archivo LiDAR inválido');
-  const ruta = `../public/data/${config.modeloLidar}`;
-  if (statSync(new URL(ruta, import.meta.url)).size > MAX_BYTES_LIDAR) throw new Error('Archivo LiDAR demasiado grande');
-  const { partes } = validarModeloLidar(leer(ruta), leer('../public/data/pueblo.json'));
+  const archivo = `public/data/${config.modeloLidar}`;
+  const clave = `config.json "modeloLidar": "${config.modeloLidar}"`;
+  const remedio = 'Genéralo con scripts/modelo_lidar.py (docs/modelos-personalizados.md), corrige el nombre o retira la clave.';
+  if (acceder(clave, archivo, remedio, url => statSync(url)).size > MAX_BYTES_LIDAR) throw new Error('Archivo LiDAR demasiado grande');
+  const { partes } = validarModeloLidar(leer(clave, archivo, remedio), escena('modeloLidar'));
   console.log(`Modelo LiDAR válido en ${partes.size} partes`);
 }
 
 if (config.inventarioEdificios !== undefined) {
   if (!nombreInventario(config.inventarioEdificios)) throw new Error('Nombre del inventario inválido');
-  const ruta = `../public/data/${config.inventarioEdificios}`;
-  if (statSync(new URL(ruta, import.meta.url)).size > MAX_BYTES_INVENTARIO) throw new Error('Inventario demasiado grande');
-  const { fichas } = validarInventario(leer(ruta), leer('../public/data/pueblo.json'), config.id);
+  const archivo = `public/data/${config.inventarioEdificios}`;
+  const clave = `config.json "inventarioEdificios": "${config.inventarioEdificios}"`;
+  const remedio = 'Genéralo con scripts/generar_inventario.py (docs/enriquecimiento-edificios.md), corrige el nombre o retira la clave.';
+  if (acceder(clave, archivo, remedio, url => statSync(url)).size > MAX_BYTES_INVENTARIO) throw new Error('Inventario demasiado grande');
+  const { fichas } = validarInventario(leer(clave, archivo, remedio), escena('inventarioEdificios'), config.id);
   console.log(`Inventario válido en ${fichas.size} partes vigentes`);
 }

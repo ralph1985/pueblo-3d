@@ -26,7 +26,7 @@ export default function MarcadorDron() {
     return () => cancelAnimationFrame(f);
   }, []);
   const boton = (texto: string, accion: () => void) => (
-    <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); accion(); e.currentTarget.blur(); }}>
+    <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); accion(); if (e.detail) e.currentTarget.blur(); }}>
       {texto}
     </button>
   );
