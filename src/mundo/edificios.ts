@@ -1,7 +1,7 @@
 import { Color, ShapeUtils, Vector2 } from 'three';
 import { alturaSuelo, azar, dentro, pares, type Datos, type Edificio, type Fachada } from '../datos.ts';
 import { integrarModelo, segmentosDePlanta } from '../modelos/geometria.ts';
-import type { ModeloMunicipal } from '../modelos/modelo';
+import type { ModeloMunicipal } from '../modelos/contrato';
 import { Malla, matiz, type V3 } from './malla.ts';
 import { abrirSala, cortePaso, interior, pasosDeSalas, puertasEntre, type AbrirSala, type CortePaso, type Sala } from './interiores.ts';
 import type { Segmento } from './colision.ts';
