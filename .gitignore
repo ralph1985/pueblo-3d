@@ -8,3 +8,5 @@ __pycache__/
 .playwright-dist/
 playwright-report/
 test-results/
+HANDOFF.md
+.claude/settings.local.json

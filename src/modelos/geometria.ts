@@ -1,5 +1,5 @@
 import { pares } from '../datos.ts';
-import type { Segmento } from '../mundo/edificios';
+import type { Segmento } from '../mundo/colision';
 import { Malla } from '../mundo/malla.ts';
 import type { ColisionesModelo } from './contrato';
 
