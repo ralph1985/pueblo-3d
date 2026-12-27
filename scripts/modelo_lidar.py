@@ -13,6 +13,7 @@ from shapely import (MultiPoint, Polygon, box, constrained_delaunay_triangles,
                      contains_xy, get_parts, unary_union, voronoi_polygons)
 
 from build import Proy, anillos, campo, leer_gml
+from atomic_write import escribir_atomico
 
 
 def suelo_visor(escena, terreno, x, z):
@@ -297,7 +298,7 @@ def main():
     vertices = sum(len(p['cubierta']) + len(p['muros']) for p in resultado.values())
     if vertices > 120_000 or len(serializado) > 4 * 1024 * 1024:
         raise ValueError('El modelo excede el presupuesto del visor. Divide el trabajo o aumenta el paso de malla.')
-    args.salida.write_bytes(serializado)
+    escribir_atomico(args.salida, serializado)
     print(json.dumps(resumen, ensure_ascii=False, indent=2))
 
 
