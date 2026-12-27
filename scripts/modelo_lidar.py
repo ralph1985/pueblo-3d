@@ -30,9 +30,17 @@ def suelo_visor(escena, terreno, x, z):
     return h / 10 + escena['origen']['alt']
 
 
+def comprobar_norte_arriba(im):
+    """Rechaza un GeoTIFF girado, invertido o sin escala, que quedaría mal situado."""
+    escala = im.tag_v2.get(33550)
+    if 34264 in im.tag_v2 or not escala or not (escala[0] > 0 and escala[1] > 0):
+        raise ValueError('Se requiere un GeoTIFF norte arriba, con escala positiva y sin matriz de transformación')
+
+
 def leer_raster(ruta):
     """GeoTIFF WCS de alturas normalizadas de edificación en metros."""
     with Image.open(ruta) as im:
+        comprobar_norte_arriba(im)
         dx, dy, _ = im.tag_v2[33550]
         i0, j0, _, x0, y0, _ = im.tag_v2[33922]
         geo = im.tag_v2[34735]
