@@ -24,6 +24,12 @@ python3 -m venv .venv
 .venv/bin/python -m unittest discover -s tests/unit -p "test_*.py" -v
 ```
 
+## Regresión visual
+
+`visual.spec.ts` compara tres vistas de una escena sintética con las referencias de `tests/e2e/visual.spec.ts-snapshots/`. Se ejecuta en `common` con SwiftShader, sin interfaz para no depender de las fuentes. En las ramas municipales y con `PW_GL=hardware` se salta.
+
+Si un cambio visual es intencionado, regenera las referencias con `npx playwright test tests/e2e/visual.spec.ts --update-snapshots`, revisa las imágenes y pide el visto bueno de Rafa en la PR.
+
 ## Software y GPU
 
 Por defecto Playwright usa **SwiftShader por software**. `PW_GL=hardware npm run test:e2e` permite comprobar un controlador OpenGL/EGL compatible en Linux y exige un renderizador distinto de SwiftShader y llvmpipe. No uses los FPS de software como referencia de rendimiento en un dispositivo real.
