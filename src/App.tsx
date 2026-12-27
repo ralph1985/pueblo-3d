@@ -14,6 +14,7 @@ import MandosTactiles from './ui/MandosTactiles';
 import avisoLicencia from '../NOTICE?raw';
 
 const Inspector = lazy(() => import('./ui/Inspector'));
+const Rendimiento = lazy(() => import('./ui/Rendimiento'));
 
 declare const __MUNICIPIO__: ConfiguracionEscena;
 
@@ -59,6 +60,7 @@ export default function App() {
       {inspeccionar && escena && <Suspense fallback={null}>
         <Inspector datos={escena.datos} inventario={escena.inventario} fichas={escena.fichas} aplicados={escena.aplicados} />
       </Suspense>}
+      {datos && parametros.get('perf') === 'panel' && <Suspense fallback={null}><Rendimiento /></Suspense>}
       {datos && <Creditos atribucion={datos.attribution} />}
       <Entrada nombre={datos?.origen.nombre} />
     </>

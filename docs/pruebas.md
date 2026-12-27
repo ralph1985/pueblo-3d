@@ -34,6 +34,12 @@ Si un cambio visual es intencionado, regenera las referencias con `npx playwrigh
 
 Por defecto Playwright usa **SwiftShader por software**. `PW_GL=hardware npm run test:e2e` permite comprobar un controlador OpenGL/EGL compatible en Linux y exige un renderizador distinto de SwiftShader y llvmpipe. No uses los FPS de software como referencia de rendimiento en un dispositivo real.
 
+## Medir en un dispositivo real
+
+Abre el visor con `?perf=panel`, entra y pulsa **Medir 20 s**. Al terminar, el panel muestra los FPS, la duración p50 y p95 de los fotogramas, el peor, el porcentaje por debajo de 30 FPS y el coste de la escena. **Copiar resultado** lo deja en el portapapeles. No se envía nada.
+
+Mide por separado un paseo por el centro, el plano abierto, la vista aérea y el dron. Repite cada caso tres veces, sin ahorro de batería y con la pantalla encendida. Descarta las mediciones con `interrumpida: true`. Compara siempre el mismo dispositivo, recorrido y calidad.
+
 ## Vista previa del build
 
 `npm run preview` sirve el build estático localmente. Los datos se generan aparte mediante Python y Pillow, como explica la [guía de municipios](municipios.md).
