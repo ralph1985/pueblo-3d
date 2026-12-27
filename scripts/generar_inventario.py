@@ -9,7 +9,7 @@ from shapely import Polygon, contains_xy
 from PIL import Image
 from pyproj import CRS, Transformer
 from scipy.ndimage import map_coordinates
-from modelo_lidar import proyeccion_metrica
+from modelo_lidar import comprobar_norte_arriba, proyeccion_metrica
 
 CATASTRO = "catastro"
 PNOA = "pnoa-orto"
@@ -37,6 +37,7 @@ class Cartografia:
             for k, r in self.escena["terreno"].items() if k in ("casco", "entorno")
         ]
         with Image.open(mdsn) as im:
+            comprobar_norte_arriba(im)
             self.raster = np.asarray(im, dtype="float32")
             self.rx, self.ry, _ = im.tag_v2[33550]
             i0, j0, _, x0, y0, _ = im.tag_v2[33922]

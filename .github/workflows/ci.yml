@@ -28,6 +28,8 @@ jobs:
         with:
           python-version: '3.14'
       - run: npm ci
+      - name: Instalar Pillow para el recorrido GIS offline
+        run: python3 -m pip install -r requirements-gis.txt
       - run: npm run typecheck
       - name: Validar datos municipales
         env:

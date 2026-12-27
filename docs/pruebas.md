@@ -6,7 +6,7 @@ Los comandos están en el [README](../README.md#comprobar-cambios). La CI de Git
 
 Las pruebas estáticas y unitarias no consultan servidores cartográficos. Playwright controla un Chromium real y verifica WebGL 2. Si la rama contiene una escena, prueba el resultado compilado. En una rama pendiente comprueba la pantalla vacía de producción y monta una escena cartesiana mínima exclusivamente en una compilación de pruebas, separada en `.playwright-dist/`.
 
-`recorrido-offline.test.mjs` genera una escena sintética con `build.main()` en un directorio temporal, la pasa por `validate_data.py --require-ready` y la lee con las funciones del visor. No usa red ni datos municipales. Sin Pillow sustituye las tres piezas que leen la ortofoto (`Orto`, `color_suelo` y `arboles`). Con Pillow ejecuta además el generador completo. La CI no instala Pillow, así que allí quedan sin probar los árboles y el color de la ortofoto.
+`recorrido-offline.test.mjs` genera una escena sintética con `build.main()` en un directorio temporal, la pasa por `validate_data.py --require-ready` y la lee con las funciones del visor. No usa red ni datos municipales. Sin Pillow sustituye las tres piezas que leen la ortofoto (`Orto`, `color_suelo` y `arboles`). Con Pillow, que la CI instala desde `requirements-gis.txt`, ejecuta además el generador completo.
 
 ## Paridad entre Python y TypeScript
 
@@ -16,7 +16,7 @@ En cada altura, `visor` es la cota de la malla que se dibuja y `generador` la qu
 
 ## Orientación de los rásteres
 
-`test_raster.py` fija la orientación norte-arriba del MDT (ArcGrid), la ortofoto y el MDSn (GeoTIFF), lo que hoy se rechaza y las entradas que se aceptan mal situadas (pruebas `limitacion`). No mide el error de la proyección local. La CI solo ejecuta las partes de MDT y ortofoto; las de GeoTIFF se saltan sin las dependencias GIS. Para ejecutarlas:
+`test_raster.py` fija la orientación norte-arriba del MDT (ArcGrid), la ortofoto y el MDSn (GeoTIFF), lo que se rechaza (también los GeoTIFF girados o invertidos) y las entradas que se aceptan con errores (pruebas `limitacion`). No mide el error de la proyección local. La CI solo ejecuta las partes de MDT y ortofoto; las de GeoTIFF se saltan sin las dependencias GIS. Para ejecutarlas:
 
 ```sh
 python3 -m venv .venv
@@ -24,9 +24,21 @@ python3 -m venv .venv
 .venv/bin/python -m unittest discover -s tests/unit -p "test_*.py" -v
 ```
 
+## Regresión visual
+
+`visual.spec.ts` compara tres vistas de una escena sintética con las referencias de `tests/e2e/visual.spec.ts-snapshots/`. Se ejecuta en `common` con SwiftShader, sin interfaz para no depender de las fuentes. En las ramas municipales y con `PW_GL=hardware` se salta.
+
+Si un cambio visual es intencionado, regenera las referencias con `npx playwright test tests/e2e/visual.spec.ts --update-snapshots`, revisa las imágenes y pide el visto bueno de Rafa en la PR.
+
 ## Software y GPU
 
 Por defecto Playwright usa **SwiftShader por software**. `PW_GL=hardware npm run test:e2e` permite comprobar un controlador OpenGL/EGL compatible en Linux y exige un renderizador distinto de SwiftShader y llvmpipe. No uses los FPS de software como referencia de rendimiento en un dispositivo real.
+
+## Medir en un dispositivo real
+
+Abre el visor con `?perf=panel`, entra y pulsa **Medir 20 s**. Al terminar, el panel muestra los FPS, la duración p50 y p95 de los fotogramas, el peor, el porcentaje por debajo de 30 FPS y el coste de la escena. **Copiar resultado** lo deja en el portapapeles. No se envía nada.
+
+Mide por separado un paseo por el centro, el plano abierto, la vista aérea y el dron. Repite cada caso tres veces, sin ahorro de batería y con la pantalla encendida. Descarta las mediciones con `interrumpida: true`. Compara siempre el mismo dispositivo, recorrido y calidad.
 
 ## Vista previa del build
 
