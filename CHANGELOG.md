@@ -4,6 +4,11 @@ Historia de Pueblo 3D contada para quien lo visita. La versión 1.0.0 es el proy
 
 ## [Sin publicar]
 
+## [2.1.0] - 2026-12-28
+### Añadido
+- Novedades de cada versión y número de versión, en Ajustes.
+- Créditos completos, con las fuentes, las licencias y el proyecto original.
+
 ## [2.0.0] - 2026-12-28
 ### Añadido
 - Panel de Ajustes con la forma de moverse, la hora del día y la calidad de imagen.
