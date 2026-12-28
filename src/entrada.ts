@@ -4,20 +4,35 @@ import { orientar } from './brujula/orientacion';
 import { seguirOrientacion, type ErrorBrujula } from './brujula/seguimiento';
 import type { Lectura, Situacion } from './gps/posicion';
 import { seguirPosicion, type ErrorGps } from './gps/seguimiento';
+import type { Recorte } from './calidad';
+import type { Mirada } from './notas';
 
 export const URL_ = new URLSearchParams(location.search);
 
 export const TACTIL = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
 export const CALIDAD_BAJA = URL_.get('calidad') === 'baja';
-export const SOMBRAS = !TACTIL && !CALIDAD_BAJA;
+/** Con `?calidad=normal` o `?calidad=baja` no se ajusta sola. */
+export const CALIDAD_AUTOMATICA = !CALIDAD_BAJA && URL_.get('calidad') !== 'normal';
+/** Lo que se quita con `?sin=sombras,hierba,…`, para medir cuánto cuesta cada cosa. */
+export const SIN = new Set(URL_.get('sin')?.split(','));
+export const SOMBRAS = !CALIDAD_BAJA && !SIN.has('sombras');
+export const RECORTE_INICIAL: Recorte = { dpr: CALIDAD_BAJA ? 1 : TACTIL ? 1.5 : 2, sombras: SOMBRAS, oclusion: !CALIDAD_BAJA && !SIN.has('oclusion'), hierba: !CALIDAD_BAJA && !SIN.has('hierba') };
+/** Notas de corrección, solo con `?notas`. */
+export const NOTAS = URL_.has('notas');
 
 export const entrada = {
   yaw: 0, pitch: 0,
   teclas: new Set<string>(),
   joyX: 0, joyY: 0,
+  /** Hay un dedo mirando, y si ya se ha usado alguna vez para mirar. */
+  mirando: false, sabeMirar: false,
+  /** Giro del dedo pendiente: el bucle 3D lo reparte en unos fotogramas para suavizarlo. */
+  giroX: 0, giroY: 0,
   aereo: false,
   rapido: false,
   x: 0, z: 0,
+  /** Metros sobre la altura normal de los ojos. */
+  altura: 0,
   joy2X: 0, joy2Y: 0,
   ratonX: 0, ratonY: 0,
   reiniciar: false,
@@ -33,8 +48,8 @@ export type EstadoGps = Situacion | { estado: 'buscando' | ErrorGps };
 
 export type EstadoBrujula = 'buscando' | 'activa' | 'sin-norte' | ErrorBrujula;
 
-type Ui = { dentro: boolean; lugar: string; cargado: boolean; error: string | null; aereo: boolean; mapa: boolean; rapido: boolean; raton: boolean; dron: boolean; modoVuelo: 'acro' | 'nivelado'; camara: number; gps: EstadoGps | null; guiado: boolean; brujula: EstadoBrujula | null };
-let ui: Ui = { dentro: URL_.has('go'), lugar: '', cargado: false, error: null, aereo: false, mapa: false, rapido: false, raton: false, dron: false, modoVuelo: TACTIL ? 'nivelado' : 'acro', camara: 25, gps: null, guiado: false, brujula: null };
+type Ui = { dentro: boolean; lugar: string; cargado: boolean; error: string | null; aereo: boolean; mapa: boolean; rapido: boolean; raton: boolean; dron: boolean; modoVuelo: 'acro' | 'nivelado'; camara: number; gps: EstadoGps | null; guiado: boolean; brujula: EstadoBrujula | null; recorte: Recorte; nota: boolean; perdido: boolean; avance: number };
+let ui: Ui = { dentro: URL_.has('go'), lugar: '', cargado: false, error: null, aereo: false, mapa: false, rapido: false, raton: false, dron: false, modoVuelo: TACTIL ? 'nivelado' : 'acro', camara: 25, gps: null, guiado: false, brujula: null, recorte: RECORTE_INICIAL, nota: false, perdido: false, avance: 0 };
 const oyentes = new Set<() => void>();
 export const getUi = () => ui;
 export function setUi(p: Partial<Ui>) {
@@ -52,6 +67,8 @@ addEventListener('keydown', (e) => {
   const t = e.target as HTMLElement | null;
   // En los campos de formulario las teclas son suyas: las flechas cambian la opción del selector.
   if (t?.tagName === 'TEXTAREA' || t?.tagName === 'INPUT' || t?.tagName === 'SELECT') return;
+  if (NOTAS && ui.dentro && e.code === 'KeyN' && !e.repeat && !e.ctrlKey && !e.metaKey) { e.preventDefault(); abrirNota(); return; }
+  if (ui.nota) return;
   if (MOVIMIENTO.has(e.code)) { entrada.teclas.add(e.code); e.preventDefault(); }
   if (e.code === 'KeyV' && !e.repeat) alternarAereo();
   if (e.code === 'KeyM' && !e.repeat) setUi({ mapa: !ui.mapa });
@@ -69,7 +86,15 @@ export function capturarRaton() {
     r?.catch?.(() => {});
   } catch { }
 }
-export const ventanaAbierta = () => false;
+/** Con una nota abierta el ratón se suelta a propósito y no se vuelve a la portada. */
+export const ventanaAbierta = () => ui.nota;
+/** Punto y edificio que se están mirando. Lo pone la escena. */
+export const mirada: { leer: (() => Mirada) | null } = { leer: null };
+export function abrirNota() {
+  entrada.teclas.clear();
+  setUi({ nota: true });
+  if (document.pointerLockElement) document.exitPointerLock();
+}
 
 export function alternarRapido() {
   entrada.rapido = !entrada.rapido;
@@ -153,4 +178,12 @@ export function girar(dx: number, dy: number, sens: number) {
   if (entrada.orientacion) { ajuste -= dx * sens; return; }
   entrada.yaw -= dx * sens;
   entrada.pitch = Math.max(-1.35, Math.min(1.35, entrada.pitch - dy * sens));
+}
+/** Giro con el dedo, algo menor en vertical. Lo aplica `aplicarGiro`. */
+export function girarDedo(dx: number, dy: number) { entrada.giroX += dx; entrada.giroY += dy * 0.75; }
+export function aplicarGiro(dt: number) {
+  if (Math.abs(entrada.giroX) + Math.abs(entrada.giroY) < 0.01) return;
+  const k = 1 - Math.exp(-dt * 32), dx = entrada.giroX * k, dy = entrada.giroY * k;
+  entrada.giroX -= dx; entrada.giroY -= dy;
+  girar(dx, dy, SENS_DEDO);
 }

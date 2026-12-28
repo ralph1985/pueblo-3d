@@ -1,5 +1,5 @@
 import { azar, type Calle, type Datos } from '../datos';
-import { Malla, matiz, type V3 } from './malla';
+import { ASFALTO, ENLOSADO, HORMIGON, LISO, LOSAS, Malla, TIERRA, matiz, type V3 } from './malla';
 
 function firme(c: Calle): { color: string; sobre: number } {
   if (c.firme === 'asphalt' || c.tipo === 'primary' || c.tipo === 'tertiary') return { color: '#6f6b66', sobre: 0.16 };
@@ -9,6 +9,12 @@ function firme(c: Calle): { color: string; sobre: number } {
 }
 
 const ENLOSADA = /Iglesia|Plaza/;
+/** Firmes de OSM con piezas regulares y con piedra irregular. */
+const REGULAR = new Set(['sett', 'paving_stones']), PIEDRA = new Set(['cobblestone', 'unhewn_cobblestone', 'stone']);
+const enlosada = (c: Calle) => ENLOSADA.test(c.nombre ?? '');
+
+/** Altura del firme de una calle sobre el terreno, para lo que se apoya en él. */
+export const alturaFirme = (c: Calle) => firme(c).sobre + (enlosada(c) ? 0.03 : 0);
 
 export function mallaCalles(d: Datos, suelo: (x: number, z: number) => number): Malla {
   const m = new Malla();
@@ -19,7 +25,7 @@ export function mallaCalles(d: Datos, suelo: (x: number, z: number) => number): 
     if (carreteras.some((o) => o !== c && cercaDe(o, x, z, o.ancho / 2 + 3))) cruces.push([x, z]);
   }
   for (const c of d.calles) {
-    const losas = ENLOSADA.test(c.nombre ?? '');
+    const losas = enlosada(c);
     const ancho = losas ? [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1] : [-1, -0.5, 0, 0.5, 1];
     const pts: [number, number][] = [];
     for (let k = 0; k < c.p.length; k += 3) pts.push([c.p[k], c.p[k + 2]]);
@@ -43,6 +49,16 @@ export function mallaCalles(d: Datos, suelo: (x: number, z: number) => number): 
         return [x, suelo(x, z) + sobre, z];
       });
     });
+    // Despiece del firme (aparejo.ts): metros a lo largo y a lo ancho desde el eje.
+    // Las enlosadas por nombre ya llevan su despiece en la geometría: solo se les da grano.
+    const tipo = REGULAR.has(c.firme ?? '') ? ENLOSADO : PIEDRA.has(c.firme ?? '') ? LOSAS : losas ? LISO : color === '#6f6b66' ? ASFALTO : color === '#bfa780' ? TIERRA : HORMIGON;
+    const sitio = new Map<V3, [number, number]>();
+    let largo = azar(c.id) * 4;
+    filas.forEach((fila, k) => {
+      if (k) largo += Math.hypot(muestras[k][0] - muestras[k - 1][0], muestras[k][1] - muestras[k - 1][1]);
+      fila.forEach((v, f) => sitio.set(v, [largo, ancho[f] * semi]));
+    });
+    m.aspecto = (v) => [...sitio.get(v)!, tipo, semi];
     for (let k = 0; k + 1 < filas.length; k++) {
       for (let f = 0; f + 1 < ancho.length; f++) {
         const col = losas ? (k % 9 === 4 ? matiz('#b27f6c', azar(k * 7 + f), 0.06) : matiz('#a29b92', azar(c.id * 131 + k * 17 + f * 3), 0.13))
@@ -50,6 +66,7 @@ export function mallaCalles(d: Datos, suelo: (x: number, z: number) => number): 
         m.quad(filas[k][f], filas[k][f + 1], filas[k + 1][f + 1], filas[k + 1][f], col, [0, 1, 0]);
       }
     }
+    m.aspecto = null;
     if (c.tipo === 'primary' || c.tipo === 'tertiary') {
       let acc = 0;
       for (let k = 0; k + 1 < muestras.length; k++) {

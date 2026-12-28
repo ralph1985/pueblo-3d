@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { SENS_RATON, capturarRaton, getUi, girar, setUi, useUi, ventanaAbierta } from '../entrada';
 
 export default function RatonEscritorio() {
-  const dentro = useUi((u) => u.dentro), raton = useUi((u) => u.raton), ventana = false;
+  const dentro = useUi((u) => u.dentro), raton = useUi((u) => u.raton), ventana = useUi((u) => u.nota);
   useEffect(() => {
     const mover = (e: MouseEvent) => { if (document.pointerLockElement) girar(e.movementX, e.movementY, SENS_RATON); };
     const cambio = () => {
