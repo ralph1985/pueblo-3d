@@ -7,6 +7,7 @@ import {
 import { CALIDAD_BAJA, TACTIL, URL_ } from '../entrada';
 import { actualizarAmbiente, crearAmbiente, instante, leerHora, type Ambiente as Estado } from './hora';
 import { LADO, ruidoNubes } from './nubes';
+import { sombrasDe } from './sombras';
 
 const { alcance, mapa } = sombrasDe(TACTIL);
 const HORA = leerHora(URL_.get('hora'));

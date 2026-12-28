@@ -15,6 +15,7 @@ import { Jugador } from './Jugador';
 import { aplicarOclusion } from './oclusion';
 import { Matas } from './Matas';
 import { Mirada } from './Mirada';
+import { Hierba } from './Hierba';
 
 const CERCA = CALIDAD_BAJA ? 70 : 150;
 /** Sin relieve ni ruido en los materiales. */
@@ -152,6 +153,7 @@ export function Mundo({ datos, pueblo, alCompilar }: { datos: Datos; pueblo: Pue
       </lineSegments>
       <Arboles datos={datos} suelo={suelo} sombras={sombras} />
       {!CALIDAD_BAJA && <Matas datos={datos} suelo={suelo} />}
+      {!CALIDAD_BAJA && <Hierba datos={datos} suelo={suelo} />}
       <Jugador datos={datos} suelo={suelo} paredes={paredes} libre={libre} sol={sol} haciaLuz={ambiente.haciaLuz} obstaculos={obstaculos} />
     </>
   );

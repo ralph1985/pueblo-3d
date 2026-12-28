@@ -1,93 +1,58 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+// Adaptado de la versión 2 de Pueblo 3D, © noentiendox
+// (https://github.com/noentiendox/pueblo-3d, PolyForm Noncommercial 1.0.0).
+
+import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { type BufferGeometry, Color, IcosahedronGeometry, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
-import { azar, caja, dentro, type Datos } from '../datos';
-import { iluminar } from './iluminar';
+import { Box3, type BufferGeometry, Color, InstancedMesh, type Material, Matrix4, Quaternion, Vector3 } from 'three';
+import { TACTIL } from '../entrada';
+import { azar, type Datos } from '../datos';
+import { mataMonte } from './matas-geometria';
+import { puestosMatas } from './suelo-vegetal';
+import { materialHojas } from './vegetacion';
 
-const FUERA = new Set(['cultivo', 'plaza', 'deporte', 'piscina', 'cementerio', 'aparcamiento', 'agua']);
-
-function puestos(d: Datos): number[][] {
-  const r = d.casco, oc = d.colorCasco;
-  if (!oc) return [];
-  const C = 2;
-  const ocupa = new Set<number>();
-  const marca = (x: number, z: number) => ocupa.add(Math.floor(x / C) * 100003 + Math.floor(z / C));
-  for (const c of d.calles) for (let k = 0; k + 3 < c.p.length; k += 3) {
-    const ax = c.p[k], az = c.p[k + 2], bx = c.p[k + 3], bz = c.p[k + 5], L = Math.hypot(bx - ax, bz - az), w = c.ancho / 2 + 1;
-    for (let s = 0; s <= L; s += 1) for (let o = -w; o <= w; o += 1) {
-      const x = ax + ((bx - ax) * s) / (L || 1) - ((bz - az) / (L || 1)) * o, z = az + ((bz - az) * s) / (L || 1) + ((bx - ax) / (L || 1)) * o;
-      marca(x, z);
-    }
-  }
-  for (const e of d.edificios) {
-    const b = caja(e.p);
-    for (let x = b.x0 - 1; x <= b.x1 + 1; x += 1) for (let z = b.z0 - 1; z <= b.z1 + 1; z += 1) if (dentro(x, z, e.p) || x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) marca(x, z);
-  }
-  for (const t of d.tapias ?? []) for (let k = 0; k + 3 < t.length; k += 2) {
-    const L = Math.hypot(t[k + 2] - t[k], t[k + 3] - t[k + 1]);
-    for (let s = 0; s <= L; s += 1) marca(t[k] + ((t[k + 2] - t[k]) * s) / (L || 1), t[k + 1] + ((t[k + 3] - t[k + 1]) * s) / (L || 1));
-  }
-  const zonas = d.zonas.filter((z) => FUERA.has(z.tipo)).map((z) => ({ z, b: caja(z.p) }));
-  const enZona = (x: number, z: number) => zonas.some(({ z: q, b }) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && dentro(x, z, q.p));
-  const out: number[][] = [];
-  const paso = 2.5;
-  for (let z = r.z0 + 1; z < r.z0 + (r.nz - 2) * r.paso; z += paso) for (let x = r.x0 + 1; x < r.x0 + (r.nx - 2) * r.paso; x += paso) {
-    const jx = x + (azar(x * 7.1 + z) - 0.5) * paso, jz = z + (azar(x + z * 3.3) - 0.5) * paso;
-    const i = Math.round((jx - r.x0) / r.paso), j = Math.round((jz - r.z0) / r.paso), k = (j * r.nx + i) * 3;
-    const R = oc[k], G = oc[k + 1], B = oc[k + 2];
-    const verde = G - (R + B) / 2;
-    const p = verde > 6 ? 0.55 : verde > 1 ? 0.25 : 0.06;
-    if (azar(jx * 13.7 + jz * 5.1) > p) continue;
-    if (ocupa.has(Math.floor(jx / C) * 100003 + Math.floor(jz / C)) || enZona(jx, jz)) continue;
-    out.push([jx, jz, verde > 6 ? 1 : 0]);
-  }
-  return out;
-}
-
-const TROZO_M = 60, LEJOS = 280;
+/**
+ * Matas bajas en eriales, ribazos y cunetas, para que el campo no parezca liso. Por trozos: con
+ * todas sus hojas de cerca, con pocas y más anchas de lejos, y encogen hasta desaparecer.
+ */
+const TROZO = 48, CERCA = TACTIL ? 14 : 28, LEJOS = TACTIL ? 100 : 180;
+const TONOS = ['#7d8a4a', '#6f7d44', '#8e8f5a', '#9a9468', '#6a7a3e'].map((h) => new Color(h));
 
 export function Matas({ datos, suelo }: { datos: Datos; suelo: (x: number, z: number) => number }) {
-  const lista = useMemo(() => puestos(datos), [datos]);
-  const geo = useMemo(() => new IcosahedronGeometry(1, 0), []);
-  const mat = useMemo(() => Object.assign(new MeshStandardMaterial({ flatShading: true, roughness: 1 }), { onBeforeCompile: iluminar }), []);
+  const geos = useMemo(() => [mataMonte(TACTIL ? 30 : 60), mataMonte(9, 2.6)] as const, []);
+  const material = useMemo(() => materialHojas({ suelta: true, encoge: [LEJOS - 40, LEJOS] }), []);
   const trozos = useMemo(() => {
-    const r = new Map<string, number[][]>();
-    for (const q of lista) {
-      const k = Math.floor(q[0] / TROZO_M) + ',' + Math.floor(q[1] / TROZO_M), l = r.get(k);
-      if (l) l.push(q); else r.set(k, [q]);
+    const zonas = new Map<string, [number, number, number][]>();
+    for (const p of puestosMatas(datos, TACTIL ? 0.65 : 1)) {
+      const k = `${Math.floor(p[0] / TROZO)},${Math.floor(p[1] / TROZO)}`;
+      (zonas.get(k) ?? zonas.set(k, []).get(k)!).push(p);
     }
-    return [...r.values()];
-  }, [lista]);
-  const refs = useRef<(InstancedMesh | null)[]>([]);
+    return [...zonas.values()].map((lista) => trozo(lista, geos[1], material, suelo));
+  }, [datos, suelo, geos, material]);
+
+  useEffect(() => () => { for (const t of trozos) t.im.dispose(); }, [trozos]);
+  useEffect(() => () => { geos[0].dispose(); geos[1].dispose(); material.dispose(); }, [geos, material]);
   useFrame(({ camera }) => {
-    trozos.forEach((_, i) => {
-      const im = refs.current[i];
-      if (!im?.boundingSphere) return;
-      const c = im.boundingSphere.center;
-      im.visible = Math.hypot(c.x - camera.position.x, c.z - camera.position.z) < LEJOS + TROZO_M * 0.71;
-    });
+    for (const { im, caja } of trozos) {
+      const d = caja.distanceToPoint(camera.position);
+      im.visible = d < LEJOS;
+      im.geometry = geos[d < CERCA ? 0 : 1];
+    }
   });
-  return <>{trozos.map((t, i) => <Trozo key={i} lista={t} geo={geo} mat={mat} suelo={suelo} ref_={(m) => { refs.current[i] = m; }} />)}</>;
+  return <group name="matas">{trozos.map(({ im }) => <primitive key={im.uuid} object={im} />)}</group>;
 }
 
-function Trozo({ lista, geo, mat, suelo, ref_ }: { lista: number[][]; geo: BufferGeometry; mat: MeshStandardMaterial; suelo: (x: number, z: number) => number; ref_: (m: InstancedMesh | null) => void }) {
-  const ref = useRef<InstancedMesh>(null);
-  useLayoutEffect(() => {
-    const im = ref.current;
-    if (!im) return;
-    const mt = new Matrix4(), q = new Quaternion(), eje = new Vector3(0, 1, 0), c = new Color();
-    const tonos = ['#7d8a4a', '#6f7d44', '#8e8f5a', '#9a9468', '#6a7a3e'].map((h) => new Color(h));
-    lista.forEach(([x, z, v], i) => {
-      const t = azar(x * 17 + z * 3), r = (v ? 0.45 : 0.3) + t * 0.45;
-      q.setFromAxisAngle(eje, t * 6.28);
-      mt.compose(new Vector3(x, suelo(x, z) + r * 0.15, z), q, new Vector3(r, r * (0.55 + t * 0.3), r * (0.8 + t * 0.4)));
-      im.setMatrixAt(i, mt);
-      im.setColorAt(i, c.copy(tonos[Math.floor(azar(x + z * 11) * tonos.length)]).multiplyScalar(0.9 + t * 0.2));
-    });
-    im.instanceMatrix.needsUpdate = true;
-    if (im.instanceColor) im.instanceColor.needsUpdate = true;
-    im.computeBoundingSphere();
-    ref_(im);
-  }, [lista, suelo]);
-  return <instancedMesh name="matas" ref={ref} args={[geo, mat, lista.length]} receiveShadow />;
+function trozo(lista: [number, number, number][], geo: BufferGeometry, material: Material, suelo: (x: number, z: number) => number) {
+  const im = new InstancedMesh(geo, material, lista.length);
+  const m = new Matrix4(), q = new Quaternion(), eje = new Vector3(0, 1, 0), p = new Vector3(), e = new Vector3(), c = new Color();
+  const caja = new Box3();
+  lista.forEach(([x, z, verde], i) => {
+    const t = azar(x * 17 + z * 3), r = (verde ? 0.42 : 0.28) + t * 0.4;
+    p.set(x, suelo(x, z) - r * 0.04, z);
+    caja.expandByPoint(p);
+    im.setMatrixAt(i, m.compose(p, q.setFromAxisAngle(eje, t * Math.PI * 2), e.set(r, r * (0.75 + t * 0.35), r * (0.8 + t * 0.4))));
+    im.setColorAt(i, c.copy(TONOS[Math.floor(azar(x + z * 11) * TONOS.length)]).multiplyScalar(0.95 + t * 0.25));
+  });
+  im.computeBoundingSphere();
+  im.receiveShadow = true;
+  return { im, caja: caja.expandByScalar(1) };
 }
