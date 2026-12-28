@@ -130,7 +130,7 @@ export function Mapa({ datos }: { datos: Datos }) {
         }}>
         <canvas ref={ref} />
         {!grande && <span className="norte">N</span>}
-        {grande && <span className="cerrar">{TACTIL ? 'Toca para cerrar' : 'Clic o M para cerrar'}</span>}
+        {grande && <span className="cerrar">{entrada.alTocarPlano ? TACTIL ? 'Toca tu casa' : 'Haz clic en tu casa' : TACTIL ? 'Toca para cerrar' : 'Clic o M para cerrar'}</span>}
       </div>
       <div className={dron ? 'botones en-dron' : 'botones'}>
         {boton(aereo || dron ? 'andar' : 'aerea', aereo || dron ? `Bajar a la calle${atajo(dron ? 'F' : 'V')}` : `Vista aérea${atajo('V')}`,

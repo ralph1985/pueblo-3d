@@ -80,7 +80,7 @@ export default function Excluir({ datos, municipio }: { datos: Datos; municipio:
   return (
     <>
       {paso === 'elegir' && !tapado && <div className="mira" aria-hidden="true" />}
-      <div className="excluir" role="dialog" aria-label="No quiero que salga mi casa" hidden={tapado}>
+      <div className={paso === 'enviar' ? 'excluir alta' : 'excluir'} role="dialog" aria-label="No quiero que salga mi casa" hidden={tapado}>
         <header>
           <h2 ref={titulo} tabIndex={-1}>{paso === 'elegir' ? 'Señala tu casa' : paso === 'confirmar' ? '¿Es tu casa?' : 'Envía la petición'}</h2>
           <button type="button" onClick={cerrar}>Cancelar</button>
@@ -98,9 +98,9 @@ export default function Excluir({ datos, municipio }: { datos: Datos; municipio:
         {paso === 'confirmar' && casa && <>
           <p aria-live="polite">Referencia <strong>{casa.id}</strong></p>
           <Croquis datos={datos} casa={casa} alElegir={elegir} />
-          <p>Si no es, toca otra en el dibujo o usa las flechas del teclado.</p>
           <button type="button" className="principal" onClick={() => { setPaso('enviar'); setAviso(''); }}>Sí, es mi casa</button>
           <button type="button" onClick={() => { setCasa({ tocada: undefined }); setPaso('elegir'); }}>Elegir otra</button>
+          <p>Si no es, toca otra en el dibujo o usa las flechas del teclado.</p>
         </>}
         {correo && <>
           <ul>
