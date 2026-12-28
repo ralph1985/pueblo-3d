@@ -4,6 +4,10 @@ Historia de Pueblo 3D contada para quien lo visita. La versión 1.0.0 es el proy
 
 ## [Sin publicar]
 
+## [2.8.2] - 2026-12-28
+### Corregido
+- El apartado de privacidad ya dice quién es el responsable de la web y cómo escribirle.
+
 ## [2.8.1] - 2026-12-28
 ### Corregido
 - En el dron nivelado, el joystick izquierdo ya gira bien al moverlo a los lados, y gira igual en cualquier dispositivo.
