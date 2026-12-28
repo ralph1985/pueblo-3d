@@ -119,6 +119,14 @@ test('un envío puede llevar solo respuestas y queda marcado', async ({ browser 
     await page.getByRole('button', { name: 'Volver', exact: true }).tap();
     await expect(page.getByText(/Compartida el/)).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Enviar por correo' })).toBeDisabled();
+    // Una foto añadida después devuelve la respuesta a las pendientes.
+    await page.getByRole('button', { name: 'Cerrar', exact: true }).tap();
+    await tocar(page);
+    await boton(page, 'Añadir foto').tap();
+    await expect(page.getByRole('status', { name: 'Fotos' })).toContainText('Foto guardada');
+    await boton(page, 'Cerrar').tap();
+    await page.getByRole('button', { name: 'Fotos · 1' }).tap();
+    await expect(page.getByText('Con 1 respuesta sobre muros y otros sitios.')).toBeVisible();
     expect(errores).toEqual([]);
   } finally { await context.close(); }
 });

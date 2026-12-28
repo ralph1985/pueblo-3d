@@ -109,7 +109,7 @@ test('aceptar, compartir un correo y dejar el resto pendiente; marcar y borrar l
 
     await boton(page, 'Volver').tap();
     await expect(hoja(page).getByText(/Compartida el/)).toHaveCount(2);
-    await expect(hoja(page)).toContainText('Se enviarán 1 foto');
+    await expect(hoja(page)).toContainText('Se enviará 1 foto');
     await page.evaluate(() => { (window as any).__sinPortapapeles = true; });
     await boton(page, 'Enviar por correo').tap();
     await boton(page, 'Compartir').tap();

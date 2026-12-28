@@ -315,6 +315,13 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
       await guardarFoto(ficha, jpeg);
       setFotos((f) => [...f, ficha]);
       setPendiente(null);
+      // Con una foto nueva, la respuesta vuelve a estar por enviar: si no, la foto viajaría sin ella.
+      const vuelve = getCasa().respuestas.find((r) => r.id === ficha.respuesta && r.compartida);
+      if (vuelve) {
+        const { compartida: _, ...r } = vuelve;
+        await guardarRespuesta(r).catch(() => {});
+        setCasa({ respuestas: getCasa().respuestas.map((x) => x.id === r.id ? r : x) });
+      }
       const misma = ficha.referencia ? fotos.filter((x) => x.referencia === ficha.referencia).length + 1 : 0;
       const sinEnviar = fotos.filter((x) => !x.compartida).length + 1;
       setAviso(`Foto guardada${ficha.referencia ? ` · ${ficha.referencia}` : ''}${
@@ -537,7 +544,7 @@ function Lista({ municipio, pueblo, datos, fotos, respuestas, alCerrar, alBorrar
           <button type="button" className="principal" disabled={!elegidas.length && !porMandar.length} onClick={() => setEnviando(elegidas)}>Enviar por correo</button>
           {porMandar.length > 0 && <p>Con {contar(porMandar.length, 'respuesta')} sobre muros y otros sitios.</p>}
           <p>{!fotos.length ? 'Todavía no hay fotos.' : !elegidas.length ? 'Ya has compartido todas las fotos.' : elegidas.length > MAXIMO_FOTOS ? `Hay ${elegidas.length}. Cada correo lleva como mucho ${MAXIMO_FOTOS}: las demás esperan al siguiente.`
-            : `Se enviarán ${elegidas.length === 1 ? '1 foto' : `${elegidas.length} fotos`}.`}</p>
+            : elegidas.length === 1 ? 'Se enviará 1 foto.' : `Se enviarán ${elegidas.length} fotos.`}</p>
           {compartidas.length + enviadas.length > 0 && <>
             <label className="campo-casilla"><input type="checkbox" checked={todas} onChange={(e) => setTodas(e.target.checked)} />Incluir lo ya compartido ({compartidas.length + enviadas.length})</label>
             <button type="button" onClick={() => void borrarCompartidas()}>Borrar lo ya compartido</button>
