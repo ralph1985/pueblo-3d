@@ -33,6 +33,20 @@ test('los materiales encadenan farolas, oclusión, aparejo y terreno; en calidad
   assert.ok(!('uRuido' in compilar(conTerreno(base(), true)).uniforms));
 }));
 
+test('la geometría se compacta sin cambiar lo que se dibuja y conserva el aspecto por vértice', () => cargar(async (modulo) => {
+  const { Malla, BALDOSA } = await modulo('/src/mundo/malla.ts');
+  const m = new Malla();
+  m.tri([0, 0, 0], [1, 0, 0], [0, 0, 1], '#ffffff', [0, 1, 0]);
+  m.aspecto = ([x, , z]) => [x, z, BALDOSA, 1];
+  m.tri([0, 0, 0], [0, 0, 2], [0, 2, 0], '#000000', [-1, 0, 0]);
+  const g = m.geometria(), { color, normal, aspecto, position } = g.attributes;
+  assert.ok(color.array instanceof Uint16Array && color.normalized && normal.array instanceof Int8Array && normal.normalized);
+  assert.equal(position.count, 6);
+  assert.deepEqual([normal.getX(0), normal.getY(0), normal.getZ(0), color.getX(0), color.getX(3)], [0, 1, 0, 1, 0]);
+  assert.deepEqual([normal.getX(3), normal.getY(3)], [-1, 0]);
+  assert.deepEqual([aspecto.getZ(0), aspecto.getX(4), aspecto.getY(4), aspecto.getZ(4)], [0, 0, 2, BALDOSA]);
+}));
+
 test('tejados, calles y aceras llevan su aspecto', () => cargar(async (modulo) => {
   const { decodificarTerreno } = await modulo('/src/datos.ts');
   const { ASFALTO, BALDOSA, HORMIGON, LISO, LOSAS, TEJA_T, TIERRA } = await modulo('/src/mundo/malla.ts');

@@ -1,4 +1,4 @@
-import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Float32BufferAttribute } from 'three';
 
 export type V3 = [number, number, number];
 
@@ -49,12 +49,31 @@ export class Malla {
 
   get triangulos() { return this.pos.length / 9; }
 
+  /**
+   * Búferes compactos para la GPU: color en 16 bits y normal en 8, ambos normalizados. Mientras se
+   * dibuja siguen siendo listas, que los modelos municipales leen y recolocan.
+   */
   geometria(): BufferGeometry {
+    const { pos, col, asp } = this, n = pos.length / 3;
+    const color = new Uint16Array(n * 4), normal = new Int8Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      for (let k = 0; k < 3; k++) color[i * 4 + k] = Math.round(Math.min(1, Math.max(0, col[i * 3 + k])) * 65535);
+      color[i * 4 + 3] = 65535;
+    }
+    for (let t = 0; t + 9 <= pos.length; t += 9) {
+      const ux = pos[t + 3] - pos[t], uy = pos[t + 4] - pos[t + 1], uz = pos[t + 5] - pos[t + 2];
+      const vx = pos[t + 6] - pos[t], vy = pos[t + 7] - pos[t + 1], vz = pos[t + 8] - pos[t + 2];
+      const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+      const l = 127 / (Math.hypot(x, y, z) || 1);
+      for (let q = (t / 9) * 12, fin = q + 12; q < fin; q += 4) {
+        normal[q] = Math.round(x * l); normal[q + 1] = Math.round(y * l); normal[q + 2] = Math.round(z * l);
+      }
+    }
     const g = new BufferGeometry();
-    g.setAttribute('position', new Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('color', new Float32BufferAttribute(this.col, 3));
-    if (this.asp.some((v, i) => i % 4 === 2 && v !== 0)) g.setAttribute('aspecto', new Float32BufferAttribute(this.asp, 4));
-    g.computeVertexNormals();
+    g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new BufferAttribute(color, 4, true));
+    g.setAttribute('normal', new BufferAttribute(normal, 4, true));
+    if (asp.some((v, i) => i % 4 === 2 && v !== 0)) g.setAttribute('aspecto', new Float32BufferAttribute(asp, 4));
     g.computeBoundingSphere();
     return g;
   }
