@@ -53,7 +53,7 @@ export default function MandosTactiles() {
       }
       girarDedo(x - d.x, y - d.y);
       // Quien mira con el otro dedo no necesita la ayuda de un solo pulgar.
-      if (!entrada.sabeMirar && (mirado += Math.hypot(x - d.x, y - d.y)) > 60) { entrada.sabeMirar = true; recordarMira(); }
+      if (!entrada.sabeMirar && (mirado += Math.hypot(x - d.x, y - d.y)) > 60) { entrada.sabeMirar = true; mirado = 0; recordarMira(); }
       d.x = x; d.y = y;
     };
     const coger = (id: number, x: number, y: number) => {

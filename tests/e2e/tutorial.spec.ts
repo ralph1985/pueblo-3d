@@ -76,6 +76,33 @@ test.describe('en ordenador', () => {
     await expect(tutorial(page)).toHaveCount(0);
   });
 
+  test('con el ratón capturado, la X lo salta y se repite desde Ajustes', async ({ page }) => {
+    await cargar(page);
+    await entrar(page);
+    await paso(page, 'Mirar');
+    await expect.poll(() => page.evaluate(() => !!document.pointerLockElement)).toBe(true);
+    await page.keyboard.press('x');
+    await expect(tutorial(page)).toHaveCount(0);
+    // Repetirlo deja el dron y recoge el foco: Intro avanza en vez de abrir los ajustes.
+    await page.keyboard.press('f');
+    await page.keyboard.press('o');
+    await page.getByRole('button', { name: 'Ver tutorial' }).click();
+    await paso(page, 'Mirar');
+    await expect(page.getByRole('button', { name: /^Vista aérea/ })).toBeVisible();
+    await page.keyboard.press('Enter');
+    await paso(page, 'Andar');
+    await page.keyboard.press('o');
+    await page.keyboard.press('Escape');
+    await paso(page, 'Andar');
+    await page.keyboard.press('Enter');
+    await paso(page, 'Plano');
+    // En el dron espera y al volver sigue donde estaba.
+    await page.keyboard.press('f');
+    await expect(tutorial(page)).toHaveCount(0);
+    await page.keyboard.press('f');
+    await paso(page, 'Plano');
+  });
+
   test('no sale con ?go, ?perf ni ?notas', async ({ page }) => {
     for (const params of ['go', 'perf', 'notas']) {
       await cargar(page, params);
@@ -90,10 +117,8 @@ test.describe('en ordenador', () => {
     await page.evaluate(() => {
       for (const k of ['pueblo-ajustes', 'pueblo-tutorial', 'pueblo-mira', 'pueblo-notas:x']) localStorage.setItem(k, '1');
     });
-    const apartado = page.locator('.privacidad');
-    await apartado.waitFor({ state: 'attached', timeout: 60_000 });
-    // Suelta, fuera del panel de ajustes.
-    await page.addStyleTag({ content: '.privacidad { position: fixed; top: 0; left: 0; z-index: 30; max-width: 320px; background: #f6efe2; }' });
+    await page.getByRole('button', { name: /^Ajustes/ }).click();
+    const apartado = page.getByRole('dialog', { name: 'Ajustes' }).locator('.privacidad');
     await apartado.getByText('Privacidad', { exact: true }).click();
     await expect(apartado).toContainText('Pendiente de completar');
     await apartado.getByRole('button', { name: 'Borrar lo guardado' }).click();

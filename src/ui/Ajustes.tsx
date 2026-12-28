@@ -3,6 +3,7 @@ import { EFECTOS, getAjustes, setAjustes, useAjustes, type Calidad, type Efecto 
 import { INCLINACIONES, alternarAereo, alternarBrujula, alternarDron, alternarGps, alternarModoVuelo, alternarRapido, cerrarPanel, setUi, useUi, verTutorial, volverALaCalle } from '../entrada';
 import { horaLocal } from '../mundo/hora';
 import { TACTIL } from '../parametros';
+import { BRUJULA, texto } from './Avisos';
 import Privacidad from './Privacidad';
 import './ajustes.css';
 
@@ -70,8 +71,9 @@ function Panel() {
 
 function Moverse() {
   const aereo = useUi((u) => u.aereo), dron = useUi((u) => u.dron), rapido = useUi((u) => u.rapido), guiado = useUi((u) => u.guiado);
-  const conGps = useUi((u) => u.gps !== null && !['denegado', 'sin-https', 'sin-soporte'].includes(u.gps.estado));
-  const conBrujula = useUi((u) => u.brujula === 'buscando' || u.brujula === 'activa' || u.brujula === 'sin-norte');
+  const gps = useUi((u) => u.gps), brujula = useUi((u) => u.brujula);
+  const conGps = gps !== null && !['denegado', 'sin-https', 'sin-soporte'].includes(gps.estado);
+  const conBrujula = brujula === 'buscando' || brujula === 'activa' || brujula === 'sin-norte';
   const elegir = (cambiar: () => void) => () => { cambiar(); cerrarPanel(); };
   return (
     <section aria-labelledby="ajustes-moverse">
@@ -83,8 +85,9 @@ function Moverse() {
       </div>
       <Interruptor activo={rapido} deshabilitado={guiado || dron} alCambiar={alternarRapido}>Ir rápido{dron ? '' : atajo('R')}</Interruptor>
       {/* Los permisos se piden dentro del propio gesto: se llama sin intermediarios. */}
-      <Interruptor activo={conGps} alCambiar={alternarGps}>Seguir mi ubicación{atajo('G')}</Interruptor>
-      {TACTIL && <Interruptor activo={conBrujula} alCambiar={alternarBrujula}>Brújula</Interruptor>}
+      {/* En apaisado el panel tapa el aviso: el fallo se explica aquí. */}
+      <Interruptor activo={conGps} detalle={gps && !conGps ? texto(gps) : undefined} alCambiar={alternarGps}>Seguir mi ubicación{atajo('G')}</Interruptor>
+      {TACTIL && <Interruptor activo={conBrujula} detalle={brujula && !conBrujula ? BRUJULA[brujula] : undefined} alCambiar={alternarBrujula}>Brújula</Interruptor>}
     </section>
   );
 }

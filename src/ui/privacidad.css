@@ -1,7 +1,7 @@
 .privacidad { font-size: 13px; line-height: 1.45; }
 .privacidad summary { min-height: 44px; padding: 12px 0; font-size: 15px; font-weight: 700; color: #8a4b32; cursor: pointer; }
 .privacidad p { margin: 0 0 8px; }
-.privacidad button { font: inherit; font-weight: 600; min-height: 44px; padding: 8px 16px; border: 2px solid #a8664c; border-radius: 999px;
+.ajustes .privacidad button { font: inherit; font-weight: 600; min-height: 44px; padding: 8px 16px; border: 2px solid #a8664c; border-radius: 999px;
   background: transparent; color: #653c29; cursor: pointer; }
 .privacidad summary:focus-visible, .privacidad button:focus-visible { outline: 3px solid #2e261d; outline-offset: 2px; }
 .privacidad p[role="status"] { margin: 8px 0 0; }

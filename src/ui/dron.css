@@ -26,3 +26,6 @@
 @media (max-height: 600px) {
   .osd-dato { top: 59%; }
 }
+@media (orientation: portrait) and (max-height: 500px) {
+  .osd-dato.derecha { right: 36%; }
+}

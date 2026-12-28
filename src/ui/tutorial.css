@@ -2,10 +2,10 @@
 .tutorial { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: calc(34px + env(safe-area-inset-bottom)); z-index: 9;
   width: min(340px, calc(100vw - 24px)); padding: 12px 14px; border-radius: 16px; background: rgba(246, 239, 226, 0.96);
   box-shadow: 0 8px 26px rgba(40, 25, 10, 0.28); animation: tuto-entra 0.25s ease-out; }
-.tutorial.volando { bottom: calc(68px + env(safe-area-inset-bottom)); }
+.tutorial:focus { outline: none; }
 .tutorial header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .tutorial h2 { margin: 0; font-size: 17px; color: #8a4b32; }
-.tutorial header span, .tutorial small { font-size: 12px; color: #6f604c; }
+.tutorial header span { font-size: 12px; color: #6f604c; }
 .tutorial p { margin: 6px 0 10px; font-size: 14px; line-height: 1.45; }
 .tutorial div { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .tutorial button { font: inherit; font-size: 14px; font-weight: 600; min-width: 44px; min-height: 44px; padding: 8px 14px; border: 0;
@@ -17,6 +17,12 @@
 .tutorial-anuncio { position: fixed; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* En táctil, por encima del mando izquierdo. */
 .tutorial.dedo { bottom: calc(170px + env(safe-area-inset-bottom)); }
+/* Poca altura en vertical: a la izquierda de los botones, que aquí quedan a su lado. */
+@media (orientation: portrait) and (max-height: 600px) {
+  .tutorial.dedo { right: 136px; width: auto; padding: 10px; }
+  .tutorial.dedo p { font-size: 13px; line-height: 1.35; }
+  .tutorial.dedo button { font-size: 13px; padding: 8px 10px; }
+}
 /* Móvil apaisado: entre el mando y la columna de la derecha. */
 @media (orientation: landscape) and (max-height: 500px) {
   .tutorial.dedo { left: calc(214px + env(safe-area-inset-left)); right: calc(150px + env(safe-area-inset-right)); width: auto; max-width: 360px;

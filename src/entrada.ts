@@ -51,7 +51,7 @@ addEventListener('keydown', (e) => {
   if (getUi().panel && MOVIMIENTO.has(e.code)) return;
   if (MOVIMIENTO.has(e.code)) { entrada.teclas.add(e.code); e.preventDefault(); }
   if (e.code === 'KeyV' && !e.repeat) alternarAereo();
-  if (e.code === 'KeyM' && !e.repeat) setUi({ mapa: !getUi().mapa });
+  if (e.code === 'KeyM' && !e.repeat) setUi({ mapa: !getUi().mapa, panel: false });
   if (e.code === 'KeyR' && !e.repeat) { if (getUi().dron) entrada.reiniciar = true; else alternarRapido(); }
   if (e.code === 'KeyG' && !e.repeat && !e.ctrlKey && !e.metaKey) alternarGps();
   if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey) alternarDron();
@@ -83,14 +83,20 @@ export function abrirPanel() {
 }
 export const cerrarPanel = () => setUi({ panel: false });
 
-export const verTutorial = () => setUi({ panel: false, tutorial: true });
+/** Repite el tutorial, que se explica andando: el dron, el GPS y la brújula moverían la vista por su cuenta. */
+export function verTutorial() {
+  volverALaCalle();
+  apagarGps();
+  apagarBrujula();
+  setUi({ panel: false, tutorial: true });
+}
 /** Al terminarlo o saltarlo no vuelve a salir solo. */
 export function cerrarTutorial() {
   recordarTutorial();
   setUi({ tutorial: false });
 }
-/** Entra desde la portada, con el tutorial la primera vez salvo al medir o corregir. */
-export const entrar = () => setUi({ dentro: true, tutorial: !tutorialVisto() && !MEDIR && !NOTAS });
+/** Entra desde la portada, con el tutorial la primera vez o si quedó a medias. No al medir, corregir o venir de un enlace directo. */
+export const entrar = () => setUi({ dentro: true, tutorial: getUi().tutorial || !(tutorialVisto() || MEDIR || NOTAS || URL_.has('go')) });
 
 /** Deja la vista aérea o el dron. */
 export function volverALaCalle() {

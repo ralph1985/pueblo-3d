@@ -11,7 +11,7 @@ export default function RatonEscritorio() {
       if (!capturado && !ventanaAbierta()) setUi({ dentro: false });
     };
     const clic = (e: MouseEvent) => {
-      if ((e.target as Element | null)?.tagName !== 'CANVAS' || !getUi().dentro) return;
+      if (!(e.target as Element | null)?.matches?.('canvas[data-engine]') || !getUi().dentro) return;
       if (getUi().panel) cerrarPanel(); // un clic en la escena vuelve al paseo
       if (!ventanaAbierta()) capturarRaton();
     };

@@ -37,6 +37,8 @@ function dibujarPlano(d: Datos) {
 
 export function Mapa({ datos }: { datos: Datos }) {
   const grande = useUi((u) => u.mapa), dentro = useUi((u) => u.dentro), aereo = useUi((u) => u.aereo), dron = useUi((u) => u.dron);
+  // El panel lateral los tapa: mientras está abierto, fuera del recorrido del teclado.
+  const panel = useUi((u) => u.panel);
   const plano = useMemo(() => dibujarPlano(datos), [datos]);
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -95,13 +97,13 @@ export function Mapa({ datos }: { datos: Datos }) {
   const parar = (e: React.PointerEvent) => e.stopPropagation();
   const atajo = (tecla: string) => TACTIL ? '' : ` (${tecla})`;
   const boton = (texto: string, accion: (e: React.MouseEvent<HTMLButtonElement>) => void, clase = '') => (
-    <button type="button" className={`boton-mando ${clase}`.trim()} onPointerDown={parar} onClick={(e) => { e.stopPropagation(); accion(e); }}>
+    <button type="button" tabIndex={panel ? -1 : undefined} className={`boton-mando ${clase}`.trim()} onPointerDown={parar} onClick={(e) => { e.stopPropagation(); accion(e); }}>
       {texto}
     </button>
   );
   return (
     <>
-      <div className={grande ? 'mapa grande' : 'mapa'} role="button" tabIndex={0}
+      <div className={grande ? 'mapa grande' : 'mapa'} role="button" tabIndex={panel ? -1 : 0}
         aria-label={grande ? 'Cerrar plano' : 'Abrir plano'} aria-expanded={grande}
         onPointerDown={parar} onClick={() => setUi({ mapa: !grande })}
         onKeyDown={(e) => {
