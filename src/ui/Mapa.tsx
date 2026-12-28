@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { Datos } from '../datos';
-import { TACTIL, alternarAereo, alternarBrujula, alternarDron, alternarGps, alternarRapido, entrada, setUi, useUi } from '../entrada';
+import { alternarAereo, alternarBrujula, alternarDron, alternarGps, alternarRapido, entrada, setUi, useUi } from '../entrada';
+import { TACTIL } from '../parametros';
 import { colocarRotulos, type Rotulo } from './rotulos';
 
 const ZONAS: Record<string, string> = {

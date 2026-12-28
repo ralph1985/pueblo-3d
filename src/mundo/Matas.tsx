@@ -4,7 +4,7 @@
 import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Box3, type BufferGeometry, Color, InstancedMesh, type Material, Matrix4, Quaternion, Vector3 } from 'three';
-import { TACTIL } from '../entrada';
+import { TACTIL } from '../parametros';
 import { azar, type Datos } from '../datos';
 import { mataMonte } from './matas-geometria';
 import { puestosMatas } from './suelo-vegetal';

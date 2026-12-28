@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { telemetria } from '../dron/vuelo';
-import { TACTIL, alternarDron, alternarModoVuelo, cambiarCamara, entrada, useUi } from '../entrada';
+import { alternarDron, alternarModoVuelo, cambiarCamara, entrada, useUi } from '../entrada';
+import { TACTIL } from '../parametros';
 import './dron.css';
 
 /** Marcador en pantalla (OSD) y botones del modo dron. */

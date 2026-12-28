@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { conEfecto, EFECTOS, getAjustes, leerAjustes, recortar, recorteBase, setAjustes } from '../../src/ajustes.ts';
+
+const leer = (texto) => leerAjustes(new URLSearchParams(texto));
+
+test('la dirección fija los ajustes de partida e ignora lo que no conoce', () => {
+  const todo = Object.fromEntries(EFECTOS.map((e) => [e, true]));
+  assert.deepEqual(leer(''), { calidad: 'automatica', hora: null, efectos: todo });
+  assert.deepEqual(leer('calidad=normal&hora=21:30&sin=nubes,relieve,inventado'), { calidad: 'normal', hora: 21.5, efectos: { ...todo, nubes: false, relieve: false } });
+  assert.deepEqual(leer('calidad=altisima&hora=99&sin='), { calidad: 'automatica', hora: null, efectos: todo });
+});
+
+test('la calidad baja quita todos los efectos sin olvidar cuáles se querían', () => {
+  const a = leer('calidad=baja&sin=hierba');
+  assert.ok(EFECTOS.every((e) => !conEfecto(a, e)));
+  assert.deepEqual(recorteBase(a, false), { dpr: 1, sombras: false, oclusion: false, hierba: false });
+  const normal = { ...a, calidad: 'normal' };
+  assert.deepEqual(EFECTOS.filter((e) => !conEfecto(normal, e)), ['hierba']);
+  assert.deepEqual([true, false].map((t) => recorteBase(normal, t).dpr), [1.5, 2]);
+});
+
+test('cambiar un ajuste descarta el recorte automático y parte de lo pedido', () => {
+  const { base } = getAjustes();
+  recortar({ ...base, dpr: 1, sombras: false });
+  assert.equal(getAjustes().recorte.sombras, false);
+  assert.equal(getAjustes().base, base, 'lo pedido no cambia al recortar');
+  setAjustes({ efectos: { ...getAjustes().efectos, hierba: false } });
+  assert.deepEqual(getAjustes().recorte, { ...base, hierba: false });
+  assert.equal(getAjustes().recorte, getAjustes().base);
+});

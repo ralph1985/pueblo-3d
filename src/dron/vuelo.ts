@@ -1,5 +1,6 @@
 import { Quaternion, Vector3, type PerspectiveCamera } from 'three';
-import { TACTIL, entrada, getUi } from '../entrada';
+import { entrada, getUi } from '../entrada';
+import { TACTIL } from '../parametros';
 import { crearDron, inclinar, paso, rumbo, type Dron } from './fisica';
 import { leerPalancas, soltarMandos } from './mandos';
 

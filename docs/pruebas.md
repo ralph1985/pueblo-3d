@@ -40,7 +40,7 @@ Abre el visor con `?perf=panel`, entra y pulsa **Medir 20 s**. Al terminar, el p
 
 Mide por separado un paseo por el centro, el plano abierto, la vista aérea y el dron. Repite cada caso tres veces, sin ahorro de batería y con la pantalla encendida. Descarta las mediciones con `interrumpida: true`. Compara siempre el mismo dispositivo, recorrido, calidad y hora (`?hora=`). Para comparar versiones añade `calidad=normal`, que desactiva los ajustes automáticos. Sin él, `recortes` indica los que había activos al terminar.
 
-Para saber cuánto cuesta cada efecto, quítalo con `sin=` y repite la medición. Admite varios separados por comas: `sombras`, `hierba`, `oclusion`, `nubes`, `relieve` y `reflejos` (con las ventanas encendidas). Por ejemplo, `?perf=panel&calidad=normal&sin=sombras,hierba`.
+Con `?perf`, `__ajustar({ calidad: 'baja' })` cambia los ajustes en marcha desde la consola ([ADR 0002](adr/0002-ajustes-en-marcha.md)). Para saber cuánto cuesta cada efecto, quítalo con `sin=` y repite la medición. Admite varios separados por comas: `sombras`, `hierba`, `oclusion`, `nubes`, `relieve` y `reflejos` (con las ventanas encendidas). Por ejemplo, `?perf=panel&calidad=normal&sin=sombras,hierba`.
 
 ## Vista previa del build
 
