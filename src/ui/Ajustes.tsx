@@ -1,14 +1,19 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { EFECTOS, getAjustes, setAjustes, useAjustes, type Calidad, type Efecto } from '../ajustes';
 import { INCLINACIONES, alternarAereo, alternarBrujula, alternarDron, alternarGps, alternarModoVuelo, alternarRapido, cerrarPanel, setUi, useUi, verTutorial, volverALaCalle } from '../entrada';
 import { cieloDelDia, horaLocal } from '../mundo/hora';
 import { TACTIL } from '../parametros';
+import type { Datos } from '../datos';
 import { BRUJULA, texto } from './Avisos';
+import Creditos from './Creditos';
 import Icono, { type NombreIcono } from './Icono';
+import Novedades from './Novedades';
 import Privacidad from './Privacidad';
 import './ajustes.css';
 
 // El suavizado de bordes se decide al crear el lienzo, con la calidad de partida.
+declare const __VERSION__: string;
+
 const SIN_SUAVIZADO = getAjustes().calidad === 'baja';
 const CALIDADES: [Calidad, string][] = [['automatica', 'Automática'], ['normal', 'Alta'], ['baja', 'Ligera']];
 const NOMBRES: Record<Efecto, string> = {
@@ -19,10 +24,14 @@ const atajo = (tecla: string) => TACTIL ? null : <kbd> ({tecla})</kbd>;
 const reloj = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h * 60 % 60)).padStart(2, '0')}`;
 
 type Lugar = { lat: number; lon: number };
+type Props = Lugar & { atribucion: Datos['attribution'] };
+/** Apartados largos, que ocupan el panel entero. */
+const HOJAS = { novedades: 'Novedades', creditos: 'Créditos' };
+type Hoja = keyof typeof HOJAS;
 
-export default function Ajustes(lugar: Lugar) {
+export default function Ajustes(props: Props) {
   const abierto = useUi((u) => u.panel && u.dentro);
-  return abierto ? <Panel {...lugar} /> : null;
+  return abierto ? <Panel {...props} /> : null;
 }
 
 /** Opción de una fila en la que solo hay una elegida. */
@@ -38,8 +47,16 @@ function Interruptor({ activo, alCambiar, deshabilitado, icono, children }: { ac
   );
 }
 
-function Panel(lugar: Lugar) {
+function Panel({ atribucion, ...lugar }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const [hoja, setHoja] = useState<Hoja | null>(null);
+  const anterior = useRef<Hoja | null>(null);
+  // Al entrar en un apartado el foco va a «Volver»; al volver, al botón que lo abrió.
+  useLayoutEffect(() => {
+    const destino = hoja ? '.ajustes-volver' : anterior.current && `[data-hoja="${anterior.current}"]`;
+    if (destino) ref.current!.querySelector<HTMLElement>(destino)?.focus();
+    anterior.current = hoja;
+  }, [hoja]);
   useLayoutEffect(() => {
     const panel = ref.current!;
     panel.focus();
@@ -48,25 +65,32 @@ function Panel(lugar: Lugar) {
     };
   }, []);
   useEffect(() => {
-    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') cerrarPanel(); };
+    const escape = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; if (hoja) setHoja(null); else cerrarPanel(); };
     addEventListener('keydown', escape);
     return () => removeEventListener('keydown', escape);
-  }, []);
+  }, [hoja]);
   return (
-    <div className="ajustes" ref={ref} role="dialog" aria-label="Ajustes" tabIndex={-1}
+    <div className={hoja ? 'ajustes en-hoja' : 'ajustes'} ref={ref} role="dialog" aria-label="Ajustes" tabIndex={-1}
       // En las casillas y deslizadores los atajos generales no actúan: la O se atiende aquí.
       onKeyDown={(e) => { if (e.code === 'KeyO' && (e.target as Element).tagName === 'INPUT') cerrarPanel(); }}>
       <header>
-        <h2>Ajustes</h2>
+        {hoja && <button type="button" className="ajustes-volver" aria-label="Volver a los ajustes" onClick={() => setHoja(null)}><Icono nombre="siguiente" /></button>}
+        <h2>{hoja ? HOJAS[hoja] : 'Ajustes'}</h2>
         <button type="button" className="ajustes-cerrar" aria-label="Cerrar ajustes" onClick={cerrarPanel}><Icono nombre="cerrar" /></button>
       </header>
-      <div className="ajustes-cuerpo">
+      {hoja && <div className="ajustes-cuerpo" key={hoja}>{hoja === 'novedades' ? <Novedades /> : <Creditos atribucion={atribucion} />}</div>}
+      {/* Oculto y no desmontado: así conserva lo desplegado. */}
+      <div className="ajustes-cuerpo" hidden={hoja !== null}>
         <Moverse />
         <Dron />
         <Hora {...lugar} />
         <Imagen />
-        <button type="button" className="ajustes-tutorial" onClick={verTutorial}><Icono nombre="ayuda" />Ver tutorial</button>
+        <button type="button" className="ajustes-enlace" onClick={verTutorial}><Icono nombre="ayuda" />Ver tutorial</button>
         <Privacidad />
+        {(Object.keys(HOJAS) as Hoja[]).map((h) => (
+          <button key={h} type="button" className="ajustes-enlace ajustes-hoja" data-hoja={h} onClick={() => setHoja(h)}>{HOJAS[h]}<Icono nombre="siguiente" /></button>
+        ))}
+        <p className="ajustes-version">Versión {__VERSION__}</p>
       </div>
     </div>
   );

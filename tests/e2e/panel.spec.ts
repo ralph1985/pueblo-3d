@@ -131,3 +131,33 @@ test('en el móvil es una hoja inferior, se desplaza sin mover la vista y «Atr�
     await expect(boton(page)).toBeVisible();
   } finally { await context.close(); }
 });
+
+test('Novedades enseña la última versión y Créditos las fuentes con su licencia', async ({ page }) => {
+  await abrir(page);
+  await boton(page).click();
+  await expect(panel(page).getByText(/^Versión \d+\.\d+\.\d+$/)).toBeVisible();
+
+  await opcion(page, 'Novedades').click();
+  await expect(opcion(page, 'Volver a los ajustes')).toBeFocused();
+  await expect(panel(page).getByRole('heading', { name: 'Novedades' })).toBeVisible();
+  const versiones = panel(page).locator('.novedades details');
+  await expect(versiones.first()).toHaveAttribute('open', '');
+  await expect(versiones.first().getByRole('listitem').first()).toBeVisible();
+  await expect(panel(page).locator('.novedades details[open]')).toHaveCount(1);
+
+  // Escape sale del apartado antes que del panel, y el foco vuelve a donde estaba.
+  await page.keyboard.press('Escape');
+  await expect(opcion(page, 'Novedades')).toBeFocused();
+
+  await opcion(page, 'Créditos').click();
+  await expect(panel(page).getByRole('listitem').filter({ hasText: 'Fuente de prueba' })).toContainText('Sin licencia publicada');
+  await expect(panel(page).getByRole('link', { name: 'Proyecto original de noentiendox' })).toHaveAttribute('href', 'https://github.com/noentiendox/pueblo-3d');
+  await opcion(page, 'Volver a los ajustes').click();
+  await expect(opcion(page, 'Créditos')).toBeFocused();
+
+  // La atribución de abajo lleva la misma lista.
+  await page.keyboard.press('Escape');
+  const atribucion = page.getByRole('button', { name: /Catastro · IGN/ });
+  await atribucion.click();
+  await expect(page.locator('.creditos').getByRole('link', { name: 'Fuente de prueba' })).toBeVisible();
+});

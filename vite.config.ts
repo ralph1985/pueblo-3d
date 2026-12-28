@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import config from './config.json' with { type: 'json' }
+import paquete from './package.json' with { type: 'json' }
 
 const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -17,7 +18,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: './',
     publicDir: prueba ? false : 'public',
-    define: { __MUNICIPIO__: JSON.stringify({ id: opciones.id, nombre: municipio.nombre, estado: municipio.estado, modeloLidar: opciones.modeloLidar, modeloEdificio: opciones.modeloEdificio, inventarioEdificios: opciones.inventarioEdificios }) },
+    define: { __VERSION__: JSON.stringify(paquete.version), __MUNICIPIO__: JSON.stringify({ id: opciones.id, nombre: municipio.nombre, estado: municipio.estado, modeloLidar: opciones.modeloLidar, modeloEdificio: opciones.modeloEdificio, inventarioEdificios: opciones.inventarioEdificios }) },
     plugins: [react(), {
       name: 'municipio-metadata',
       transformIndexHtml: (html) => html.replace('__PUEBLO_TITLE__', () => escapeHtml(titulo))
