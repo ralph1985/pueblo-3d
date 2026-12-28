@@ -1,4 +1,5 @@
 import { Color, Vector3 } from 'three';
+import { ecuatoriales, horizontales, longitudSol, posicionLuna } from './luna.ts';
 
 // Posición del sol y paletas por elevación adaptadas de la versión 2 de Pueblo 3D, © 2026 noentiendox
 // (https://github.com/noentiendox/pueblo-3d, PolyForm Noncommercial 1.0.0).
@@ -8,17 +9,8 @@ const RAD = Math.PI / 180;
 /** Elevación y acimut del sol, en radianes y desde el norte, con un error de décimas de grado. */
 export function posicionSol(t: number, lat: number, lon: number) {
   const d = t / 86400000 - 10957.5; // días desde J2000
-  const g = (357.529 + 0.98560028 * d) * RAD;
-  const l = (280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * RAD;
-  const oblicuidad = (23.439 - 0.00000036 * d) * RAD;
-  const ra = Math.atan2(Math.sin(l) * Math.cos(oblicuidad), Math.cos(l));
-  const dec = Math.asin(Math.sin(oblicuidad) * Math.sin(l));
-  const gmst = (((18.697374558 + 24.06570982441908 * d) % 24) + 24) % 24;
-  const h = (gmst * 15 + lon) * RAD - ra, la = lat * RAD;
-  return {
-    elevacion: Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(h)),
-    acimut: Math.atan2(-Math.sin(h), Math.tan(dec) * Math.cos(la) - Math.sin(la) * Math.cos(h)),
-  };
+  const { ra, dec } = ecuatoriales(d, longitudSol(d), 0);
+  return horizontales(d, ra, dec, lat, lon);
 }
 
 const RELOJ = new Intl.DateTimeFormat('es-ES', {
@@ -65,6 +57,9 @@ const PALETAS: [number, Paleta][] = [
 
 const COLORES = ['cenit', 'medio', 'horizonte', 'niebla', 'resplandor', 'luz', 'cielo', 'suelo'] as const;
 const CIFRAS = ['intensidad', 'ambiente', 'noche'] as const;
+/** Claridad casi cenital de las noches sin luna. */
+const SIN_LUNA = new Vector3(-0.4, 1, 0.3).normalize();
+const entre01 = (v: number) => Math.min(1, Math.max(0, v));
 const TRAMOS = PALETAS.map(([grados, p]) => ({
   grados, cifras: p, colores: COLORES.map((k) => new Color(p[k])),
 }));
@@ -72,14 +67,19 @@ const TRAMOS = PALETAS.map(([grados, p]) => ({
 export type Ambiente = Record<(typeof COLORES)[number], Color> & Record<(typeof CIFRAS)[number], number> & {
   /** Hacia el sol, con x al este, y arriba y z al sur. */
   haciaSol: Vector3;
-  /** Hacia la luz directa: el sol o, de noche, una claridad cenital que deja ver el pueblo. */
+  /** Hacia la luz directa: el sol o, de noche, la luna; sin ella, una claridad cenital. */
   haciaLuz: Vector3;
+  haciaLuna: Vector3;
+  /** Parte iluminada de la luna (0 nueva, 1 llena) y cuánto se distingue en el cielo. */
+  fraccionLuna: number;
+  luna: number;
 };
 
 export const crearAmbiente = (): Ambiente => ({
   cenit: new Color(), medio: new Color(), horizonte: new Color(), niebla: new Color(), resplandor: new Color(),
   luz: new Color(), cielo: new Color(), suelo: new Color(),
   intensidad: 0, ambiente: 0, noche: 0, haciaSol: new Vector3(), haciaLuz: new Vector3(),
+  haciaLuna: new Vector3(), fraccionLuna: 0, luna: 0,
 });
 
 /** Escribe en `a` el cielo y la luz de un instante y un lugar. */
@@ -91,9 +91,26 @@ export function actualizarAmbiente(a: Ambiente, t: number, lat: number, lon: num
   const f = Math.min(1, Math.max(0, (grados - p.grados) / (q.grados - p.grados)));
   COLORES.forEach((k, j) => a[k].copy(p.colores[j]).lerp(q.colores[j], f));
   for (const k of CIFRAS) a[k] = p.cifras[k] + (q.cifras[k] - p.cifras[k]) * f;
-  a.haciaSol.set(Math.cos(elevacion) * Math.sin(acimut), Math.sin(elevacion), -Math.cos(elevacion) * Math.cos(acimut));
+  direccion(a.haciaSol, elevacion, acimut);
+  const luna = posicionLuna(t, lat, lon), alta = luna.elevacion / RAD;
+  direccion(a.haciaLuna, luna.elevacion, luna.acimut);
+  a.fraccionLuna = luna.fraccion;
+  // De noche alumbra según su fase y su altura; sin luna queda lo justo para pasear.
+  const oscuro = entre01((-grados - 3) / 6), claro = luna.fraccion * entre01(alta / 12);
+  a.intensidad *= 1 - oscuro * (0.4 - 0.65 * claro);
+  a.ambiente *= 1 - oscuro * (0.12 - 0.17 * claro);
+  // De día también se ve, más tenue.
+  a.luna = entre01((alta + 1) / 6) * (0.45 + 0.55 * entre01((-grados - 2) / 6));
   // El relevo ocurre cuando la luz directa es más floja. El mínimo evita sombras interminables.
   if (grados > -3) a.haciaLuz.copy(a.haciaSol).setY(Math.max(0.1, a.haciaSol.y)).normalize();
-  else a.haciaLuz.set(-0.4, 1, 0.3).normalize();
+  else if (alta > 0) {
+    // Recién salida entra poco a poco, para que las sombras no den un salto.
+    a.haciaLuz.copy(a.haciaLuna).setY(Math.max(0.1, a.haciaLuna.y)).normalize().lerp(SIN_LUNA, 1 - entre01(alta / 4)).normalize();
+  } else a.haciaLuz.copy(SIN_LUNA);
   return a;
+}
+
+/** Hacia un astro en los ejes del mundo (x al este, y arriba, z al sur). */
+function direccion(v: Vector3, elevacion: number, acimut: number) {
+  v.set(Math.cos(elevacion) * Math.sin(acimut), Math.sin(elevacion), -Math.cos(elevacion) * Math.cos(acimut));
 }
