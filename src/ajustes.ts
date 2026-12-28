@@ -1,7 +1,8 @@
 import { crearAlmacen } from './almacen.ts';
 import type { Recorte } from './calidad.ts';
 import { leerHora } from './mundo/hora.ts';
-import { TACTIL, URL_ } from './parametros.ts';
+import { MEDIR, TACTIL, URL_ } from './parametros.ts';
+import { borrarPreferencias, guardarPreferencias, leerPreferencias, type Preferencias } from './preferencias.ts';
 
 /** Efectos que se pueden quitar uno a uno. Con calidad baja no hay ninguno. */
 export const EFECTOS = ['sombras', 'oclusion', 'hierba', 'nubes', 'relieve', 'reflejos'] as const;
@@ -16,13 +17,16 @@ export type Ajustes = {
   efectos: Readonly<Record<Efecto, boolean>>;
 };
 
-/** Ajustes de partida: `?calidad=`, `?hora=` y lo que se quita con `?sin=sombras,hierba,…`. */
-export function leerAjustes(p: URLSearchParams): Ajustes {
+/**
+ * Ajustes de partida: `?calidad=`, `?hora=` y lo que se quita con `?sin=sombras,hierba,…`.
+ * La dirección manda sobre lo recordado.
+ */
+export function leerAjustes(p: URLSearchParams, guardado: Preferencias = {}): Ajustes {
   const calidad = p.get('calidad'), sin = new Set(p.get('sin')?.split(','));
   return {
-    calidad: calidad === 'baja' || calidad === 'normal' ? calidad : 'automatica',
+    calidad: calidad === 'baja' || calidad === 'normal' ? calidad : guardado.calidad ?? 'automatica',
     hora: leerHora(p.get('hora')),
-    efectos: Object.fromEntries(EFECTOS.map((e) => [e, !sin.has(e)])) as Ajustes['efectos'],
+    efectos: Object.fromEntries(EFECTOS.map((e) => [e, p.has('sin') ? !sin.has(e) : guardado.efectos?.[e] ?? true])) as Ajustes['efectos'],
   };
 }
 
@@ -34,15 +38,29 @@ export const recorteBase = (a: Ajustes, tactil: boolean): Recorte => ({
   sombras: conEfecto(a, 'sombras'), oclusion: conEfecto(a, 'oclusion'), hierba: conEfecto(a, 'hierba'),
 });
 
-const iniciales = leerAjustes(URL_), base = recorteBase(iniciales, TACTIL);
+// Al medir no cuenta lo recordado: dos mediciones con el mismo enlace deben ser comparables.
+const iniciales = leerAjustes(URL_, MEDIR ? {} : leerPreferencias()), base = recorteBase(iniciales, TACTIL);
 /** `base` es lo pedido y `recorte`, lo que se dibuja: solo difieren si la calidad automática ha recortado. */
 const almacen = crearAlmacen({ ...iniciales, base, recorte: base });
 export const getAjustes = almacen.leer, useAjustes = almacen.usar;
 
-/** Cambia ajustes en marcha. Se vuelve a partir de lo pedido, sin los recortes que hubiera. */
-export function setAjustes(p: Partial<Ajustes>) {
+function aplicar(p: Partial<Ajustes>) {
+  // Cambiar solo la hora no deshace lo que haya recortado la calidad automática ni rehace la escena.
+  if (!p.calidad && !p.efectos) { almacen.poner(p); return; }
   const base = recorteBase({ ...getAjustes(), ...p }, TACTIL);
   almacen.poner({ ...p, base, recorte: base });
+}
+/** Cambia ajustes en marcha y recuerda solo lo cambiado. Se parte de lo pedido, sin los recortes que hubiera. */
+export function setAjustes(p: Partial<Ajustes>) {
+  const { efectos } = getAjustes();
+  const cambiados = Object.fromEntries(EFECTOS.filter((e) => p.efectos && p.efectos[e] !== efectos[e]).map((e) => [e, p.efectos![e]]));
+  if (!MEDIR && (p.calidad || Object.keys(cambiados).length)) guardarPreferencias({ calidad: p.calidad, efectos: cambiados });
+  aplicar(p);
+}
+/** Borra lo recordado en este navegador y vuelve a los ajustes de partida. */
+export function olvidar() {
+  borrarPreferencias();
+  aplicar(leerAjustes(URL_));
 }
 /** Recorte de la calidad automática. */
 export const recortar = (recorte: Recorte) => almacen.poner({ recorte });

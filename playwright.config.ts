@@ -15,6 +15,8 @@ export default defineConfig({
       ? ['--use-gl=angle', '--use-angle=gl-egl']
       : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
     trace: 'retain-on-failure',
+    // Con el tutorial ya visto, para que no se cruce en las demás pruebas.
+    storageState: { cookies: [], origins: [{ origin: scene, localStorage: [{ name: 'pueblo-tutorial', value: '1' }] }] },
   },
   webServer: [
     { command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 43517 --strictPort',

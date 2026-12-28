@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { cieloDelDia } from '../../src/mundo/hora.ts';
 import { conEfecto, EFECTOS, getAjustes, leerAjustes, recortar, recorteBase, setAjustes } from '../../src/ajustes.ts';
 
 const leer = (texto) => leerAjustes(new URLSearchParams(texto));
@@ -28,4 +29,23 @@ test('cambiar un ajuste descarta el recorte automático y parte de lo pedido', (
   setAjustes({ efectos: { ...getAjustes().efectos, hierba: false } });
   assert.deepEqual(getAjustes().recorte, { ...base, hierba: false });
   assert.equal(getAjustes().recorte, getAjustes().base);
+});
+
+test('cambiar la hora no deshace los recortes de la calidad automática', () => {
+  const recorte = { ...getAjustes().recorte, hierba: false };
+  recortar(recorte);
+  const { base } = getAjustes();
+  setAjustes({ hora: 21 });
+  assert.equal(getAjustes().hora, 21);
+  assert.equal(getAjustes().recorte, recorte);
+  assert.equal(getAjustes().base, base);
+});
+
+test('la barra de la hora sigue al sol del lugar y del día', () => {
+  const brillo = (dia, hora) => {
+    const c = cieloDelDia(Date.parse(`${dia}T12:00Z`), 40, -2)[hora * 2];
+    return [1, 3, 5].reduce((s, i) => s + parseInt(c.slice(i, i + 2), 16), 0);
+  };
+  assert.ok(brillo('2026-12-21', 13) > 2 * brillo('2026-12-21', 2));
+  assert.ok(brillo('2026-06-21', 20) > 1.5 * brillo('2026-12-21', 20), 'a las ocho, en junio es de día y en diciembre no');
 });

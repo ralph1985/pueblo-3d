@@ -8,6 +8,8 @@ Las pruebas estáticas y unitarias no consultan servidores cartográficos. Playw
 
 `recorrido-offline.test.mjs` genera una escena sintética con `build.main()` en un directorio temporal, la pasa por `validate_data.py --require-ready` y la lee con las funciones del visor. No usa red ni datos municipales. Sin Pillow sustituye las tres piezas que leen la ortofoto (`Orto`, `color_suelo` y `arboles`). Con Pillow, que la CI instala desde `requirements-gis.txt`, ejecuta además el generador completo.
 
+Playwright arranca con el tutorial ya visto (`storageState`) para que no se cruce en las demás pruebas. Para probar la primera visita, anúlalo con `test.use({ storageState: { cookies: [], origins: [] } })`.
+
 ## Paridad entre Python y TypeScript
 
 `tests/fixtures/paridad-gis.json` contiene casos de proyección, cambio de origen y altura del terreno que comprueban `paridad.test.mjs` y `test_paridad.py`. Las posiciones esperadas se calcularon con los radios de curvatura del elipsoide WGS84, sin usar la serie abreviada del código. Las alturas proceden de una rejilla sintética.

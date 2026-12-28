@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { telemetria } from '../dron/vuelo';
-import { alternarDron, alternarModoVuelo, cambiarCamara, entrada, useUi } from '../entrada';
+import { useUi } from '../entrada';
 import { TACTIL } from '../parametros';
 import './dron.css';
 
-/** Marcador en pantalla (OSD) y botones del modo dron. */
+/** Marcador en pantalla (OSD) del modo dron. */
 export default function MarcadorDron() {
-  const modo = useUi((u) => u.modoVuelo), camara = useUi((u) => u.camara);
+  const modo = useUi((u) => u.modoVuelo);
   const vel = useRef<HTMLElement>(null), alt = useRef<HTMLElement>(null), gas = useRef<HTMLDivElement>(null);
   const horizonte = useRef<HTMLDivElement>(null), aviso = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -26,11 +26,6 @@ export default function MarcadorDron() {
     pintar();
     return () => cancelAnimationFrame(f);
   }, []);
-  const boton = (texto: string, accion: () => void) => (
-    <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); accion(); if (e.detail) e.currentTarget.blur(); }}>
-      {texto}
-    </button>
-  );
   return (
     <>
       <div className="osd" aria-hidden="true">
@@ -40,12 +35,6 @@ export default function MarcadorDron() {
         <div className="osd-dato derecha"><strong ref={alt}>0</strong>m</div>
         <div className="osd-gas"><div ref={gas} /></div>
         <div className="osd-aviso" ref={aviso} hidden>¡Estrellado!</div>
-      </div>
-      <div className="dron-botones">
-        {boton(`Modo: ${modo === 'acro' ? 'Acro' : 'Nivelado'}${TACTIL ? '' : ' (T)'}`, alternarModoVuelo)}
-        {boton(`Cámara: ${camara}°${TACTIL ? '' : ' (C)'}`, cambiarCamara)}
-        {boton(`Reiniciar${TACTIL ? '' : ' (R)'}`, () => { entrada.reiniciar = true; })}
-        {boton(`Salir del dron${TACTIL ? '' : ' (F)'}`, alternarDron)}
       </div>
       {!TACTIL && <p className="dron-ayuda">W/S gas · A/D guiñada · Flechas: cabeceo y alabeo · Ratón: {modo === 'acro' ? 'cabeceo y alabeo' : 'guiñada'} · Mayús: a fondo</p>}
     </>

@@ -1,0 +1,36 @@
+import type { Ajustes, Calidad, Efecto } from './ajustes.ts';
+
+/** Lo que se recuerda en este navegador. La hora no: al volver siempre es la real. */
+export type Preferencias = { calidad?: Calidad; efectos?: Partial<Ajustes['efectos']> };
+type Almacen = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+const AJUSTES = 'pueblo-ajustes', TUTORIAL = 'pueblo-tutorial', MIRA = 'pueblo-mira';
+
+/** Con el almacenamiento bloqueado o en navegación privada, el visor funciona igual pero no recuerda. */
+const probar = <T>(f: (a: Almacen) => T, siFalla: T, almacen?: Almacen): T => {
+  try { return f(almacen ?? localStorage); } catch { return siFalla; }
+};
+
+export const leerPreferencias = (almacen?: Almacen): Preferencias => probar<Preferencias>((a) => {
+  const p = JSON.parse(a.getItem(AJUSTES) ?? '{}');
+  return {
+    calidad: ['automatica', 'normal', 'baja'].includes(p?.calidad) ? p.calidad : undefined,
+    efectos: Object.fromEntries(Object.entries(p?.efectos ?? {}).filter(([, v]) => typeof v === 'boolean')) as Partial<Record<Efecto, boolean>>,
+  };
+}, {}, almacen);
+
+/** Añade lo cambiado a lo que ya se recordaba. */
+export const guardarPreferencias = (p: Preferencias, almacen?: Almacen) => {
+  const previas = leerPreferencias(almacen);
+  probar((a) => a.setItem(AJUSTES, JSON.stringify({ calidad: p.calidad ?? previas.calidad, efectos: { ...previas.efectos, ...p.efectos } })), undefined, almacen);
+};
+
+export const tutorialVisto = (almacen?: Almacen) => probar((a) => a.getItem(TUTORIAL) === '1', false, almacen);
+export const recordarTutorial = (almacen?: Almacen) => probar((a) => a.setItem(TUTORIAL, '1'), undefined, almacen);
+
+/** Ya se ha mirado alguna vez con el otro dedo: sobra la ayuda de un solo pulgar. */
+export const sabeMirar = (almacen?: Almacen) => probar((a) => a.getItem(MIRA) === '1', false, almacen);
+export const recordarMira = (almacen?: Almacen) => probar((a) => a.setItem(MIRA, '1'), undefined, almacen);
+
+/** Olvida todo lo anterior. Las notas de corrección son trabajo de quien las escribe y no se tocan. */
+export const borrarPreferencias = (almacen?: Almacen) => probar((a) => [AJUSTES, TUTORIAL, MIRA].forEach((k) => a.removeItem(k)), undefined, almacen);

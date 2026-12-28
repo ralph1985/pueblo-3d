@@ -1,8 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { cargarDatos, type Datos } from './datos';
 import { conEfecto, getAjustes, useAjustes, useEfecto } from './ajustes';
-import { capturarRaton, setUi, useUi } from './entrada';
+import { capturarRaton, entrar, setUi, useUi } from './entrada';
 import { NOTAS, TACTIL, URL_ } from './parametros';
 import { montarPorPartes, type Pueblo } from './mundo/ensamblar';
 import { Mundo } from './mundo/Mundo';
@@ -12,9 +12,11 @@ import { cargarModeloEdificio } from './modelos/modelo';
 import { cargarInventario } from './inventario';
 import { Mapa } from './ui/Mapa';
 import MarcadorDron from './ui/Dron';
+import Ajustes from './ui/Ajustes';
 import Avisos from './ui/Avisos';
 import RatonEscritorio from './ui/RatonEscritorio';
 import MandosTactiles from './ui/MandosTactiles';
+import Tutorial from './ui/Tutorial';
 import avisoLicencia from '../NOTICE?raw';
 
 const Inspector = lazy(() => import('./ui/Inspector'));
@@ -64,6 +66,8 @@ export default function App() {
       <Rotulo />
       {datos && <Mapa datos={datos} />}
       {datos && <Vuelo />}
+      {datos && <Ajustes lat={datos.origen.lat} lon={datos.origen.lon} />}
+      {datos && <Tutorial />}
       {datos && <Avisos />}
       {inspeccionar && escena && <Suspense fallback={null}>
         <Inspector datos={escena.datos} inventario={escena.inventario} fichas={escena.fichas} aplicados={escena.aplicados} />
@@ -79,21 +83,23 @@ export default function App() {
 
 function Entrada({ nombre }: { nombre?: string }) {
   const dentro = useUi((u) => u.dentro), cargado = useUi((u) => u.cargado), error = useUi((u) => u.error), avance = useUi((u) => u.avance);
+  const visitado = useRef(false);
   if (dentro) return null;
-  const entrar = () => {
+  const porcentaje = Math.round((cargado ? 1 : avance) * 100);
+  const alEntrar = () => {
     if (!cargado) return;
     if (!TACTIL) capturarRaton();
     else document.documentElement.requestFullscreen?.().catch(() => {});
-    setUi({ dentro: true });
+    visitado.current = true;
+    entrar();
   };
   return (
-    <div className="entrada" onClick={entrar}>
-      <div className="tarjeta">
-        <h1>{nombre ? `${nombre} en 3D` : document.title}</h1>
-        <p className="sub">Experimento no comercial</p>
-        <p>Representación aproximada a partir de datos geográficos abiertos.</p>
-        <button disabled={!cargado} style={{ '--avance': `${Math.round((cargado ? 1 : avance) * 100)}%` } as React.CSSProperties}>{error ? 'No se han podido cargar los datos' : cargado ? 'Entrar' : 'Cargando…'}</button>
-        <p className="nota">Datos: Catastro, IGN y OpenStreetMap.</p>
+    <div className="entrada portada" onClick={alEntrar}>
+      <h1 className="placa">{nombre ?? document.title}</h1>
+      <div className="zocalo">
+        <p>Recorre sus calles a pie o sobrevuela los tejados.</p>
+        <button disabled={!cargado} style={{ '--avance': `${porcentaje}%` } as React.CSSProperties}>{error ? 'No se ha podido cargar el pueblo' : cargado ? visitado.current ? 'Continuar' : 'Bajar a la calle' : `Cargando ${porcentaje} %`}</button>
+        <p className="nota">Maqueta aproximada y no comercial, hecha con datos abiertos.</p>
       </div>
     </div>
   );
@@ -105,8 +111,8 @@ function Perdido() {
   return (
     <div className="entrada" role="alert">
       <div className="tarjeta">
-        <p>El navegador ha detenido los gráficos, normalmente por falta de memoria.</p>
-        <button type="button" onClick={() => location.reload()}>Volver a cargar</button>
+        <p>El navegador ha parado el dibujo, normalmente por falta de memoria.</p>
+        <button type="button" onClick={() => location.reload()}>Recargar</button>
       </div>
     </div>
   );
@@ -120,7 +126,7 @@ function Vuelo() {
 function Rotulo() {
   const lugar = useUi((u) => u.lugar), dentro = useUi((u) => u.dentro);
   if (!dentro || !lugar) return null;
-  return <div className="rotulo">{lugar}</div>;
+  return <div className="rotulo placa">{lugar}</div>;
 }
 
 function Creditos({ atribucion }: { atribucion: Datos['attribution'] }) {
@@ -137,6 +143,7 @@ function Creditos({ atribucion }: { atribucion: Datos['attribution'] }) {
             {atribucion.fuentes.map(({ nombre, url }) => <li key={url}><a href={url}>{nombre}</a></li>)}
           </ul>
           <p>{avisoLicencia.trim()} · <a href="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial 1.0.0</a></p>
+          <p>Iconos: <a href="./licencias/phosphor-icons.txt">Phosphor</a> (MIT) · Letra: <a href="./licencias/alegreya-sc.txt">Alegreya SC</a> (OFL)</p>
         </div>
       )}
     </div>
