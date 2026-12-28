@@ -4,7 +4,7 @@ import {
   BackSide, DataTexture, Fog, LessEqualDepth, LinearFilter, LinearMipmapLinearFilter, RedFormat, RepeatWrapping,
   type DirectionalLight, type HemisphereLight, type Mesh, ShaderMaterial,
 } from 'three';
-import { CALIDAD_BAJA, TACTIL, URL_ } from '../entrada';
+import { CALIDAD_BAJA, SIN, TACTIL, URL_ } from '../entrada';
 import { actualizarAmbiente, crearAmbiente, instante, leerHora, type Ambiente as Estado } from './hora';
 import { LADO, ruidoNubes } from './nubes';
 import { sombrasDe } from './sombras';
@@ -36,7 +36,7 @@ function texturaNubes() {
 }
 
 function Cielo({ estado }: { estado: Estado }) {
-  const ruido = useMemo(() => CALIDAD_BAJA ? null : texturaNubes(), []);
+  const ruido = useMemo(() => CALIDAD_BAJA || SIN.has('nubes') ? null : texturaNubes(), []);
   useEffect(() => () => ruido?.dispose(), [ruido]);
   const mat = useMemo(() => new ShaderMaterial({
     defines: ruido ? { NUBES: '' } : {},

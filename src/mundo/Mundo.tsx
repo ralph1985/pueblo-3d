@@ -127,7 +127,7 @@ export function Mundo({ datos, pueblo, alCompilar }: { datos: Datos; pueblo: Pue
   const sol = useRef<DirectionalLight>(null);
   const { casco, entorno, edificios, detalles, tapias, urbano, mobiliario, cables, faroles, oclusion, calles, paredes, libre, obstaculos, suelo, montaje, tiempos } = pueblo;
   const materiales = useMemo(materialesPueblo, []);
-  const sombras = useUi((u) => u.recorte.sombras), conOclusion = useUi((u) => u.recorte.oclusion);
+  const sombras = useUi((u) => u.recorte.sombras), conOclusion = useUi((u) => u.recorte.oclusion), conHierba = useUi((u) => u.recorte.hierba);
   useLayoutEffect(() => oclusion && conOclusion ? aplicarOclusion(oclusion) : undefined, [oclusion, conOclusion]);
   const ambiente = useAmbiente(datos.origen);
 
@@ -153,7 +153,7 @@ export function Mundo({ datos, pueblo, alCompilar }: { datos: Datos; pueblo: Pue
       </lineSegments>
       <Arboles datos={datos} suelo={suelo} sombras={sombras} />
       {!CALIDAD_BAJA && <Matas datos={datos} suelo={suelo} />}
-      {!CALIDAD_BAJA && <Hierba datos={datos} suelo={suelo} />}
+      {conHierba && <Hierba datos={datos} suelo={suelo} />}
       <Jugador datos={datos} suelo={suelo} paredes={paredes} libre={libre} sol={sol} haciaLuz={ambiente.haciaLuz} obstaculos={obstaculos} />
     </>
   );
