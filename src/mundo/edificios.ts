@@ -26,7 +26,7 @@ function tejado(foto: string | null, t: number, nave: boolean, out: Color) {
 export type { Segmento } from './colision.ts';
 type P2 = [number, number];
 
-function alero(e: Edificio): number {
+export function alero(e: Edificio): number {
   const n = e.plantas ?? 1;
   if (n <= 0) return 2.6;
   return BAJA + (n - 1) * PLANTA;

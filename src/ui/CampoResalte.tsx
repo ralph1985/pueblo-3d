@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { BufferGeometry, DoubleSide, Float32BufferAttribute } from 'three';
 import type { Datos } from '../datos';
 import { useCasa } from '../campo/estado';
+import { alero } from '../mundo/edificios';
 
 /** Marca en la maqueta la casa elegida: un velo sobre sus paredes y el contorno, visible a través de lo demás. */
 export default function CampoResalte({ datos }: { datos: Datos }) {
@@ -9,7 +10,9 @@ export default function CampoResalte({ datos }: { datos: Datos }) {
   const geometrias = useMemo(() => {
     const e = datos.edificios.find((b) => b.id === id);
     if (!e) return null;
-    const caras: number[] = [], lineas: number[] = [], abajo = e.h0 + 0.1, arriba = e.h1 + 0.6;
+    const caras: number[] = [], lineas: number[] = [], abajo = e.h0 + 0.1;
+    // `h0` y `h1` son cotas del terreno: las paredes suben desde ahí hasta el alero.
+    const arriba = e.rasgos?.alero ?? e.h1 + alero(e);
     for (let k = 0; k < e.p.length; k += 2) {
       const l = (k + 2) % e.p.length;
       const [ax, az, bx, bz] = [e.p[k], e.p[k + 1], e.p[l], e.p[l + 1]];
