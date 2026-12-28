@@ -1,7 +1,7 @@
 import { Color } from 'three';
 import { azar, caja, dentro, type Datos, type TipoTapia } from '../datos';
 import { prisma } from './piezas';
-import { Malla, matiz, type V3 } from './malla';
+import { Malla, TEJA_T, matiz, type V3 } from './malla';
 
 const PIEDRAS = ['#b49a72', '#a89070', '#b8a07a', '#a8957a', '#b09670'];
 const ENCALADO = '#ebe6dc', TEJA = '#9a5c46', MADERA = '#6a4a32';
@@ -99,7 +99,10 @@ function tapia(m: Malla, suelo: (x: number, z: number) => number, pts: [number, 
       if (k === pts.length - 2) m.quad(P(p1, -h, g1 - 0.6), P(p1, h, g1 - 0.6), P(p1, h, yb), P(p1, -h, yb), cMuro, [ux, 0, uz]);
       if (remate === 'teja') {
         const v = h + 0.1, c = 0.22;
+        // caballete de teja: canales a lo largo y la cumbrera en el centro (v desde ella)
+        m.aspecto = (q) => [(q[0] - ax) * ux + (q[2] - az) * uz, 0.17 + Math.abs((q[0] - ax) * nx + (q[2] - az) * nz), TEJA_T, 1];
         for (const s of [1, -1]) m.quad(P(p0, s * v, ya - 0.06), P(p1, s * v, yb - 0.06), P(p1, 0, yb + c), P(p0, 0, ya + c), cRem, [nx * s, 1, nz * s]);
+        m.aspecto = null;
       } else if (remate === 'losa') {
         const v = h + 0.05;
         m.quad(P(p0, v, ya + 0.08), P(p0, -v, ya + 0.08), P(p1, -v, yb + 0.08), P(p1, v, yb + 0.08), cRem, [0, 1, 0]);

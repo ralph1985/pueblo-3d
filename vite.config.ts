@@ -23,6 +23,10 @@ export default defineConfig(({ mode }) => {
       transformIndexHtml: (html) => html.replace('__PUEBLO_TITLE__', () => escapeHtml(titulo))
         .replace('__PUEBLO_DESCRIPTION__', () => escapeHtml(municipio.descripcion)),
     }],
-    build: { chunkSizeWarningLimit: 1500, outDir: prueba ? '.playwright-dist' : 'dist' },
+    build: {
+      chunkSizeWarningLimit: 1500, outDir: prueba ? '.playwright-dist' : 'dist',
+      // Three y React van aparte: quien vuelve tras una actualización ya los tiene guardados.
+      rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'motor', test: /node_modules/ }] } } },
+    },
   }
 })

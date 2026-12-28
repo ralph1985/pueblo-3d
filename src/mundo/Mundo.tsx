@@ -1,47 +1,47 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { BackSide, BufferGeometry, Color, DoubleSide, type DirectionalLight, type Mesh, MeshStandardMaterial, ShaderMaterial } from 'three';
+import { BufferGeometry, DoubleSide, type DirectionalLight, type Material, type Mesh, MeshStandardMaterial, type MeshStandardMaterialParameters } from 'three';
 import { type Datos } from '../datos';
-import type { ModeloMunicipal } from '../modelos/contrato';
-import { CALIDAD_BAJA, SOMBRAS } from '../entrada';
+import { CALIDAD_AUTOMATICA, CALIDAD_BAJA, NOTAS, SIN, TACTIL, setUi, useUi } from '../entrada';
+import { Ambiente, useAmbiente } from './Ambiente';
+import { conAparejo, conTerreno, materialMuros } from './aparejo';
 import { Arboles } from './Arboles';
+import { CalidadAutomatica } from './CalidadAutomatica';
 import { TROZO } from './edificios';
-import { montarMundo } from './ensamblar';
+import type { Pueblo } from './ensamblar';
+import { iluminar } from './iluminar';
+import { Farolas } from './Farolas';
 import { Jugador } from './Jugador';
+import { aplicarOclusion } from './oclusion';
 import { Matas } from './Matas';
-
-export const HORIZONTE = '#e6d8c0';
-const CENIT = '#5f8fcf';
-
-function Cielo() {
-  const mat = useMemo(() => new ShaderMaterial({
-    side: BackSide, depthWrite: false, fog: false,
-    uniforms: { arriba: { value: new Color(CENIT) }, medio: { value: new Color('#a9c3df') }, abajo: { value: new Color(HORIZONTE) } },
-    vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }`,
-    fragmentShader: `uniform vec3 arriba; uniform vec3 medio; uniform vec3 abajo; varying vec3 vP;
-      void main(){ float h = clamp(vP.y, -1., 1.);
-        vec3 c = h < 0.12 ? mix(abajo, medio, smoothstep(-0.02, 0.12, h)) : mix(medio, arriba, smoothstep(0.12, 0.7, h));
-        gl_FragColor = vec4(c, 1.); }`,
-  }), []);
-  const ref = useRef<import('three').Mesh>(null);
-  const camera = useThree((s) => s.camera);
-  useEffect(() => {
-    let f = 0;
-    const tick = () => { ref.current?.position.copy(camera.position); f = requestAnimationFrame(tick); };
-    tick();
-    return () => cancelAnimationFrame(f);
-  }, [camera]);
-  return <mesh ref={ref} material={mat} renderOrder={-1} frustumCulled={false}><sphereGeometry args={[5000, 24, 12]} /></mesh>;
-}
+import { Mirada } from './Mirada';
+import { Hierba } from './Hierba';
 
 const CERCA = CALIDAD_BAJA ? 70 : 150;
+/** Sin relieve ni ruido en los materiales. */
+const LISO = CALIDAD_BAJA || SIN.has('relieve');
+
+/** Materiales del pueblo: farolas y oclusión, y sobre ellas el aspecto de cada superficie. */
+function materialesPueblo() {
+  const base = (p: MeshStandardMaterialParameters) => Object.assign(
+    new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0, ...p }), { onBeforeCompile: iluminar });
+  const encima = (n: number) => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n });
+  return {
+    muros: materialMuros(LISO),
+    entorno: base({}),
+    mobiliario: base({ roughness: 0.9, side: DoubleSide, ...encima(3) }),
+    casco: conTerreno(base({}), LISO),
+    calles: conAparejo(base(encima(2)), LISO),
+    urbano: conAparejo(base({ roughness: 0.9, side: DoubleSide, ...encima(3) }), LISO),
+  };
+}
 
 function Detalles({ trozos, sombras }: { trozos: { x: number; z: number; g: BufferGeometry }[]; sombras: boolean }) {
   const refs = useRef<(Mesh | null)[]>([]);
-  const mat = useMemo(() => new MeshStandardMaterial({
+  const mat = useMemo(() => Object.assign(new MeshStandardMaterial({
     vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0, side: DoubleSide,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-  }), []);
+  }), { onBeforeCompile: iluminar }), []);
   useFrame(({ camera }) => {
     const lim = CERCA + TROZO * 0.71;
     trozos.forEach((t, i) => {
@@ -52,6 +52,11 @@ function Detalles({ trozos, sombras }: { trozos: { x: number; z: number; g: Buff
   return <>{trozos.map((t, i) => (
     <mesh name="detalles" key={i} ref={(m) => { refs.current[i] = m; }} geometry={t.g} material={mat} castShadow={sombras} receiveShadow />
   ))}</>;
+}
+
+/** Una malla del pueblo partida en cuadros. */
+function Trozos({ trozos, ...resto }: { trozos: BufferGeometry[]; name: string; material: Material; castShadow?: boolean; receiveShadow?: boolean }) {
+  return <>{trozos.map((g, i) => <mesh key={i} geometry={g} {...resto} />)}</>;
 }
 
 const MEDIR = new URLSearchParams(location.search).has('perf');
@@ -70,7 +75,7 @@ function Medidor({ montaje, tiempos }: { montaje: number; tiempos: Record<string
         const me = o as Mesh;
         if (!me.isMesh) return;
         mallas++; if (me.visible) geos++;
-        const g = me.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3;
+        const g = me.geometry, n = Math.min(g.drawRange.count, g.index ? g.index.count : g.attributes.position.count) / 3;
         const inst = (me as unknown as { count?: number; isInstancedMesh?: boolean }).isInstancedMesh ? (me as unknown as { count: number }).count : 1;
         let k = me.name, q = me.parent;
         while (!k && q) { k = q.name; q = q.parent; }
@@ -84,45 +89,72 @@ function Medidor({ montaje, tiempos }: { montaje: number; tiempos: Record<string
   return null;
 }
 
-export function Mundo({ datos, modelo }: { datos: Datos; modelo?: ModeloMunicipal }) {
+/**
+ * Compila los sombreadores sin bloquear y no dibuja hasta tenerlos. Con dos fotogramas en pantalla ya se
+ * puede entrar: antes, el botón respondería tarde.
+ */
+function Arranque({ alCompilar }: { alCompilar: () => void }) {
+  const { gl, scene, camera } = useThree();
+  const n = useRef(0);
+  useEffect(() => {
+    let vivo = true;
+    const seguir = () => { if (vivo) alCompilar(); };
+    const limite = setTimeout(seguir, 8000);
+    gl.compileAsync(scene, camera).then(seguir, seguir);
+    return () => { vivo = false; clearTimeout(limite); };
+  }, [gl, scene, camera, alCompilar]);
+  useFrame(() => { if (++n.current === 2) setUi({ cargado: true }); });
+  return null;
+}
+
+/** Avisa si el móvil retira los gráficos, normalmente por falta de memoria, y no los devuelve enseguida. */
+function Contexto() {
+  const lienzo = useThree((s) => s.gl.domElement);
+  useEffect(() => {
+    let espera = 0;
+    const perdido = (e: Event) => { e.preventDefault(); espera = window.setTimeout(() => setUi({ perdido: true }), 1500); };
+    const vuelto = () => { clearTimeout(espera); setUi({ perdido: false }); };
+    lienzo.addEventListener('webglcontextlost', perdido); lienzo.addEventListener('webglcontextrestored', vuelto);
+    return () => {
+      clearTimeout(espera);
+      lienzo.removeEventListener('webglcontextlost', perdido); lienzo.removeEventListener('webglcontextrestored', vuelto);
+    };
+  }, [lienzo]);
+  return null;
+}
+
+export function Mundo({ datos, pueblo, alCompilar }: { datos: Datos; pueblo: Pueblo; alCompilar: () => void }) {
   const sol = useRef<DirectionalLight>(null);
-  const { casco, entorno, edificios, detalles, tapias, urbano, mobiliario, cables, calles, paredes, libre, obstaculos, suelo, muros, montaje, tiempos } = useMemo(() => montarMundo(datos, modelo), [datos, modelo]);
-  const sombras = SOMBRAS;
+  const { casco, entorno, edificios, detalles, tapias, urbano, mobiliario, cables, faroles, oclusion, calles, paredes, libre, obstaculos, suelo, montaje, tiempos } = pueblo;
+  const materiales = useMemo(materialesPueblo, []);
+  const sombras = useUi((u) => u.recorte.sombras), conOclusion = useUi((u) => u.recorte.oclusion), conHierba = useUi((u) => u.recorte.hierba);
+  useLayoutEffect(() => oclusion && conOclusion ? aplicarOclusion(oclusion) : undefined, [oclusion, conOclusion]);
+  const ambiente = useAmbiente(datos.origen);
 
   return (
     <>
-      <fog attach="fog" args={[HORIZONTE, 180, 3600]} />
-      <Cielo />
+      <Ambiente estado={ambiente} sol={sol} sombras={sombras} />
+      <Farolas faroles={faroles} estado={ambiente} />
+      {CALIDAD_AUTOMATICA && <CalidadAutomatica />}
+      {NOTAS && <Mirada datos={datos} />}
+      <Contexto />
+      <Arranque alCompilar={alCompilar} />
       {MEDIR && <Medidor montaje={montaje} tiempos={tiempos} />}
-      <hemisphereLight args={['#dfe9f7', '#9c8466', 1.05]} />
-      <directionalLight ref={sol} color="#fff0d6" intensity={2.4} castShadow={sombras}
-        shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.04}
-        shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={70} shadow-camera-bottom={-70}
-        shadow-camera-near={1} shadow-camera-far={500} />
-      <mesh name="casco" geometry={casco} receiveShadow>
-        <meshStandardMaterial vertexColors flatShading roughness={1} metalness={0} />
-      </mesh>
-      <mesh name="entorno" geometry={entorno}>
-        <meshStandardMaterial vertexColors flatShading roughness={1} metalness={0} />
-      </mesh>
-      <mesh name="calles" geometry={calles} receiveShadow>
-        <meshStandardMaterial vertexColors flatShading roughness={1} metalness={0} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
-      </mesh>
-      <mesh name="edificios" geometry={edificios} material={muros} castShadow receiveShadow />
-      <Detalles trozos={detalles} sombras={sombras} />
-      <mesh name="tapias" geometry={tapias} material={muros} castShadow receiveShadow />
-      <mesh name="urbano" geometry={urbano} castShadow={sombras} receiveShadow>
-        <meshStandardMaterial vertexColors flatShading roughness={0.9} metalness={0} side={DoubleSide} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3} />
-      </mesh>
-      <mesh name="mobiliario" geometry={mobiliario} castShadow={sombras} receiveShadow>
-        <meshStandardMaterial vertexColors flatShading roughness={0.9} metalness={0} side={DoubleSide} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3} />
-      </mesh>
+      <Trozos name="casco" trozos={casco} material={materiales.casco} receiveShadow />
+      <mesh name="entorno" geometry={entorno} material={materiales.entorno} />
+      <Trozos name="calles" trozos={calles} material={materiales.calles} receiveShadow />
+      <Trozos name="edificios" trozos={edificios} material={materiales.muros} castShadow receiveShadow />
+      <Detalles trozos={detalles} sombras={sombras && !TACTIL} />
+      <Trozos name="tapias" trozos={tapias} material={materiales.muros} castShadow receiveShadow />
+      <Trozos name="urbano" trozos={urbano} material={materiales.urbano} castShadow={sombras && !TACTIL} receiveShadow />
+      <Trozos name="mobiliario" trozos={mobiliario} material={materiales.mobiliario} castShadow={sombras && !TACTIL} receiveShadow />
       <lineSegments geometry={cables}>
         <lineBasicMaterial color="#2a2623" />
       </lineSegments>
       <Arboles datos={datos} suelo={suelo} sombras={sombras} />
       {!CALIDAD_BAJA && <Matas datos={datos} suelo={suelo} />}
-      <Jugador datos={datos} suelo={suelo} paredes={paredes} libre={libre} sol={sol} obstaculos={obstaculos} />
+      {conHierba && <Hierba datos={datos} suelo={suelo} />}
+      <Jugador datos={datos} suelo={suelo} paredes={paredes} libre={libre} sol={sol} haciaLuz={ambiente.haciaLuz} obstaculos={obstaculos} />
     </>
   );
 }
