@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { BufferGeometry, DoubleSide, type DirectionalLight, type Mesh, MeshStandardMaterial } from 'three';
+import { BufferGeometry, DoubleSide, type DirectionalLight, type Material, type Mesh, MeshStandardMaterial } from 'three';
 import { type Datos } from '../datos';
 import type { ModeloMunicipal } from '../modelos/contrato';
-import { CALIDAD_AUTOMATICA, CALIDAD_BAJA, useUi } from '../entrada';
+import { CALIDAD_AUTOMATICA, CALIDAD_BAJA, TACTIL, useUi } from '../entrada';
 import { Ambiente, useAmbiente } from './Ambiente';
 import { Arboles } from './Arboles';
 import { CalidadAutomatica } from './CalidadAutomatica';
@@ -35,6 +35,21 @@ function Detalles({ trozos, sombras }: { trozos: { x: number; z: number; g: Buff
   ))}</>;
 }
 
+/** Una malla del pueblo partida en cuadros. */
+function Trozos({ trozos, ...resto }: { trozos: BufferGeometry[]; name: string; material: Material; castShadow?: boolean; receiveShadow?: boolean }) {
+  return <>{trozos.map((g, i) => <mesh key={i} geometry={g} {...resto} />)}</>;
+}
+
+function crearMateriales() {
+  const comun = { vertexColors: true, flatShading: true, metalness: 0 };
+  const con = (m: MeshStandardMaterial) => Object.assign(m, { onBeforeCompile: iluminar });
+  return {
+    casco: con(new MeshStandardMaterial({ ...comun, roughness: 1 })),
+    calles: con(new MeshStandardMaterial({ ...comun, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
+    urbano: con(new MeshStandardMaterial({ ...comun, roughness: 0.9, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })),
+  };
+}
+
 const MEDIR = new URLSearchParams(location.search).has('perf');
 
 function Medidor({ montaje, tiempos }: { montaje: number; tiempos: Record<string, number> }) {
@@ -51,7 +66,7 @@ function Medidor({ montaje, tiempos }: { montaje: number; tiempos: Record<string
         const me = o as Mesh;
         if (!me.isMesh) return;
         mallas++; if (me.visible) geos++;
-        const g = me.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3;
+        const g = me.geometry, n = Math.min(g.drawRange.count, g.index ? g.index.count : g.attributes.position.count) / 3;
         const inst = (me as unknown as { count?: number; isInstancedMesh?: boolean }).isInstancedMesh ? (me as unknown as { count: number }).count : 1;
         let k = me.name, q = me.parent;
         while (!k && q) { k = q.name; q = q.parent; }
@@ -70,6 +85,7 @@ export function Mundo({ datos, modelo }: { datos: Datos; modelo?: ModeloMunicipa
   const { casco, entorno, edificios, detalles, tapias, urbano, mobiliario, cables, faroles, oclusion, calles, paredes, libre, obstaculos, suelo, muros, montaje, tiempos } = useMemo(() => montarMundo(datos, modelo, !CALIDAD_BAJA), [datos, modelo]);
   const sombras = useUi((u) => u.recorte.sombras), conOclusion = useUi((u) => u.recorte.oclusion);
   useLayoutEffect(() => oclusion && conOclusion ? aplicarOclusion(oclusion) : undefined, [oclusion, conOclusion]);
+  const mats = useMemo(crearMateriales, []);
   const ambiente = useAmbiente(datos.origen);
 
   return (
@@ -78,24 +94,14 @@ export function Mundo({ datos, modelo }: { datos: Datos; modelo?: ModeloMunicipa
       <Farolas faroles={faroles} estado={ambiente} />
       {CALIDAD_AUTOMATICA && <CalidadAutomatica />}
       {MEDIR && <Medidor montaje={montaje} tiempos={tiempos} />}
-      <mesh name="casco" geometry={casco} receiveShadow>
-        <meshStandardMaterial onBeforeCompile={iluminar} vertexColors flatShading roughness={1} metalness={0} />
-      </mesh>
-      <mesh name="entorno" geometry={entorno}>
-        <meshStandardMaterial onBeforeCompile={iluminar} vertexColors flatShading roughness={1} metalness={0} />
-      </mesh>
-      <mesh name="calles" geometry={calles} receiveShadow>
-        <meshStandardMaterial onBeforeCompile={iluminar} vertexColors flatShading roughness={1} metalness={0} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
-      </mesh>
-      <mesh name="edificios" geometry={edificios} material={muros} castShadow receiveShadow />
-      <Detalles trozos={detalles} sombras={sombras} />
-      <mesh name="tapias" geometry={tapias} material={muros} castShadow receiveShadow />
-      <mesh name="urbano" geometry={urbano} castShadow={sombras} receiveShadow>
-        <meshStandardMaterial onBeforeCompile={iluminar} vertexColors flatShading roughness={0.9} metalness={0} side={DoubleSide} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3} />
-      </mesh>
-      <mesh name="mobiliario" geometry={mobiliario} castShadow={sombras} receiveShadow>
-        <meshStandardMaterial onBeforeCompile={iluminar} vertexColors flatShading roughness={0.9} metalness={0} side={DoubleSide} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3} />
-      </mesh>
+      <Trozos name="casco" trozos={casco} material={mats.casco} receiveShadow />
+      <mesh name="entorno" geometry={entorno} material={mats.casco} />
+      <Trozos name="calles" trozos={calles} material={mats.calles} receiveShadow />
+      <Trozos name="edificios" trozos={edificios} material={muros} castShadow receiveShadow />
+      <Detalles trozos={detalles} sombras={sombras && !TACTIL} />
+      <Trozos name="tapias" trozos={tapias} material={muros} castShadow receiveShadow />
+      <Trozos name="urbano" trozos={urbano} material={mats.urbano} castShadow={sombras && !TACTIL} receiveShadow />
+      <Trozos name="mobiliario" trozos={mobiliario} material={mats.urbano} castShadow={sombras && !TACTIL} receiveShadow />
       <lineSegments geometry={cables}>
         <lineBasicMaterial color="#2a2623" />
       </lineSegments>

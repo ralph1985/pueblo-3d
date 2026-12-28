@@ -12,6 +12,7 @@ import { copas } from './arboles-geometria.ts';
 import { mallaCasco, mallaEntorno } from './terreno';
 import { Paredes } from './colision';
 import { planoOclusion } from './oclusion';
+import { trocear } from './trocear';
 
 /** Cierres que dejan pasar la luz. */
 const CALADAS = new Set(['malla', 'verja', 'barandilla']);
@@ -74,15 +75,15 @@ export function montarMundo(datos: Datos, modelo?: ModeloMunicipal, conOclusion 
     };
   })();
   return {
-    casco: mallaCasco(datos).geometria(),
+    casco: trocear(mallaCasco(datos).geometria()),
     entorno: mallaEntorno(datos).geometria(),
-    edificios: ed.malla.geometria(),
+    edificios: trocear(ed.malla.geometria()),
     detalles: ed.detalles.map((d) => ({ x: d.x, z: d.z, g: d.malla.geometria() })),
     muros: materialMuros(),
-    calles: mallaCalles(datos, suelo).geometria(),
-    tapias: tap.malla.geometria(),
-    urbano: urb.malla.geometria(),
-    mobiliario: mob.malla.geometria(),
+    calles: trocear(mallaCalles(datos, suelo).geometria()),
+    tapias: trocear(tap.malla.geometria()),
+    urbano: trocear(urb.malla.geometria()),
+    mobiliario: trocear(mob.malla.geometria()),
     cables: lineas(urb.cables),
     faroles: [...urb.faroles, ...mob.faroles],
     oclusion, paredes, libre, obstaculos, suelo,

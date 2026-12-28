@@ -19,9 +19,9 @@ test('el ensamblaje completo conserva geometrías, colisiones y el índice perez
     const obstaculos = mundo.obstaculos();
     const colision = obstaculos(new Vector3(2, 0, 2), 0.5);
 
-    assert.equal(mundo.casco.attributes.position.count, 30);
-    assert.equal(mundo.edificios.attributes.position.count, 156);
-    assert.equal(mundo.calles.attributes.position.count, 48);
+    assert.equal(mundo.casco[0].attributes.position.count, 30);
+    assert.equal(mundo.edificios[0].attributes.position.count, 156);
+    assert.equal(mundo.calles[0].attributes.position.count, 48);
     assert.deepEqual(mundo.detalles.map(({ x, z, g }) => [x, z, g.attributes.position.count]), [[32, 32, 1380]]);
     assert.deepEqual(Object.keys(mundo.tiempos), ['edificios', 'tapias', 'urbano', 'mobiliario', 'oclusion']);
     assert.deepEqual(mundo.libre(2, 2), [4, 2]);

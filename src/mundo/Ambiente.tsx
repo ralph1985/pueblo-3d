@@ -1,9 +1,11 @@
 import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BackSide, Fog, type DirectionalLight, type HemisphereLight, type Mesh, ShaderMaterial } from 'three';
-import { URL_ } from '../entrada';
+import { TACTIL, URL_ } from '../entrada';
 import { actualizarAmbiente, crearAmbiente, instante, leerHora, type Ambiente as Estado } from './hora';
+import { sombrasDe } from './sombras';
 
+const { alcance, mapa } = sombrasDe(TACTIL);
 const HORA = leerHora(URL_.get('hora'));
 
 /** Cielo y luz del pueblo a su hora, o a la de `?hora=`. */
@@ -69,8 +71,8 @@ export function Ambiente({ estado, sol, sombras }: { estado: Estado; sol: React.
       <Cielo estado={estado} />
       <hemisphereLight ref={hemi} />
       <directionalLight ref={sol} castShadow={sombras}
-        shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.04}
-        shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={70} shadow-camera-bottom={-70}
+        shadow-mapSize={[mapa, mapa]} shadow-bias={-0.0004} shadow-normalBias={0.04} shadow-autoUpdate={false}
+        shadow-camera-left={-alcance} shadow-camera-right={alcance} shadow-camera-top={alcance} shadow-camera-bottom={-alcance}
         shadow-camera-near={1} shadow-camera-far={500} />
     </>
   );

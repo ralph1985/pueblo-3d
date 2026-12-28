@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { DirectionalLight, PerspectiveCamera, Vector3 } from 'three';
 import { dentro, type Datos } from '../datos';
-import { URL_, entrada, getUi, setUi } from '../entrada';
+import { TACTIL, URL_, entrada, getUi, setUi } from '../entrada';
+import { sombrasDe, vigilarSombras } from './sombras';
 import type { Paredes } from './colision';
 import { situar, type Lectura } from '../gps/posicion';
 import { crearVuelo, type Vuelo } from '../dron/vuelo';
 
+const { casilla, refresco } = sombrasDe(TACTIL);
 const OJOS = 1.65, RADIO = 0.35, ANDAR = 4.5, CORRER = 8.5, RAPIDO = 18, VUELO = 85;
 
 function inicio(d: Datos) {
@@ -83,6 +85,7 @@ export function Jugador({ datos, suelo, paredes, libre, sol, haciaLuz, obstaculo
   const pos = useRef({ x: 0, z: 0, y: 0, vuelo: 0, v: 0 });
   const aterrizar = useRef(false);
   const reloj = useRef(0);
+  const cambianSombras = useRef(vigilarSombras(refresco));
   const vuelo = useRef<Vuelo | null>(null);
   const gps = useRef<{ lectura: Lectura | null; destino: [number, number] | null }>({ lectura: null, destino: null });
   const limites = useMemo(() => {
@@ -183,10 +186,11 @@ export function Jugador({ datos, suelo, paredes, libre, sol, haciaLuz, obstaculo
 
     const l = sol.current;
     if (l) {
-      const gx = Math.round(p.x / 4) * 4, gz = Math.round(p.z / 4) * 4, gy = Math.round(p.y);
+      const gx = Math.round(p.x / casilla) * casilla, gz = Math.round(p.z / casilla) * casilla, gy = Math.round(p.y);
       l.position.set(gx, gy, gz).addScaledVector(haciaLuz, 220);
       l.target.position.set(gx, gy, gz);
       l.target.updateMatrixWorld();
+      if (cambianSombras.current(gx, gy, gz, haciaLuz, performance.now() / 1000)) l.shadow.needsUpdate = true;
     }
 
     reloj.current += dt;

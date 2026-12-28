@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AjusteCalidad, describirRecorte, pasosDeRecorte } from '../../src/calidad.ts';
 
-const movil = { dpr: 1.5, sombras: false, oclusion: true };
-const escritorio = { dpr: 2, sombras: true, oclusion: true };
+const movil = { dpr: 1.5, sombras: true, oclusion: true, hierba: true };
+const escritorio = { ...movil, dpr: 2 };
 
 /** Simula una visita. `fps` dice a cuánto va el dispositivo con cada recorte. */
 function visitar(inicial, tactil, segundos, fps) {
-  const ajuste = new AjusteCalidad(inicial, pasosDeRecorte(tactil, inicial.dpr)), cambios = [];
+  const ajuste = new AjusteCalidad(inicial, pasosDeRecorte(tactil, inicial)), cambios = [];
   let actual = inicial;
   for (let t = 0; t < segundos;) {
     const dt = 1 / fps(actual, t);
@@ -27,7 +27,7 @@ test('con los FPS limitados a 30 prueba, no gana nada y lo deja todo como estaba
   const { actual, cambios } = visitar(movil, true, 120, () => 30);
   assert.deepEqual(actual, movil);
   // Si bajar algo la resolución no sirve, no insiste con bajarla más.
-  assert.deepEqual(cambios, ['resolución 1.15', 'sin oclusión', 'nada']);
+  assert.deepEqual(cambios, ['resolución 1.15', 'sin hierba', 'sin sombras', 'sin oclusión', 'nada']);
 });
 
 test('los tirones del arranque no hacen que un recorte inútil parezca una mejora', () => {
@@ -48,19 +48,19 @@ test('conserva lo justo cuando el límite es la resolución', () => {
 });
 
 test('acumula recortes hasta agotarlos en un dispositivo muy lento', () => {
-  const { actual } = visitar(escritorio, false, 120, (r) => 10 * (2 / r.dpr) * (r.sombras ? 1 : 1.3) * (r.oclusion ? 1 : 1.1));
-  assert.deepEqual(actual, { dpr: 1, sombras: false, oclusion: false });
+  const { actual } = visitar(escritorio, false, 120, (r) => 10 * (2 / r.dpr) * (r.sombras ? 1 : 1.3) * (r.oclusion ? 1 : 1.1) * (r.hierba ? 1 : 1.2));
+  assert.deepEqual(actual, { dpr: 1, sombras: false, oclusion: false, hierba: false });
 });
 
 test('deshace la resolución si lo que pesa son las sombras', () => {
   const { actual, cambios } = visitar(escritorio, false, 120, (r) => r.sombras ? 25 : 55);
-  assert.deepEqual(cambios, ['resolución 1.25', 'sin sombras']);
-  assert.deepEqual(actual, { dpr: 2, sombras: false, oclusion: true });
+  assert.deepEqual(cambios, ['resolución 1.25', 'sin hierba', 'sin sombras']);
+  assert.deepEqual(actual, { ...escritorio, sombras: false });
 });
 
 test('ignora la carga inicial, los tirones y la vuelta de segundo plano', () => {
   assert.deepEqual(visitar(movil, true, 60, (_, t) => t < 2.9 ? 10 : 58).cambios, []);
-  const ajuste = new AjusteCalidad(movil, pasosDeRecorte(true, 1.5));
+  const ajuste = new AjusteCalidad(movil, pasosDeRecorte(true, movil));
   for (let i = 0; i < 300; i++) assert.equal(ajuste.fotograma(1 / 55), null);
   // Cada vuelta empieza con un segundo largo de fotogramas lentos, que no cuenta.
   for (let k = 0; k < 40; k++) {
@@ -69,7 +69,8 @@ test('ignora la carga inicial, los tirones y la vuelta de segundo plano', () => 
   }
 });
 
-test('omite las resoluciones que la pantalla ya no supera', () => {
-  assert.deepEqual(pasosDeRecorte(false, 1), [{ sombras: false }, { oclusion: false }]);
-  assert.deepEqual(pasosDeRecorte(true, 1.1), [{ oclusion: false }, { dpr: 1 }]);
+test('omite lo que ya está quitado y las resoluciones que la pantalla no supera', () => {
+  const paso = (tactil, inicial) => pasosDeRecorte(tactil, { ...movil, ...inicial }).map((p) => Object.entries(p)[0].join(' '));
+  assert.deepEqual(paso(false, { dpr: 1, hierba: false }), ['sombras false', 'oclusion false']);
+  assert.deepEqual(paso(true, { dpr: 1.1, sombras: false }), ['hierba false', 'oclusion false', 'dpr 1']);
 });
