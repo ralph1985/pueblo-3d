@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import type { DirectionalLight, PerspectiveCamera, Vector3 } from 'three';
+import { Vector3, type DirectionalLight, type PerspectiveCamera } from 'three';
 import { dentro, type Datos } from '../datos';
 import { ANDAR as ANDAR_JOY, ayudaPulgar } from '../ui/joystick';
 import { aplicarGiro, entrada, getUi, setUi } from '../entrada';
-import { TACTIL, URL_ } from '../parametros';
+import { MEDIR, TACTIL, URL_ } from '../parametros';
+import { camaraPortada } from './portada';
 import { sombrasDe, vigilarSombras } from './sombras';
 import type { Paredes } from './colision';
 import { situar, type Lectura } from '../gps/posicion';
@@ -87,6 +88,7 @@ export function Jugador({ datos, suelo, paredes, libre, sol, haciaLuz, obstaculo
   const pos = useRef({ x: 0, z: 0, y: 0, vuelo: 0, v: 0 });
   const aterrizar = useRef(false);
   const reloj = useRef(0);
+  const portada = useRef<ReturnType<typeof camaraPortada> | null>(null);
   const ayuda = useRef(ayudaPulgar());
   const cambianSombras = useRef(vigilarSombras(refresco));
   const vuelo = useRef<Vuelo | null>(null);
@@ -104,6 +106,9 @@ export function Jugador({ datos, suelo, paredes, libre, sol, haciaLuz, obstaculo
     entrada.yaw = URL_.has('yaw') ? (Number(URL_.get('yaw')) * Math.PI) / 180 : p ? 0 : ini.yaw;
     entrada.pitch = URL_.has('pitch') ? (Number(URL_.get('pitch')) * Math.PI) / 180 : p ? 0 : 0;
     camera.rotation.order = 'YXZ';
+    // Los enlaces a un punto concreto y las mediciones van directos a la calle.
+    portada.current = getUi().dentro || p || MEDIR ? null
+      : camaraPortada(new Vector3(x, suelo(x, z), z), matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (URL_.has('go')) Object.assign(window, { __jugador: pos.current });
   }, [datos, suelo, libre, camera]);
 
@@ -188,6 +193,7 @@ export function Jugador({ datos, suelo, paredes, libre, sol, haciaLuz, obstaculo
         entrada.yaw = camera.rotation.y;
         entrada.pitch = camera.rotation.x;
       } else camera.rotation.set(entrada.pitch, entrada.yaw, 0);
+      if (portada.current && !portada.current(camera, dt, getUi().dentro)) portada.current = null;
     }
 
     const l = sol.current;

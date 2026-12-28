@@ -37,15 +37,15 @@ test('se abre y se cierra con el botón, la O y Escape, y devuelve el foco', asy
 
   // Desde un deslizador, donde los demás atajos no actúan, la O también cierra.
   await page.keyboard.press('o');
-  await opcion(page, 'Fija').click();
-  await panel(page).getByRole('slider', { name: 'Hora fija' }).focus();
+  await panel(page).getByRole('slider', { name: 'Hora' }).fill('12');
+  await panel(page).getByRole('slider', { name: 'Hora' }).focus();
   await page.keyboard.press('o');
   await expect(panel(page)).toHaveCount(0);
 });
 
 test('elegir modo cierra el panel', async ({ page }) => {
   await abrir(page);
-  for (const [modo, texto] of [[/^Vista aérea/, /Volver a la calle/], [/^Dron/, /Volver a la calle/], ['A pie', /Vista aérea/]] as const) {
+  for (const [modo, texto] of [[/^Vista aérea/, /Bajar a la calle/], [/^Dron/, /Bajar a la calle/], ['A pie', /Vista aérea/]] as const) {
     await boton(page).click();
     await opcion(page, modo).click();
     await expect(panel(page)).toHaveCount(0);
@@ -73,12 +73,12 @@ test('la hora y la calidad cambian en marcha, sin recrear el lienzo', async ({ p
   const mediodia = await escena(page);
   expect(mediodia).toMatchObject({ sombra: true, matas: true });
   await boton(page).click();
-  const hora = panel(page).getByRole('slider', { name: 'Hora fija' });
+  const hora = panel(page).getByRole('slider', { name: 'Hora' });
   await expect(hora).toHaveAttribute('aria-valuetext', '12:00');
   await hora.fill('21.5');
   await expect(hora).toHaveAttribute('aria-valuetext', '21:30');
   await expect.poll(async () => (await escena(page)).luz, { timeout: 60_000 }).not.toBe(mediodia.luz);
-  await opcion(page, 'Baja').click();
+  await opcion(page, 'Ligera').click();
   await expect.poll(() => escena(page), { timeout: 60_000 }).toMatchObject({ sombra: false, matas: false });
   await panel(page).getByText('Efectos', { exact: true }).click();
   await expect(panel(page).getByRole('switch', { name: 'Sombras' })).toBeDisabled();
@@ -89,16 +89,16 @@ test('la hora y la calidad cambian en marcha, sin recrear el lienzo', async ({ p
 test('la calidad y los efectos se recuerdan al recargar y la hora no', async ({ page }) => {
   await abrir(page);
   await boton(page).click();
-  await opcion(page, 'Normal').click();
-  await opcion(page, 'Fija').click();
+  await opcion(page, 'Alta').click();
+  await panel(page).getByRole('slider', { name: 'Hora' }).fill('12');
   await panel(page).getByText('Efectos', { exact: true }).click();
   const hierba = panel(page).getByRole('switch', { name: 'Hierba' });
   await hierba.click();
   await expect(hierba).toHaveAttribute('aria-checked', 'false');
   await page.reload();
   await boton(page).click();
-  await expect(opcion(page, 'Normal')).toHaveAttribute('aria-pressed', 'true');
-  await expect(opcion(page, 'La real')).toHaveAttribute('aria-pressed', 'true');
+  await expect(opcion(page, 'Alta')).toHaveAttribute('aria-pressed', 'true');
+  await expect(opcion(page, 'Ahora')).toHaveAttribute('aria-pressed', 'true');
   await panel(page).getByText('Efectos', { exact: true }).click();
   await expect(hierba).toHaveAttribute('aria-checked', 'false');
 });

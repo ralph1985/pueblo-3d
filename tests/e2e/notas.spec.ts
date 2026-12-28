@@ -38,7 +38,7 @@ test('en el móvil, arrastrar desde un botón mira sin pulsarlo y «Atrás» vue
     const page = await context.newPage();
     await instalarFixture(page);
     await page.goto(`${scene}/`);
-    await page.getByRole('button', { name: 'Entrar' }).tap();
+    await page.getByRole('button', { name: /^Bajar a la calle$/ }).tap();
     const boton = page.getByRole('button', { name: 'Vista aérea', exact: true });
     await expect(boton).toBeVisible();
     const caja = (await boton.boundingBox())!;
@@ -61,6 +61,6 @@ test('en el móvil, arrastrar desde un botón mira sin pulsarlo y «Atrás» vue
     await page.goBack();
     await expect(page.getByRole('button', { name: 'Abrir plano' })).toBeVisible();
     await page.goBack();
-    await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Bajar a la calle$/ })).toBeVisible();
   } finally { await context.close(); }
 });

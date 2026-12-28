@@ -23,14 +23,14 @@ export default function Privacidad() {
   return (
     <details className="privacidad" onToggle={() => setBorrado(false)}>
       <summary>Privacidad</summary>
-      <p>Aquí no hay cookies, analítica ni publicidad.</p>
-      <p>En este navegador se guardan la calidad y los efectos que elijas, si ya has visto el tutorial y si ya sabes mirar con el dedo. No se envían.</p>
-      <p>La ubicación y la orientación solo se usan si activas «Seguir mi ubicación» o la brújula. La web no las guarda ni las envía.</p>
-      <p>El servicio que aloja la web recibe los datos técnicos de cualquier visita, como la dirección IP.</p>
+      <p>Sin cookies, sin analítica y sin publicidad.</p>
+      <p>Tu navegador recuerda la calidad, los efectos, si has visto el tutorial y si ya miras con el pulgar. Nada de eso se envía.</p>
+      <p>La ubicación y la brújula solo funcionan si las activas. La web no las guarda ni las envía.</p>
+      <p>El alojamiento recibe los datos técnicos de cada visita, como la IP.</p>
       {hayNotas() && <p>Las notas de corrección se quedan en este navegador con el punto donde se toman, que es tu ubicación si la estás siguiendo. El botón de abajo no las borra.</p>}
       <p>Responsable y contacto: {RESPONSABLE}</p>
       <button type="button" onClick={borrar}>Borrar lo guardado</button>
-      <p role="status">{borrado ? 'Borrado. La imagen vuelve a los ajustes de partida.' : ''}</p>
+      <p role="status">{borrado ? 'Borrado. Todo vuelve a su valor inicial.' : ''}</p>
     </details>
   );
 }

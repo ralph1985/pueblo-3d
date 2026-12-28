@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { Datos } from '../datos';
 import { abrirPanel, alternarAereo, cerrarPanel, entrada, getUi, setUi, volverALaCalle, useUi } from '../entrada';
 import { TACTIL } from '../parametros';
+import Icono, { type NombreIcono } from './Icono';
 import { colocarRotulos, type Rotulo } from './rotulos';
 
 const ZONAS: Record<string, string> = {
-  verde: '#9bb36e', bosque: '#7d9460', piscina: '#6cc3e3', deporte: '#c9c2b0', plaza: '#e3d6b8',
-  aparcamiento: '#c8c1b4', cementerio: '#bfb39c', cultivo: '#e2d2a4',
+  verde: '#9bb36e', bosque: '#7d9460', piscina: '#6cc3e3', deporte: '#c4cede', plaza: '#f6f8fc',
+  aparcamiento: '#cdd6e4', cementerio: '#b9c4d6', cultivo: '#dfe6d2',
 };
 
 function dibujarPlano(d: Datos) {
@@ -16,7 +17,7 @@ function dibujarPlano(d: Datos) {
   const g = cv.getContext('2d')!;
   const X = (x: number) => x - c.x0, Z = (z: number) => z - c.z0;
   const poli = (p: number[]) => { g.beginPath(); for (let k = 0; k < p.length; k += 2) g[k ? 'lineTo' : 'moveTo'](X(p[k]), Z(p[k + 1])); g.closePath(); };
-  g.fillStyle = '#efe4cc'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#e6edf8'; g.fillRect(0, 0, W, H);
   for (const z of d.zonas) { const col = ZONAS[z.tipo]; if (!col) continue; g.fillStyle = col; poli(z.p); g.fill(); }
   g.fillStyle = '#86a35a';
   for (const [x, z, r] of d.arboles ?? []) { g.beginPath(); g.arc(X(x), Z(z), r * 0.8, 0, 7); g.fill(); }
@@ -24,12 +25,12 @@ function dibujarPlano(d: Datos) {
   for (const cau of d.cauces) { g.beginPath(); for (let k = 0; k < cau.p.length; k += 3) g[k ? 'lineTo' : 'moveTo'](X(cau.p[k]), Z(cau.p[k + 2])); g.stroke(); }
   g.lineCap = 'round'; g.lineJoin = 'round';
   for (const cl of d.calles) {
-    g.strokeStyle = cl.tipo === 'track' || cl.tipo === 'path' || cl.tipo === 'footway' ? '#d8c8a6' : '#ffffff';
+    g.strokeStyle = cl.tipo === 'track' || cl.tipo === 'path' || cl.tipo === 'footway' ? '#c3d0e6' : '#ffffff';
     g.lineWidth = cl.ancho;
     g.beginPath(); for (let k = 0; k < cl.p.length; k += 3) g[k ? 'lineTo' : 'moveTo'](X(cl.p[k]), Z(cl.p[k + 2])); g.stroke();
   }
   for (const e of d.edificios) {
-    g.fillStyle = e.uso === 'industrial' || e.uso === 'agricola' ? '#b9ad99' : '#c79a7a';
+    g.fillStyle = e.uso === 'industrial' || e.uso === 'agricola' ? '#9fb0cf' : '#5b7cc0';
     poli(e.p); g.fill();
   }
   return cv;
@@ -77,7 +78,7 @@ export function Mapa({ datos }: { datos: Datos }) {
             ...p, ancho: Math.min(g.measureText(pois[i].nombre).width, anchoMaximo),
           })), w, h);
         }
-        g.fillStyle = '#2e261d'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,250,240,0.9)';
+        g.fillStyle = '#14264f'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.92)';
         for (const p of puntos) { g.beginPath(); g.arc(p.x, p.y, 3.5, 0, 7); g.fill(); }
         rotulos.forEach((r, i) => {
           g.strokeText(pois[i].nombre, r.x, r.y, anchoMaximo);
@@ -96,9 +97,9 @@ export function Mapa({ datos }: { datos: Datos }) {
   if (!dentro) return null;
   const parar = (e: React.PointerEvent) => e.stopPropagation();
   const atajo = (tecla: string) => TACTIL ? '' : ` (${tecla})`;
-  const boton = (texto: string, accion: (e: React.MouseEvent<HTMLButtonElement>) => void, clase = '') => (
+  const boton = (icono: NombreIcono, texto: string, accion: (e: React.MouseEvent<HTMLButtonElement>) => void, clase = '') => (
     <button type="button" tabIndex={panel ? -1 : undefined} className={`boton-mando ${clase}`.trim()} onPointerDown={parar} onClick={(e) => { e.stopPropagation(); accion(e); }}>
-      {texto}
+      <Icono nombre={icono} /><span>{texto}</span>
     </button>
   );
   return (
@@ -111,13 +112,13 @@ export function Mapa({ datos }: { datos: Datos }) {
         }}>
         <canvas ref={ref} />
         {!grande && <span className="norte">N</span>}
-        {grande && <span className="cerrar">{TACTIL ? 'Toca para cerrar' : 'M o clic para cerrar'}</span>}
+        {grande && <span className="cerrar">{TACTIL ? 'Toca para cerrar' : 'Clic o M para cerrar'}</span>}
       </div>
       <div className={dron ? 'botones en-dron' : 'botones'}>
-        {boton(aereo || dron ? `Volver a la calle${atajo(dron ? 'F' : 'V')}` : `Vista aérea${atajo('V')}`,
+        {boton(aereo || dron ? 'andar' : 'aerea', aereo || dron ? `Bajar a la calle${atajo(dron ? 'F' : 'V')}` : `Vista aérea${atajo('V')}`,
           () => { if (aereo || dron) volverALaCalle(); else alternarAereo(); })}
-        {boton(`Ajustes${atajo('O')}`, () => { if (getUi().panel) cerrarPanel(); else abrirPanel(); }, 'boton-ajustes')}
-        {dron && boton(`Reiniciar${atajo('R')}`, (e) => { entrada.reiniciar = true; if (e.detail) e.currentTarget.blur(); })}
+        {boton('ajustes', `Ajustes${atajo('O')}`, () => { if (getUi().panel) cerrarPanel(); else abrirPanel(); }, 'boton-ajustes')}
+        {dron && boton('reiniciar', `Reiniciar${atajo('R')}`, (e) => { entrada.reiniciar = true; if (e.detail) e.currentTarget.blur(); })}
       </div>
     </>
   );

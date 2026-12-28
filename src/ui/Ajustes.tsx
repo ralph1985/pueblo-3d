@@ -1,41 +1,44 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { EFECTOS, getAjustes, setAjustes, useAjustes, type Calidad, type Efecto } from '../ajustes';
 import { INCLINACIONES, alternarAereo, alternarBrujula, alternarDron, alternarGps, alternarModoVuelo, alternarRapido, cerrarPanel, setUi, useUi, verTutorial, volverALaCalle } from '../entrada';
-import { horaLocal } from '../mundo/hora';
+import { cieloDelDia, horaLocal } from '../mundo/hora';
 import { TACTIL } from '../parametros';
 import { BRUJULA, texto } from './Avisos';
+import Icono, { type NombreIcono } from './Icono';
 import Privacidad from './Privacidad';
 import './ajustes.css';
 
 // El suavizado de bordes se decide al crear el lienzo, con la calidad de partida.
 const SIN_SUAVIZADO = getAjustes().calidad === 'baja';
-const CALIDADES: [Calidad, string][] = [['automatica', 'Automática'], ['normal', 'Normal'], ['baja', 'Baja']];
+const CALIDADES: [Calidad, string][] = [['automatica', 'Automática'], ['normal', 'Alta'], ['baja', 'Ligera']];
 const NOMBRES: Record<Efecto, string> = {
-  sombras: 'Sombras', oclusion: 'Oclusión ambiental', hierba: 'Hierba', nubes: 'Nubes',
-  relieve: 'Relieve de los materiales', reflejos: 'Reflejos en cristales',
+  sombras: 'Sombras', oclusion: 'Sombra en los rincones', hierba: 'Hierba', nubes: 'Nubes',
+  relieve: 'Relieve en paredes y suelo', reflejos: 'Reflejos en las ventanas',
 };
-const atajo = (tecla: string) => TACTIL ? '' : ` (${tecla})`;
+const atajo = (tecla: string) => TACTIL ? null : <kbd> ({tecla})</kbd>;
 const reloj = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h * 60 % 60)).padStart(2, '0')}`;
 
-export default function Ajustes() {
+type Lugar = { lat: number; lon: number };
+
+export default function Ajustes(lugar: Lugar) {
   const abierto = useUi((u) => u.panel && u.dentro);
-  return abierto ? <Panel /> : null;
+  return abierto ? <Panel {...lugar} /> : null;
 }
 
-function Opcion({ elegida, alElegir, children }: { elegida: boolean; alElegir: () => void; children: React.ReactNode }) {
-  return <button type="button" className="ajustes-opcion" aria-pressed={elegida} onClick={alElegir}>{children}</button>;
+/** Opción de una fila en la que solo hay una elegida. */
+function Opcion({ elegida, alElegir, icono, children }: { elegida: boolean; alElegir: () => void; icono?: NombreIcono; children: React.ReactNode }) {
+  return <button type="button" aria-pressed={elegida} onClick={alElegir}>{icono && <Icono nombre={icono} />}{children}</button>;
 }
 
-function Interruptor({ activo, alCambiar, deshabilitado, detalle, children }: { activo: boolean; alCambiar: () => void; deshabilitado?: boolean; detalle?: string; children: React.ReactNode }) {
+function Interruptor({ activo, alCambiar, deshabilitado, icono, children }: { activo: boolean; alCambiar: () => void; deshabilitado?: boolean; icono?: NombreIcono; children: React.ReactNode }) {
   return (
-    <button type="button" className="ajustes-interruptor" role="switch" aria-checked={activo} disabled={deshabilitado} onClick={alCambiar}>
-      <span>{children}{detalle && <small>{detalle}</small>}</span>
-      <i aria-hidden="true" />
+    <button type="button" role="switch" aria-checked={activo} disabled={deshabilitado} onClick={alCambiar}>
+      {icono && <Icono nombre={icono} />}{children}{!icono && <i aria-hidden="true" />}
     </button>
   );
 }
 
-function Panel() {
+function Panel(lugar: Lugar) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const panel = ref.current!;
@@ -55,14 +58,14 @@ function Panel() {
       onKeyDown={(e) => { if (e.code === 'KeyO' && (e.target as Element).tagName === 'INPUT') cerrarPanel(); }}>
       <header>
         <h2>Ajustes</h2>
-        <button type="button" className="ajustes-cerrar" aria-label="Cerrar ajustes" onClick={cerrarPanel}>×</button>
+        <button type="button" className="ajustes-cerrar" aria-label="Cerrar ajustes" onClick={cerrarPanel}><Icono nombre="cerrar" /></button>
       </header>
       <div className="ajustes-cuerpo">
         <Moverse />
         <Dron />
-        <Hora />
+        <Hora {...lugar} />
         <Imagen />
-        <button type="button" className="ajustes-opcion" onClick={verTutorial}>Ver tutorial</button>
+        <button type="button" className="ajustes-tutorial" onClick={verTutorial}><Icono nombre="ayuda" />Ver tutorial</button>
         <Privacidad />
       </div>
     </div>
@@ -76,18 +79,21 @@ function Moverse() {
   const conBrujula = brujula === 'buscando' || brujula === 'activa' || brujula === 'sin-norte';
   const elegir = (cambiar: () => void) => () => { cambiar(); cerrarPanel(); };
   return (
-    <section aria-labelledby="ajustes-moverse">
-      <h3 id="ajustes-moverse">Moverse</h3>
-      <div className="ajustes-grupo" role="group" aria-label="Modo">
-        <Opcion elegida={!aereo && !dron} alElegir={elegir(volverALaCalle)}>A pie</Opcion>
-        <Opcion elegida={aereo} alElegir={elegir(() => { if (!aereo) alternarAereo(); })}>Vista aérea{atajo('V')}</Opcion>
-        <Opcion elegida={dron} alElegir={elegir(() => { if (!dron) alternarDron(); })}>Dron{atajo('F')}</Opcion>
+    <section aria-label="Moverse">
+      <div className="ajustes-fila" role="group" aria-label="Modo">
+        <Opcion icono="andar" elegida={!aereo && !dron} alElegir={elegir(volverALaCalle)}>A pie</Opcion>
+        <Opcion icono="aerea" elegida={aereo} alElegir={elegir(() => { if (!aereo) alternarAereo(); })}>Vista aérea{atajo('V')}</Opcion>
+        <Opcion icono="dron" elegida={dron} alElegir={elegir(() => { if (!dron) alternarDron(); })}>Dron{atajo('F')}</Opcion>
       </div>
-      <Interruptor activo={rapido} deshabilitado={guiado || dron} alCambiar={alternarRapido}>Ir rápido{dron ? '' : atajo('R')}</Interruptor>
+      <div className="ajustes-fila">
+        <Interruptor icono="correr" activo={rapido} deshabilitado={guiado || dron} alCambiar={alternarRapido}>Correr{!dron && atajo('R')}</Interruptor>
       {/* Los permisos se piden dentro del propio gesto: se llama sin intermediarios. */}
+        <Interruptor icono="ubicacion" activo={conGps} alCambiar={alternarGps}>Mi ubicación{atajo('G')}</Interruptor>
+        {TACTIL && <Interruptor icono="brujula" activo={conBrujula} alCambiar={alternarBrujula}>Brújula</Interruptor>}
+      </div>
       {/* En apaisado el panel tapa el aviso: el fallo se explica aquí. */}
-      <Interruptor activo={conGps} detalle={gps && !conGps ? texto(gps) : undefined} alCambiar={alternarGps}>Seguir mi ubicación{atajo('G')}</Interruptor>
-      {TACTIL && <Interruptor activo={conBrujula} detalle={brujula && !conBrujula ? BRUJULA[brujula] : undefined} alCambiar={alternarBrujula}>Brújula</Interruptor>}
+      {gps && !conGps && <p>{texto(gps)}</p>}
+      {brujula && !conBrujula && <p>{BRUJULA[brujula]}</p>}
     </section>
   );
 }
@@ -96,38 +102,34 @@ function Dron() {
   const dron = useUi((u) => u.dron), modo = useUi((u) => u.modoVuelo), camara = useUi((u) => u.camara);
   if (!dron) return null;
   return (
-    <section aria-labelledby="ajustes-dron">
-      <h3 id="ajustes-dron">Dron</h3>
-      <p>Modo de vuelo{atajo('T')}</p>
-      <div className="ajustes-grupo" role="group" aria-label="Modo de vuelo">
+    <section aria-label="Dron">
+      <h3>Vuelo{atajo('T')}</h3>
+      <div className="ajustes-tira" role="group" aria-label="Modo de vuelo">
         {(['nivelado', 'acro'] as const).map((m) => (
           <Opcion key={m} elegida={modo === m} alElegir={() => { if (modo !== m) alternarModoVuelo(); }}>{m === 'acro' ? 'Acro' : 'Nivelado'}</Opcion>
         ))}
       </div>
-      <p>Inclinación de la cámara{atajo('C')}</p>
-      <div className="ajustes-grupo" role="group" aria-label="Inclinación de la cámara">
+      <h3>Cámara{atajo('C')}</h3>
+      <div className="ajustes-tira" role="group" aria-label="Inclinación de la cámara">
         {INCLINACIONES.map((g) => <Opcion key={g} elegida={camara === g} alElegir={() => setUi({ camara: g })}>{g}°</Opcion>)}
       </div>
     </section>
   );
 }
 
-function Hora() {
+function Hora({ lat, lon }: Lugar) {
+  // La barra enseña el cielo de hoy en el pueblo, con su amanecer y su atardecer.
+  const cielo = useMemo(() => `linear-gradient(90deg, ${cieloDelDia(Date.now(), lat, lon).join()})`, [lat, lon]);
   const hora = useAjustes((a) => a.hora);
+  const visible = hora ?? horaLocal(Date.now());
   return (
     <section aria-labelledby="ajustes-hora">
-      <h3 id="ajustes-hora">Hora</h3>
-      <div className="ajustes-grupo" role="group" aria-label="Hora del día">
-        <Opcion elegida={hora === null} alElegir={() => setAjustes({ hora: null })}>La real</Opcion>
-        <Opcion elegida={hora !== null} alElegir={() => { if (hora === null) setAjustes({ hora: Math.floor(horaLocal(Date.now()) * 4) / 4 }); }}>Fija</Opcion>
+      <h3 id="ajustes-hora">Hora <output aria-hidden="true">{reloj(visible)}</output></h3>
+      <div className="ajustes-hora" style={{ '--cielo': cielo } as React.CSSProperties}>
+        <input type="range" min={0} max={23.75} step={0.25} value={visible} aria-label="Hora"
+          aria-valuetext={hora === null ? `Ahora, ${reloj(visible)}` : reloj(hora)} onChange={(e) => setAjustes({ hora: Number(e.target.value) })} />
+        <Opcion icono="hora" elegida={hora === null} alElegir={() => setAjustes({ hora: null })}>Ahora</Opcion>
       </div>
-      {hora !== null && (
-        <label className="ajustes-deslizador">
-          <output aria-hidden="true">{reloj(hora)}</output>
-          <input type="range" min={0} max={23.75} step={0.25} value={hora} aria-label="Hora fija" aria-valuetext={reloj(hora)}
-            onChange={(e) => setAjustes({ hora: Number(e.target.value) })} />
-        </label>
-      )}
     </section>
   );
 }
@@ -137,20 +139,19 @@ function Imagen() {
   const baja = calidad === 'baja';
   return (
     <section aria-labelledby="ajustes-imagen">
-      <h3 id="ajustes-imagen">Imagen</h3>
-      <div className="ajustes-grupo" role="group" aria-label="Calidad">
+      <h3 id="ajustes-imagen">Calidad de imagen</h3>
+      <div className="ajustes-tira" role="group" aria-label="Calidad">
         {CALIDADES.map(([c, nombre]) => (
           // Repetir la elegida desharía lo que haya recortado la calidad automática.
           <Opcion key={c} elegida={calidad === c} alElegir={() => { if (calidad !== c) setAjustes({ calidad: c }); }}>{nombre}</Opcion>
         ))}
       </div>
-      {SIN_SUAVIZADO && !baja && <p>El suavizado de bordes vuelve al recargar la página.</p>}
+      {SIN_SUAVIZADO && !baja && <p>Los bordes se suavizan al recargar.</p>}
       <details>
         <summary>Efectos</summary>
-        {baja && <p>La calidad baja quita todos los efectos para que el visor vaya más fluido.</p>}
+        {baja && <p>La calidad ligera los quita todos.</p>}
         {EFECTOS.map((e) => (
           <Interruptor key={e} activo={!baja && efectos[e]} deshabilitado={baja}
-            detalle={e === 'oclusion' ? 'Oscurece rincones y el pie de los muros' : undefined}
             alCambiar={() => setAjustes({ efectos: { ...efectos, [e]: !efectos[e] } })}>{NOMBRES[e]}</Interruptor>
         ))}
       </details>

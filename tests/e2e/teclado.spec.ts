@@ -16,7 +16,7 @@ async function abrir(page: Page, params = 'go') {
 
 const hud = (page: Page) => ({
   plano: page.locator('.mapa'),
-  aerea: page.getByRole('button', { name: /Vista aérea \(V\)|Volver a la calle/ }).and(page.locator('.boton-mando')),
+  aerea: page.getByRole('button', { name: /Vista aérea \(V\)|Bajar a la calle/ }).and(page.locator('.boton-mando')),
   ajustes: page.getByRole('button', { name: 'Ajustes (O)' }),
   creditos: page.getByRole('button', { name: /Catastro · IGN/ }),
 });
@@ -42,7 +42,7 @@ async function contarClics(control: Locator) {
 
 test('se puede entrar solo con el teclado', async ({ page }) => {
   await abrir(page, '');
-  const entrar = page.getByRole('button', { name: 'Entrar', exact: true });
+  const entrar = page.getByRole('button', { name: /^Bajar a la calle$/ });
   await expect(entrar).toBeEnabled();
   await recorrer(page, [hud(page).creditos, entrar]);
   await page.keyboard.press('Enter');
@@ -67,7 +67,7 @@ for (const tecla of ['Enter', 'Space']) {
     await h.aerea.focus();
     await contarClics(h.aerea);
     await page.keyboard.press(tecla);
-    await expect(h.aerea).toHaveText(/Volver a la calle/);
+    await expect(h.aerea).toHaveText(/Bajar a la calle/);
     await expect(h.aerea).toHaveAttribute('data-clics', '1');
     await expect(h.aerea).toBeFocused();
     await page.keyboard.press(tecla);
@@ -92,7 +92,7 @@ for (const tecla of ['Enter', 'Space']) {
       await expect(panel(page)).toBeFocused();
     };
     await abrirAjustes();
-    for (const nombre of [/Ir rápido/, /Seguir mi ubicación/]) {
+    for (const nombre of [/Correr/, /Mi ubicación/]) {
       const interruptor = panel(page).getByRole('switch', { name: nombre });
       await accionar(interruptor);
       await expect(interruptor).toHaveAttribute('aria-checked', 'true');
@@ -101,7 +101,7 @@ for (const tecla of ['Enter', 'Space']) {
     await page.keyboard.press(tecla);
     await expect(panel(page)).toHaveCount(0);
     await expect(h.ajustes).toBeFocused();
-    await expect(h.aerea).toHaveText(/Volver a la calle/);
+    await expect(h.aerea).toHaveText(/Bajar a la calle/);
 
     const reiniciar = page.getByRole('button', { name: 'Reiniciar (R)' });
     await accionar(reiniciar);
@@ -163,13 +163,13 @@ test('lo tapado por el plano o deshabilitado queda fuera del recorrido', async (
   await page.keyboard.press('Enter');
   await page.keyboard.press('f');
 
-  // Con GPS guiando, «Ir rápido» está deshabilitado.
+  // Con GPS guiando, «Correr» está deshabilitado.
   await page.keyboard.press('g');
   await page.keyboard.press('o');
-  const rapido = panel(page).getByRole('switch', { name: /Ir rápido/ });
+  const rapido = panel(page).getByRole('switch', { name: /Correr/ });
   await expect(rapido).toBeDisabled();
   await panel(page).getByRole('button', { name: /^Dron/ }).focus();
-  await recorrer(page, [panel(page).getByRole('switch', { name: /Seguir mi ubicación/ })]);
+  await recorrer(page, [panel(page).getByRole('switch', { name: /Mi ubicación/ })]);
 });
 
 test('las teclas del selector del inspector no mueven ni accionan el visor', async ({ page }) => {

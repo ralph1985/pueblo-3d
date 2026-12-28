@@ -131,3 +131,12 @@ export function actualizarAmbiente(a: Ambiente, t: number, lat: number, lon: num
 function direccion(v: Vector3, elevacion: number, acimut: number) {
   v.set(Math.cos(elevacion) * Math.sin(acimut), Math.sin(elevacion), -Math.cos(elevacion) * Math.cos(acimut));
 }
+
+/** Color del cielo a lo largo del día de `t`, de medianoche a medianoche, como paradas de un degradado CSS. */
+export function cieloDelDia(t: number, lat: number, lon: number, tramos = 48) {
+  const a = crearAmbiente();
+  return Array.from({ length: tramos + 1 }, (_, i) => {
+    actualizarAmbiente(a, instante(t, i * 24 / tramos), lat, lon);
+    return `#${a.medio.clone().lerp(a.horizonte, 0.4).multiplyScalar(1 - 0.75 * a.noche).getHexString()}`;
+  });
+}

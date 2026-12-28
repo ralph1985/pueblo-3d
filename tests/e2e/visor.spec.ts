@@ -88,7 +88,7 @@ test('la rama pendiente muestra su estado y no solicita datos', async ({page}) =
   page.on('request', r => { if (r.url().includes('/data/')) data.push(r.url()); });
   await page.goto(preview);
   await expect(page.getByText('Escenario pendiente de datos geográficos verificados.')).toBeVisible();
-  await expect(page.getByRole('button',{name:'Entrar',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:/^Bajar a la calle$/})).toHaveCount(0);
   expect(data).toEqual([]);
 });
 
@@ -98,7 +98,7 @@ test('WebGL 2, ratón, teclado, plano, vista aérea y colisión en escritorio', 
   const plazo = { timeout: 60_000 };
   const errores = await iniciar(page);
   await expect(page).toHaveTitle(`${pending ? 'Escena de prueba' : municipio.nombre} en 3D`);
-  await page.getByRole('button',{name:'Entrar',exact:true}).click();
+  await page.getByRole('button',{name:/^Bajar a la calle$/}).click();
   await expect.poll(() => page.evaluate(() => !!document.pointerLockElement)).toBe(true);
   await expect.poll(() => angle(page)).toEqual(expect.any(Number));
   const previo = await angle(page);
@@ -125,7 +125,7 @@ test('WebGL 2, ratón, teclado, plano, vista aérea y colisión en escritorio', 
     await expect.poll(async () => dist(await position(page),spawn), plazo).toBeGreaterThan(1);
   } finally { await page.keyboard.up('w'); }
   await page.keyboard.press('v');
-  await expect(page.getByRole('button',{name:/Volver a la calle/})).toBeVisible();
+  await expect(page.getByRole('button',{name:/Bajar a la calle/})).toBeVisible();
   await expect.poll(async () => (await position(page)).v, plazo).toBeGreaterThan(40);
   await page.keyboard.press('v');
 
@@ -194,7 +194,7 @@ test('WebGL 2 y gestos con iPhone emulado', async ({browser}) => {
     if (pending) await expect.poll(() => page.evaluate(() => (window as any).__rotuloVisible)).toBe(true);
     await page.getByRole('button',{name:'Cerrar plano'}).tap();
     await page.getByRole('button',{name:'Vista aérea',exact:true}).tap();
-    await expect(page.getByRole('button',{name:'Volver a la calle',exact:true})).toBeVisible();
+    await expect(page.getByRole('button',{name:'Bajar a la calle',exact:true})).toBeVisible();
 
     // Los taps de Playwright y los arrastres CDP usan flujos de entrada independientes.
     await cargar(page,'go');
@@ -235,10 +235,10 @@ test('modo GPS: sigue la ubicación, avisa fuera del escenario y se apaga', asyn
   // El origen puede caer dentro de un edificio: se admite el desvío hasta el hueco libre.
   await expect.poll(async () => dist(await position(page),{x:0,z:0})).toBeLessThan(15);
   await page.keyboard.press('o');
-  await expect(page.getByRole('switch',{name:/Ir rápido/})).toBeDisabled();
+  await expect(page.getByRole('switch',{name:/Correr/})).toBeDisabled();
   await context.setGeolocation({ latitude: origen.lat + 1, longitude: origen.lon, accuracy: 8 });
   await expect(page.getByRole('status')).toContainText('km del escenario');
-  await page.getByRole('switch',{name:/Seguir mi ubicación/}).click();
+  await page.getByRole('switch',{name:/Mi ubicación/}).click();
   await expect(page.getByRole('status')).toHaveText('');
   expect(errores).toEqual([]);
 });

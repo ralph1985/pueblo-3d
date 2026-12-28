@@ -21,5 +21,5 @@ export default function RatonEscritorio() {
     return () => { removeEventListener('mousemove', mover); removeEventListener('mousedown', clic); document.removeEventListener('pointerlockchange', cambio); };
   }, []);
   if (!dentro || raton || ventana) return null;
-  return <div className="aviso-raton">Haz clic para mirar con el ratón</div>;
+  return <div className="aviso-raton">Haz clic para mirar</div>;
 }

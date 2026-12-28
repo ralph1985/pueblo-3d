@@ -18,7 +18,7 @@ async function cargar(page: Page, params = '') {
   await expect(page.locator('canvas[data-engine]')).toBeVisible();
 }
 async function entrar(page: Page) {
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click({ timeout: 60_000 });
+  await page.getByRole('button', { name: /^Bajar a la calle$/ }).click({ timeout: 60_000 });
 }
 
 test.describe('en ordenador', () => {
@@ -31,7 +31,7 @@ test.describe('en ordenador', () => {
     await expect(tutorial(page)).toHaveCount(0);
     await entrar(page);
     await paso(page, 'Mirar');
-    await expect(tutorial(page)).toContainText('1 de 4');
+    await expect(tutorial(page)).toContainText('mueve el ratón');
     await expect.poll(() => page.evaluate(() => !!document.pointerLockElement)).toBe(true);
     // Sin ratón de verdad, Chromium no informa del desplazamiento con el puntero capturado.
     await expect(async () => {
@@ -134,7 +134,7 @@ test.describe('en el móvil', () => {
     await cargar(page);
     await entrar(page);
     await paso(page, 'Mirar');
-    await expect(tutorial(page)).toContainText('lado derecho');
+    await expect(tutorial(page)).toContainText('pulgar derecho');
     const dedo = await page.context().newCDPSession(page);
     const tocar = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, y?: number) =>
       dedo.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: y! }] });

@@ -34,16 +34,16 @@ La rama por defecto, `common`, contiene el motor sin ningún escenario: al arran
 | Correr | Mayús | Llevar el mando hasta el borde |
 | Vista aérea y volver a la calle | V | Botón en pantalla |
 | Ajustes | O | Botón en pantalla |
-| Ir rápido | R | En Ajustes |
+| Correr | R | En Ajustes |
 | Plano | M | Tocar el minimapa |
 | Modo dron | F | En Ajustes |
-| Modo GPS | G | En Ajustes («Seguir mi ubicación») |
+| Modo GPS | G | En Ajustes («Mi ubicación») |
 | Brújula | — | En Ajustes |
 | Nota de corrección (con `?notas`) | N | Botón en pantalla |
 
 Si en el móvil andas un rato sin mirar con el otro dedo, el mando también gira la vista. Esa ayuda desaparece en cuanto arrastras con el segundo dedo. «Atrás» cierra el plano o los ajustes, o vuelve a la portada.
 
-En pantalla quedan «Vista aérea» («Volver a la calle» en aérea y en dron), «Ajustes» y, volando, «Reiniciar». El panel de Ajustes reúne el modo de moverse, las opciones del dron, la hora y la imagen (calidad y efectos). La calidad y los efectos se recuerdan en el navegador; la hora no.
+En pantalla quedan «Vista aérea» («Bajar a la calle» en aérea y en dron), «Ajustes» y, volando, «Reiniciar». El panel de Ajustes reúne el modo de moverse, las opciones del dron, la hora y la imagen (calidad y efectos). La calidad y los efectos se recuerdan en el navegador; la hora no.
 
 ### Modo GPS
 

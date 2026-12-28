@@ -66,7 +66,7 @@ export default function App() {
       <Rotulo />
       {datos && <Mapa datos={datos} />}
       {datos && <Vuelo />}
-      {datos && <Ajustes />}
+      {datos && <Ajustes lat={datos.origen.lat} lon={datos.origen.lon} />}
       {datos && <Tutorial />}
       {datos && <Avisos />}
       {inspeccionar && escena && <Suspense fallback={null}>
@@ -84,6 +84,7 @@ export default function App() {
 function Entrada({ nombre }: { nombre?: string }) {
   const dentro = useUi((u) => u.dentro), cargado = useUi((u) => u.cargado), error = useUi((u) => u.error), avance = useUi((u) => u.avance);
   if (dentro) return null;
+  const porcentaje = Math.round((cargado ? 1 : avance) * 100);
   const alEntrar = () => {
     if (!cargado) return;
     if (!TACTIL) capturarRaton();
@@ -91,13 +92,12 @@ function Entrada({ nombre }: { nombre?: string }) {
     entrar();
   };
   return (
-    <div className="entrada" onClick={alEntrar}>
-      <div className="tarjeta">
-        <h1>{nombre ? `${nombre} en 3D` : document.title}</h1>
-        <p className="sub">Experimento no comercial</p>
-        <p>Representación aproximada a partir de datos geográficos abiertos.</p>
-        <button disabled={!cargado} style={{ '--avance': `${Math.round((cargado ? 1 : avance) * 100)}%` } as React.CSSProperties}>{error ? 'No se han podido cargar los datos' : cargado ? 'Entrar' : 'Cargando…'}</button>
-        <p className="nota">Datos: Catastro, IGN y OpenStreetMap.</p>
+    <div className="entrada portada" onClick={alEntrar}>
+      <h1 className="placa">{nombre ?? document.title}</h1>
+      <div className="zocalo">
+        <p>Recorre sus calles a pie o sobrevuela los tejados.</p>
+        <button disabled={!cargado} style={{ '--avance': `${porcentaje}%` } as React.CSSProperties}>{error ? 'No se ha podido cargar el pueblo' : cargado ? 'Bajar a la calle' : `Cargando ${porcentaje} %`}</button>
+        <p className="nota">Maqueta aproximada y no comercial, hecha con datos abiertos.</p>
       </div>
     </div>
   );
@@ -109,8 +109,8 @@ function Perdido() {
   return (
     <div className="entrada" role="alert">
       <div className="tarjeta">
-        <p>El navegador ha detenido los gráficos, normalmente por falta de memoria.</p>
-        <button type="button" onClick={() => location.reload()}>Volver a cargar</button>
+        <p>El navegador se ha quedado sin memoria y ha parado el dibujo.</p>
+        <button type="button" onClick={() => location.reload()}>Recargar</button>
       </div>
     </div>
   );
@@ -124,7 +124,7 @@ function Vuelo() {
 function Rotulo() {
   const lugar = useUi((u) => u.lugar), dentro = useUi((u) => u.dentro);
   if (!dentro || !lugar) return null;
-  return <div className="rotulo">{lugar}</div>;
+  return <div className="rotulo placa">{lugar}</div>;
 }
 
 function Creditos({ atribucion }: { atribucion: Datos['attribution'] }) {
