@@ -1,5 +1,5 @@
 /** Lo que el visor puede recortar sobre la marcha. */
-export type Recorte = { dpr: number; sombras: boolean; oclusion: boolean };
+export type Recorte = { dpr: number; sombras: boolean; oclusion: boolean; hierba: boolean };
 
 /** FPS medios por debajo de los que se recorta. */
 const MINIMO = 40;
@@ -15,18 +15,20 @@ function fpsHabituales(tramo: number[]) {
   return habituales.length / habituales.reduce((s, v) => s + v, 0);
 }
 
-/** Recortes que se prueban, del que menos se nota al que más. Se omiten las resoluciones que no bajan la actual. */
-export function pasosDeRecorte(tactil: boolean, dpr: number): Partial<Recorte>[] {
-  const pasos: Partial<Recorte>[] = tactil
-    ? [{ dpr: 1.15 }, { oclusion: false }, { dpr: 1 }]
-    : [{ dpr: 1.25 }, { sombras: false }, { dpr: 1 }, { oclusion: false }];
-  return pasos.filter((p) => p.dpr === undefined || p.dpr < dpr);
+/** Recortes que se prueban, del que menos se nota al que más. Se omite lo que ya está quitado y las resoluciones que no bajan la actual. */
+export function pasosDeRecorte(tactil: boolean, inicial: Recorte): Partial<Recorte>[] {
+  const pasos: Partial<Recorte>[] = [
+    { dpr: tactil ? 1.15 : 1.25 }, { hierba: false }, { sombras: false },
+    ...(tactil ? [{ oclusion: false }, { dpr: 1 }] : [{ dpr: 1 }, { oclusion: false }]),
+  ];
+  return pasos.filter((p) => p.dpr === undefined ? inicial[Object.keys(p)[0] as keyof Recorte] : p.dpr < inicial.dpr);
 }
 
 /** Resumen legible de lo recortado respecto a `inicial`. */
 export function describirRecorte(inicial: Recorte, actual: Recorte): string[] {
   return [
     ...(actual.dpr < inicial.dpr ? [`resolución ${actual.dpr}`] : []),
+    ...(actual.hierba !== inicial.hierba ? ['sin hierba'] : []),
     ...(actual.sombras !== inicial.sombras ? ['sin sombras'] : []),
     ...(actual.oclusion !== inicial.oclusion ? ['sin oclusión'] : []),
   ];

@@ -29,7 +29,7 @@ La rama por defecto, `common`, contiene el motor sin ningún escenario: al arran
 
 | Acción | Teclado y ratón | Táctil |
 | --- | --- | --- |
-| Andar | WASD o flechas | Arrastrar en la mitad izquierda |
+| Andar | WASD o flechas | Arrastrar en la mitad izquierda. El mando sigue al dedo |
 | Mirar | Clic y mover el ratón (Esc lo libera) | Arrastrar en la mitad derecha |
 | Correr | Mayús | Llevar el mando hasta el borde |
 | Vista aérea | V | Botón en pantalla |
@@ -38,6 +38,9 @@ La rama por defecto, `common`, contiene el motor sin ningún escenario: al arran
 | Modo dron | F | Botón en pantalla |
 | Modo GPS | G | Botón en pantalla |
 | Brújula | — | Botón en pantalla |
+| Nota de corrección (con `?notas`) | N | Botón en pantalla |
+
+Si en el móvil andas un rato sin mirar con el otro dedo, el mando también gira la vista. Esa ayuda desaparece en cuanto arrastras con el segundo dedo. «Atrás» cierra el plano o vuelve a la portada.
 
 ### Modo GPS
 
@@ -67,13 +70,17 @@ En **Acro** (por defecto con teclado) el dron no se endereza solo: mantiene la i
 
 ### Día y noche
 
-El sol sigue la fecha, la hora peninsular y las coordenadas del pueblo, y con él cambian el cielo, la niebla y la luz. De noche queda una claridad suave para poder pasear. Las farolas se encienden tras la puesta de sol: todas muestran su halo y las más cercanas iluminan su alrededor (cuatro en pantallas táctiles, dos en calidad baja y ocho en el resto). Esa luz no proyecta sombras, así que puede atravesar paredes. No se representan la meteorología ni la luna. Añade `?hora=21:30` a la dirección para fijar una hora del día actual.
+El sol sigue la fecha, la hora peninsular y las coordenadas del pueblo, y con él cambian el cielo, la niebla y la luz. De noche queda una claridad suave para poder pasear. Las farolas se encienden tras la puesta de sol: todas muestran su halo y las más cercanas iluminan su alrededor (cuatro en pantallas táctiles, dos en calidad baja y ocho en el resto). Esa luz no proyecta sombras, así que puede atravesar paredes. La luna sale donde le toca, con su fase, y aclara algo la noche. Las nubes son decorativas: cambian cada día, pero no reflejan el tiempo real. Si el sistema pide reducir el movimiento, las nubes y la vegetación se quedan quietas. Añade `?hora=21:30` a la dirección para fijar una hora del día actual.
 
 ### Calidad
 
-El visor mide los FPS mientras paseas. Si bajan de 40 durante unos ocho segundos, prueba a reducir la resolución, las sombras del sol o la oclusión ambiental, de una en una. Conserva los recortes que mejoran la fluidez hasta que recargues la página y deshace los demás.
+El visor mide los FPS mientras paseas. Si bajan de 40 durante unos ocho segundos, prueba a reducir la resolución o a quitar la hierba, las sombras del sol o la oclusión ambiental, de una en una. Conserva los recortes que mejoran la fluidez hasta que recargues la página y deshace los demás.
 
 Con `?calidad=normal` no se recorta nada. Añade `?calidad=baja` a la dirección para reducir sombras, suavizado y detalle, y para quitar la oclusión ambiental, que oscurece el pie de los muros y las calles estrechas.
+
+### Notas de corrección
+
+Con `?notas` puedes apuntar lo que no coincide con la realidad mientras paseas. Cada nota guarda el texto, el lugar, la parte catastral que tienes delante y un enlace que abre la misma vista. Se quedan en ese navegador y no se envían. **Copiar** las exporta en JSON.
 
 ## Comprobar cambios
 

@@ -1,0 +1,58 @@
+import { devices, expect, test } from '@playwright/test';
+import { instalarFixture } from './fixture';
+import { pending, scene } from './settings';
+
+test('las notas se guardan en el navegador, con la vista y sin mover al jugador', async ({ page }) => {
+  test.skip(!pending, 'usa la escena mínima');
+  await instalarFixture(page);
+  const externas: string[] = [];
+  page.on('request', (r) => { if (r.method() !== 'GET') externas.push(r.url()); });
+  await page.goto(`${scene}/?go`);
+  await expect(page.getByRole('button', { name: 'Abrir plano' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Nota/ })).toHaveCount(0);
+
+  await page.goto(`${scene}/?go&notas`);
+  await expect(page.getByRole('button', { name: /^Nota/ })).toBeVisible();
+  const lugar = () => page.evaluate(() => { const { x, z } = (window as any).__jugador; return [x, z]; });
+  await expect.poll(() => page.evaluate(() => !!(window as any).__jugador)).toBe(true);
+  const antes = await lugar();
+  await page.keyboard.press('n');
+  const campo = page.getByRole('textbox', { name: 'Qué hay que corregir' });
+  await expect(campo).toBeFocused();
+  await campo.pressSequentially('puerta verde, wasd');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await lugar()).toEqual(antes);
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Nota.*· 1$/ })).toBeVisible();
+  const [nota] = await page.evaluate(() => JSON.parse(localStorage.getItem('pueblo-notas:fixture')!));
+  expect(nota.texto).toBe('puerta verde, wasd');
+  expect(new URL(nota.vista).searchParams.get('pos')).toBeTruthy();
+  expect(externas).toEqual([]);
+});
+
+test('en el móvil, arrastrar desde un botón mira sin pulsarlo y «Atrás» vuelve a la portada', async ({ browser }) => {
+  test.skip(!pending, 'usa la escena mínima');
+  const context = await browser.newContext(devices['iPhone 13']);
+  try {
+    const page = await context.newPage();
+    await instalarFixture(page);
+    await page.goto(`${scene}/`);
+    await page.getByRole('button', { name: 'Entrar' }).tap();
+    const boton = page.getByRole('button', { name: 'Vista aérea', exact: true });
+    await expect(boton).toBeVisible();
+    const caja = (await boton.boundingBox())!;
+    const cdp = await context.newCDPSession(page);
+    const x = caja.x + caja.width / 2, y = caja.y + caja.height / 2;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+    for (const d of [15, 40, 70]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - d, y, id: 1 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(boton).toBeVisible();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('pueblo-mira'))).toBe('1');
+    await page.getByRole('button', { name: 'Abrir plano' }).tap();
+    await page.goBack();
+    await expect(page.getByRole('button', { name: 'Abrir plano' })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
+  } finally { await context.close(); }
+});

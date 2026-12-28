@@ -2,7 +2,8 @@ import type { Farol } from './luces';
 import { FAROLAS } from './mobiliario';
 import { Color } from 'three';
 import { azar, caja, dentro, pares, type Calle, type Datos } from '../datos';
-import { Malla, matiz, type V3 } from './malla';
+import { BALDOSA, Malla, matiz, type V3 } from './malla';
+import { alturaFirme } from './calles';
 import { Pared } from './pared';
 import { prisma } from './piezas';
 import { type Segmento } from './colision';
@@ -95,16 +96,40 @@ export function mallaUrbano(d: Datos, suelo: (x: number, z: number) => number) {
     return mejor;
   };
 
+  // En las esquinas el bordillo se corta a inglete con el de la pared de al lado; donde se acaba la
+  // fila de casas, remata en chaflán (adaptado de la versión 2 de Pueblo 3D, © noentiendox).
+  const ACERA = 0.85;
+  const remate = (w: Muro, s: number): number => {
+    const P = w.p, [x, , z] = P.en(s, 0, 0);
+    let cerca = false;
+    for (const o of porMuro.cerca(x, z, 1.5)) {
+      if (o === w) continue;
+      const Q = o.p, t = Math.max(0, Math.min(Q.L, (x - Q.x) * Q.ux + (z - Q.z) * Q.uz)), [qx, , qz] = Q.en(t, 0, 0);
+      const dd = Math.hypot(qx - x, qz - z);
+      if (dd > 1.2) continue;
+      cerca = true;
+      if (dd > 0.2 || (t > 0.2 && t < Q.L - 0.2)) continue;
+      const cos = P.nx * Q.nx + P.nz * Q.nz;
+      if (cos < -0.3) continue;
+      return Math.max(-1.2, Math.min(1.2, ((Q.nx * P.ux + Q.nz * P.uz) / (1 + cos)) * ACERA));
+    }
+    return cerca ? 0 : (s > 0 ? -1 : 1) * Math.min(0.5, P.L / 4);
+  };
   for (const w of muros) {
     if (w.plaza && (!w.calle || ENLOSADAS.test(w.calle.nombre ?? ''))) continue;
-    const P = w.p, n = Math.max(1, Math.round(P.L / 1.6)), ancho = 0.85;
+    const P = w.p, n = Math.max(1, Math.round(P.L / 1.6)), r0 = remate(w, 0), r1 = remate(w, P.L);
     const color = w.calle && (w.calle.tipo === 'primary' || w.calle.tipo === 'tertiary') ? '#b7b0a4' : '#c79c88';
     for (let k = 0; k < n; k++) {
-      const s0 = (k * P.L) / n, s1 = ((k + 1) * P.L) / n;
+      const s0 = (k * P.L) / n, s1 = ((k + 1) * P.L) / n, f0 = k ? s0 : r0, f1 = k < n - 1 ? s1 : P.L + r1;
       const y = (s: number, dd: number) => { const [x, , z] = P.en(s, 0, dd); return suelo(x, z) + 0.17; };
-      const a = P.en(s0, y(s0, 0), 0), b = P.en(s1, y(s1, 0), 0), c = P.en(s1, y(s1, ancho), ancho), e = P.en(s0, y(s0, ancho), ancho);
+      const a = P.en(s0, y(s0, 0), 0), b = P.en(s1, y(s1, 0), 0), c = P.en(f1, y(f1, ACERA), ACERA), e = P.en(f0, y(f0, ACERA), ACERA);
+      const canto = (p: V3, q: V3, hacia: V3) => m.quad(p, q, [q[0], q[1] - 0.14, q[2]], [p[0], p[1] - 0.14, p[2]], '#9c8576', hacia);
+      m.aspecto = (q) => [(q[0] - P.x) * P.ux + (q[2] - P.z) * P.uz, (q[0] - P.x) * P.nx + (q[2] - P.z) * P.nz, BALDOSA, ACERA];
       m.quad(a, b, c, e, matiz(color, azar(P.x * 7 + P.z + k), 0.05), ARRIBA);
-      m.quad(e, c, [c[0], c[1] - 0.14, c[2]], [e[0], e[1] - 0.14, e[2]], '#9c8576', [P.nx, 0, P.nz]);
+      m.aspecto = null;
+      canto(e, c, [P.nx, 0, P.nz]);
+      if (!k) canto(a, e, [-P.ux, 0, -P.uz]);
+      if (k === n - 1) canto(b, c, [P.ux, 0, P.uz]);
     }
   }
 
@@ -170,6 +195,42 @@ export function mallaUrbano(d: Datos, suelo: (x: number, z: number) => number) {
           }
         }
       }
+    }
+  }
+
+  // Tapas de registro y sumideros, por el eje de las calles (adaptado de la versión 2 de Pueblo 3D,
+  // © noentiendox).
+  for (const c of delCasco) {
+    if (c.tipo !== 'residential' && c.tipo !== 'primary') continue;
+    const pts = pares(c.p.filter((_, k) => k % 3 !== 1)), sobre = alturaFirme(c) + 0.012;
+    const enY = (x: number, z: number, sube = 0): V3 => [x, suelo(x, z) + sobre + sube, z];
+    let falta = 6 + azar(c.id + 9) * 14;
+    for (let k = 0; k + 1 < pts.length; k++) {
+      const [ax, az] = pts[k], [bx, bz] = pts[k + 1], L = Math.hypot(bx - ax, bz - az);
+      const ux = (bx - ax) / (L || 1), uz = (bz - az) / (L || 1);
+      let s = falta;
+      while (s < L) {
+        const t = azar(c.id + k * 7 + s), o = (t - 0.5) * 1.6, x = ax + ux * s - uz * o, z = az + uz * s + ux * o;
+        s += 17 + t * 16;
+        if (c.tipo === 'primary' && !fachadaHacia(x, z, 12)) continue; // en carretera abierta no hay tapas
+        if (enCasa(x, z)) continue;
+        if (t < 0.7) { // tapa redonda con su aro
+          for (const [r, col, sube] of [[0.38, '#8b867b', 0], [0.31, '#5a5954', 0.006]] as const) for (let q = 0; q < 10; q++) {
+            const borde = (i: number) => enY(x + Math.cos((i / 10) * Math.PI * 2) * r, z + Math.sin((i / 10) * Math.PI * 2) * r, sube);
+            m.tri(enY(x, z, sube), borde(q), borde(q + 1), col, ARRIBA);
+          }
+        } else { // sumidero de rejilla, atravesado, junto a un borde
+          const e = Math.max(0, c.ancho / 2 - 1.2) * (t < 0.85 ? 1 : -1);
+          const cx = x - uz * e, cz = z + ux * e;
+          const q = (i: number, j: number, sube = 0) => enY(cx + ux * i - uz * j, cz + uz * i + ux * j, sube);
+          m.quad(q(-0.3, -0.2), q(0.3, -0.2), q(0.3, 0.2), q(-0.3, 0.2), '#5a5954', ARRIBA);
+          for (let b = 0; b < 6; b++) {
+            const i = -0.24 + b * 0.09;
+            m.quad(q(i, -0.16, 0.006), q(i + 0.045, -0.16, 0.006), q(i + 0.045, 0.16, 0.006), q(i, 0.16, 0.006), '#3a3a38', ARRIBA);
+          }
+        }
+      }
+      falta = Math.max(1, s - L);
     }
   }
 

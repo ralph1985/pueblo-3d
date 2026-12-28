@@ -2,7 +2,6 @@ import { BufferGeometry, Float32BufferAttribute, type Vector3 } from 'three';
 import { caja, dentro, type Datos } from '../datos';
 import type { ModeloMunicipal } from '../modelos/contrato';
 import { Obstaculos, expulsarCopa } from '../dron/choques';
-import { materialMuros } from './aparejo';
 import { mallaEdificios } from './edificios';
 import { mallaTapias } from './tapias';
 import { mallaUrbano } from './urbano';
@@ -12,6 +11,7 @@ import { copas } from './arboles-geometria.ts';
 import { mallaCasco, mallaEntorno } from './terreno';
 import { Paredes } from './colision';
 import { planoOclusion } from './oclusion';
+import { trocear } from './trocear';
 
 /** Cierres que dejan pasar la luz. */
 const CALADAS = new Set(['malla', 'verja', 'barandilla']);
@@ -22,23 +22,26 @@ function lineas(v: number[]) {
   return g;
 }
 
-export function montarMundo(datos: Datos, modelo?: ModeloMunicipal, conOclusion = true) {
+/** Monta el pueblo por partes y va diciendo cuánto lleva (de 0 a 1). */
+export function* pasosMundo(datos: Datos, modelo?: ModeloMunicipal, conOclusion = true) {
   const t0 = performance.now(), tiempos: Record<string, number> = {};
   let tt = t0;
-  const marca = (k: string) => { const n = performance.now(); tiempos[k] = Math.round(n - tt); tt = n; };
+  let hechos = 0;
+  const marca = (k: string) => { tiempos[k] = Math.round(performance.now() - tt); return ++hechos / 7; };
+  const seguir = () => { tt = performance.now(); };
   const ed = mallaEdificios(datos, modelo);
   const { suelo } = ed;
-  marca('edificios');
+  yield marca('edificios'); seguir();
   const tap = mallaTapias(datos, suelo);
-  marca('tapias');
+  yield marca('tapias'); seguir();
   const troncos = (datos.arboles ?? []).flatMap(([x, z]): [number, number, number, number][] => {
     const r = 0.25;
     return [[x - r, z - r, x + r, z - r], [x + r, z - r, x + r, z + r], [x + r, z + r, x - r, z + r], [x - r, z + r, x - r, z - r]];
   });
   const urb = mallaUrbano(datos, suelo);
-  marca('urbano');
+  yield marca('urbano'); seguir();
   const mob = mallaMobiliario(datos, suelo);
-  marca('mobiliario');
+  yield marca('mobiliario'); seguir();
   const paredes = new Paredes([...ed.segmentos, ...tap.segmentos, ...urb.segmentos, ...mob.segmentos, ...troncos]);
   const plantas = [...datos.edificios.map(e => e.p), ...ed.plantasExtra].map(p => ({ p, b: caja(p) }));
   const enSala = (x: number, z: number) => ed.salas.some((q) => dentro(x, z, q.p));
@@ -59,7 +62,7 @@ export function montarMundo(datos: Datos, modelo?: ModeloMunicipal, conOclusion 
     tapias: (datos.tapias ?? []).filter((_, i) => !CALADAS.has(datos.tapiaTipos?.[i]?.tipo ?? '')),
     copas: copas(datos.arboles ?? [], suelo),
   }) : null;
-  marca('oclusion');
+  yield marca('oclusion'); seguir();
   // El índice 3D solo se construye la primera vez que se saca el dron.
   let indice: ((centro: Vector3, radio: number) => Vector3 | null) | undefined;
   const obstaculos = () => indice ??= (() => {
@@ -73,19 +76,40 @@ export function montarMundo(datos: Datos, modelo?: ModeloMunicipal, conOclusion 
       return n;
     };
   })();
+  const casco = trocear(mallaCasco(datos).geometria()), entorno = mallaEntorno(datos).geometria();
+  const calles = trocear(mallaCalles(datos, suelo).geometria());
+  yield marca('suelo'); seguir();
+  const edificios = trocear(ed.malla.geometria()), detalles = ed.detalles.map((d) => ({ x: d.x, z: d.z, g: d.malla.geometria() }));
+  yield marca('mallas');
   return {
-    casco: mallaCasco(datos).geometria(),
-    entorno: mallaEntorno(datos).geometria(),
-    edificios: ed.malla.geometria(),
-    detalles: ed.detalles.map((d) => ({ x: d.x, z: d.z, g: d.malla.geometria() })),
-    muros: materialMuros(),
-    calles: mallaCalles(datos, suelo).geometria(),
-    tapias: tap.malla.geometria(),
-    urbano: urb.malla.geometria(),
-    mobiliario: mob.malla.geometria(),
+    casco, entorno, edificios, detalles, calles,
+    tapias: trocear(tap.malla.geometria()),
+    urbano: trocear(urb.malla.geometria()),
+    mobiliario: trocear(mob.malla.geometria()),
     cables: lineas(urb.cables),
     faroles: [...urb.faroles, ...mob.faroles],
     oclusion, paredes, libre, obstaculos, suelo,
     montaje: performance.now() - t0, tiempos,
   };
+}
+
+export type Pueblo = ReturnType<typeof montarMundo>;
+
+export function montarMundo(...datos: Parameters<typeof pasosMundo>) {
+  const pasos = pasosMundo(...datos);
+  let p = pasos.next();
+  while (!p.done) p = pasos.next();
+  return p.value;
+}
+
+/** Igual que `montarMundo`, pero entre parte y parte el navegador puede pintar el avance y responder. */
+export async function montarPorPartes(avance: (f: number) => void, ...datos: Parameters<typeof pasosMundo>): Promise<Pueblo> {
+  const pasos = pasosMundo(...datos);
+  let p = pasos.next();
+  while (!p.done) {
+    avance(p.value);
+    await new Promise((r) => setTimeout(r));
+    p = pasos.next();
+  }
+  return p.value;
 }

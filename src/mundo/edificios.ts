@@ -2,7 +2,7 @@ import { Color, ShapeUtils, Vector2 } from 'three';
 import { alturaSuelo, azar, dentro, pares, type Datos, type Edificio, type Fachada } from '../datos.ts';
 import { integrarModelo, segmentosDePlanta } from '../modelos/geometria.ts';
 import type { ModeloMunicipal } from '../modelos/contrato';
-import { Malla, matiz, type V3 } from './malla.ts';
+import { CHAPA, Malla, TEJA_T, marcoCubierta, matiz, type V3 } from './malla.ts';
 import { abrirSala, cortePaso, interior, pasosDeSalas, puertasEntre, type AbrirSala, type CortePaso, type Sala } from './interiores.ts';
 import type { Segmento } from './colision.ts';
 import { Pared } from './pared.ts';
@@ -340,6 +340,11 @@ export function mallaEdificios(escena: Datos, modelo?: ModeloMunicipal) {
     const contorno = ancho.map(([x, z]) => new Vector2(x, z));
     const agujeros = huecos.map((h) => h.map(([x, z]) => new Vector2(x, z)));
     const todos = [...contorno, ...agujeros.flat()];
+    // Teja árabe (o chapa en las naves grises) bajando desde la cumbrera; a cuatro aguas, según la
+    // pendiente de cada paño.
+    const chapa = nave && cTeja.getHSL(hsl).s < 0.12, lado0 = rnd('teja') * 3, rx = -k.tz, rz = k.tx;
+    const marcoTejado = { ox: k.tx * k.centro - rx * lado0, oz: k.tz * k.centro - rz * lado0, ux: rx, uz: rz,
+      tipo: chapa ? CHAPA : TEJA_T, L: 1, enPlanta: true };
     for (const [i0, i1, i2] of ShapeUtils.triangulateShape(contorno, agujeros)) {
       const tri = [todos[i0], todos[i1], todos[i2]];
       const faldones = rasgos?.cuatroAguas
@@ -348,10 +353,16 @@ export function mallaEdificios(escena: Datos, modelo?: ModeloMunicipal) {
       for (const poli of faldones) {
         for (let n = 1; n + 1 < poli.length; n++) {
           const [a, b, c] = [poli[0], poli[n], poli[n + 1]].map((v): V3 => [v.x, alto(v.x, v.y), v.y]);
+          if (rasgos?.cuatroAguas) {
+            const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+            const det = ux * vz - uz * vx || 1;
+            marcoCubierta(m, 0, 0, (uy * vz - uz * vy) / det, (ux * vy - uy * vx) / det);
+          } else m.marco = marcoTejado;
           m.tri(a, b, c, cTeja, [0, 1, 0]);
         }
       }
     }
+    m.marco = null;
     cCanto.copy(cTeja).multiplyScalar(0.72);
     for (let a = 0; a < ancho.length; a++) {
       const p = ancho[a], q = ancho[(a + 1) % ancho.length];
