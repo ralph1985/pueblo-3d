@@ -96,7 +96,7 @@ function Cielo({ estado }: { estado: Estado }) {
   useFrame(({ clock }) => {
     ref.current?.position.copy(camera.position);
     mat.uniforms.cobertura.value = estado.nubes;
-    mat.uniforms.deriva.value = (clock.elapsedTime * .0012) % 1;
+    mat.uniforms.deriva.value = clock.elapsedTime * .0012;
     mat.uniforms.noche.value = estado.noche;
     mat.uniforms.fase.value = estado.fraccionLuna;
     // Bajo el horizonte no se pinta.
