@@ -125,7 +125,7 @@ test('modo campo: corregir, elegir casa, disparar, borrar y exportar', async ({ 
     expect(zip.lote).toMatchObject({ version: 1, municipio: 'fixture' });
     const [foto] = zip.lote.fotos;
     expect(zip.nombres).toEqual(['lote.json', foto.archivo]);
-    expect(foto).toMatchObject({ parte: 'muro-prueba', referencia: 'muro-prueba', seleccion: 'automatica', nota: '' });
+    expect(foto).toMatchObject({ parte: 'muro-prueba', referencia: 'muro-prueba', seleccion: 'automatica', nota: 'puerta verde' });
     expect(foto.ancho).toBeGreaterThan(300);
     expect(foto.gps.precision).toBe(8);
     expect(Math.hypot(foto.posicion.x - foto.gps.x, foto.posicion.z - foto.gps.z)).toBeGreaterThan(0.8);

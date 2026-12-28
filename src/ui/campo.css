@@ -64,5 +64,6 @@
 .campo-hoja li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .campo-hoja li strong, .campo-hoja li em { display: block; }
 .campo-hoja a { color: var(--anil); min-height: 44px; display: flex; align-items: center; }
+.campo-inicio { padding-bottom: calc(env(safe-area-inset-bottom) + 34px); }
 .campo-inicio .tarjeta { max-height: 100%; overflow-y: auto; }
 .campo-inicio button { width: 100%; }

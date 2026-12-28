@@ -91,6 +91,8 @@ export function Mapa({ datos }: { datos: Datos }) {
           g.beginPath();
           for (let k = 0; k < p.length; k += 2) g[k ? 'lineTo' : 'moveTo'](ox + (p[k] - c.x0) * esc, oz + (p[k + 1] - c.z0) * esc);
           g.closePath(); g.fill(); g.stroke();
+          // Con el pueblo entero en pantalla una casa mide dos píxeles: se le añade un punto.
+          if (grande) { g.beginPath(); g.arc(ox + (p[0] - c.x0) * esc, oz + (p[1] - c.z0) * esc, 4, 0, 7); g.fill(); g.stroke(); }
         }
       }
       const x = ox + px * esc, y = oz + pz * esc;

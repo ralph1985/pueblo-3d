@@ -291,7 +291,7 @@ export default function Campo({ municipio, escena }: { municipio: string; escena
       <div className="entrada campo-inicio">
         <div className="tarjeta">
           <h1>Modo campo</h1>
-          <p>Cámara arriba, maqueta abajo. El navegador pedirá permiso para la orientación, la ubicación y la cámara.</p>
+          <p>Verás la cámara y la maqueta a la vez. El navegador pedirá permiso para la orientación, la ubicación y la cámara.</p>
           <p>{PRIVACIDAD}</p>
           <button type="button" disabled={!cargado} onClick={empezar}>
             {error ? 'No se ha podido cargar el pueblo' : !cargado ? `Cargando ${Math.round(avance * 100)} %` : iniciado ? 'Continuar' : 'Empezar'}
