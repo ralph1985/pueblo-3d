@@ -8,7 +8,9 @@ import { conAparejo, conTerreno, materialMuros } from './aparejo';
 import { Arboles } from './Arboles';
 import { CalidadAutomatica } from './CalidadAutomatica';
 import { TROZO } from './edificios';
+import { conReflejo } from './cristal';
 import type { Pueblo } from './ensamblar';
+import type { Ambiente as Estado } from './hora';
 import { iluminar } from './iluminar';
 import { Farolas } from './Farolas';
 import { Jugador } from './Jugador';
@@ -36,12 +38,15 @@ function materialesPueblo() {
   };
 }
 
-function Detalles({ trozos, sombras }: { trozos: { x: number; z: number; g: BufferGeometry }[]; sombras: boolean }) {
+function Detalles({ trozos, sombras, estado }: { trozos: { x: number; z: number; g: BufferGeometry }[]; sombras: boolean; estado: Estado }) {
   const refs = useRef<(Mesh | null)[]>([]);
-  const mat = useMemo(() => Object.assign(new MeshStandardMaterial({
-    vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0, side: DoubleSide,
-    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-  }), { onBeforeCompile: iluminar }), []);
+  const mat = useMemo(() => {
+    const m = Object.assign(new MeshStandardMaterial({
+      vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0, side: DoubleSide,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+    }), { onBeforeCompile: iluminar });
+    return CALIDAD_BAJA || SIN.has('reflejos') ? m : conReflejo(m, estado);
+  }, [estado]);
   useFrame(({ camera }) => {
     const lim = CERCA + TROZO * 0.71;
     trozos.forEach((t, i) => {
@@ -144,7 +149,7 @@ export function Mundo({ datos, pueblo, alCompilar }: { datos: Datos; pueblo: Pue
       <mesh name="entorno" geometry={entorno} material={materiales.entorno} />
       <Trozos name="calles" trozos={calles} material={materiales.calles} receiveShadow />
       <Trozos name="edificios" trozos={edificios} material={materiales.muros} castShadow receiveShadow />
-      <Detalles trozos={detalles} sombras={sombras && !TACTIL} />
+      <Detalles trozos={detalles} sombras={sombras && !TACTIL} estado={ambiente} />
       <Trozos name="tapias" trozos={tapias} material={materiales.muros} castShadow receiveShadow />
       <Trozos name="urbano" trozos={urbano} material={materiales.urbano} castShadow={sombras && !TACTIL} receiveShadow />
       <Trozos name="mobiliario" trozos={mobiliario} material={materiales.mobiliario} castShadow={sombras && !TACTIL} receiveShadow />
