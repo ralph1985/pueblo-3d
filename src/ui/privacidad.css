@@ -1,2 +1,3 @@
 .ajustes .privacidad button { padding: 0 14px; background: var(--control); }
 .ajustes .privacidad p[role="status"] { margin: 8px 0 0; }
+.ajustes .privacidad a { color: var(--anil); }
