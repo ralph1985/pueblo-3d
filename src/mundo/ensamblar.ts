@@ -73,6 +73,7 @@ export function montarMundo(datos: Datos, modelo?: ModeloMunicipal) {
     urbano: urb.malla.geometria(),
     mobiliario: mob.malla.geometria(),
     cables: lineas(urb.cables),
+    faroles: [...urb.faroles, ...mob.faroles],
     paredes, libre, obstaculos, suelo,
     montaje: performance.now() - t0, tiempos,
   };

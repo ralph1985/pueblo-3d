@@ -67,7 +67,7 @@ En **Acro** (por defecto con teclado) el dron no se endereza solo: mantiene la i
 
 ### Día y noche
 
-El sol sigue la fecha, la hora peninsular y las coordenadas del pueblo, y con él cambian el cielo, la niebla y la luz. De noche queda una claridad suave para poder pasear. No representa la meteorología ni la luna, y las farolas todavía no alumbran. Añade `?hora=21:30` a la dirección para fijar una hora del día actual.
+El sol sigue la fecha, la hora peninsular y las coordenadas del pueblo, y con él cambian el cielo, la niebla y la luz. De noche queda una claridad suave para poder pasear. Las farolas se encienden tras la puesta de sol: todas muestran su halo y las más cercanas iluminan su alrededor (cuatro en pantallas táctiles, dos en calidad baja y ocho en el resto). Esa luz no proyecta sombras, así que puede atravesar paredes. No se representan la meteorología ni la luna. Añade `?hora=21:30` a la dirección para fijar una hora del día actual.
 
 ### Calidad
 
