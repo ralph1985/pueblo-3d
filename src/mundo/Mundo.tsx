@@ -2,14 +2,13 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BufferGeometry, DoubleSide, type DirectionalLight, type Material, type Mesh, MeshStandardMaterial, type MeshStandardMaterialParameters } from 'three';
 import { type Datos } from '../datos';
-import type { ModeloMunicipal } from '../modelos/contrato';
 import { CALIDAD_AUTOMATICA, CALIDAD_BAJA, NOTAS, SIN, TACTIL, setUi, useUi } from '../entrada';
 import { Ambiente, useAmbiente } from './Ambiente';
 import { conAparejo, conTerreno, materialMuros } from './aparejo';
 import { Arboles } from './Arboles';
 import { CalidadAutomatica } from './CalidadAutomatica';
 import { TROZO } from './edificios';
-import { montarMundo } from './ensamblar';
+import type { Pueblo } from './ensamblar';
 import { iluminar } from './iluminar';
 import { Farolas } from './Farolas';
 import { Jugador } from './Jugador';
@@ -89,6 +88,24 @@ function Medidor({ montaje, tiempos }: { montaje: number; tiempos: Record<string
   return null;
 }
 
+/**
+ * Compila los sombreadores sin bloquear y no dibuja hasta tenerlos. Con dos fotogramas en pantalla ya se
+ * puede entrar: antes, el botón respondería tarde.
+ */
+function Arranque({ alCompilar }: { alCompilar: () => void }) {
+  const { gl, scene, camera } = useThree();
+  const n = useRef(0);
+  useEffect(() => {
+    let vivo = true;
+    const seguir = () => { if (vivo) alCompilar(); };
+    const limite = setTimeout(seguir, 8000);
+    gl.compileAsync(scene, camera).then(seguir, seguir);
+    return () => { vivo = false; clearTimeout(limite); };
+  }, [gl, scene, camera, alCompilar]);
+  useFrame(() => { if (++n.current === 2) setUi({ cargado: true }); });
+  return null;
+}
+
 /** Avisa si el móvil retira los gráficos, normalmente por falta de memoria, y no los devuelve enseguida. */
 function Contexto() {
   const lienzo = useThree((s) => s.gl.domElement);
@@ -105,9 +122,9 @@ function Contexto() {
   return null;
 }
 
-export function Mundo({ datos, modelo }: { datos: Datos; modelo?: ModeloMunicipal }) {
+export function Mundo({ datos, pueblo, alCompilar }: { datos: Datos; pueblo: Pueblo; alCompilar: () => void }) {
   const sol = useRef<DirectionalLight>(null);
-  const { casco, entorno, edificios, detalles, tapias, urbano, mobiliario, cables, faroles, oclusion, calles, paredes, libre, obstaculos, suelo, montaje, tiempos } = useMemo(() => montarMundo(datos, modelo, !CALIDAD_BAJA), [datos, modelo]);
+  const { casco, entorno, edificios, detalles, tapias, urbano, mobiliario, cables, faroles, oclusion, calles, paredes, libre, obstaculos, suelo, montaje, tiempos } = pueblo;
   const materiales = useMemo(materialesPueblo, []);
   const sombras = useUi((u) => u.recorte.sombras), conOclusion = useUi((u) => u.recorte.oclusion);
   useLayoutEffect(() => oclusion && conOclusion ? aplicarOclusion(oclusion) : undefined, [oclusion, conOclusion]);
@@ -120,6 +137,7 @@ export function Mundo({ datos, modelo }: { datos: Datos; modelo?: ModeloMunicipa
       {CALIDAD_AUTOMATICA && <CalidadAutomatica />}
       {NOTAS && <Mirada datos={datos} />}
       <Contexto />
+      <Arranque alCompilar={alCompilar} />
       {MEDIR && <Medidor montaje={montaje} tiempos={tiempos} />}
       <Trozos name="casco" trozos={casco} material={materiales.casco} receiveShadow />
       <mesh name="entorno" geometry={entorno} material={materiales.entorno} />

@@ -1,5 +1,5 @@
 import { azar, type Calle, type Datos } from '../datos';
-import { ASFALTO, HORMIGON, LISO, LOSAS, Malla, TIERRA, matiz, type V3 } from './malla';
+import { ASFALTO, ENLOSADO, HORMIGON, LISO, LOSAS, Malla, TIERRA, matiz, type V3 } from './malla';
 
 function firme(c: Calle): { color: string; sobre: number } {
   if (c.firme === 'asphalt' || c.tipo === 'primary' || c.tipo === 'tertiary') return { color: '#6f6b66', sobre: 0.16 };
@@ -9,8 +9,8 @@ function firme(c: Calle): { color: string; sobre: number } {
 }
 
 const ENLOSADA = /Iglesia|Plaza/;
-/** Firmes de OSM que son de piedra: van con losas. */
-const PIEDRA = new Set(['sett', 'cobblestone', 'paving_stones', 'unhewn_cobblestone', 'stone']);
+/** Firmes de OSM con piezas regulares y con piedra irregular. */
+const REGULAR = new Set(['sett', 'paving_stones']), PIEDRA = new Set(['cobblestone', 'unhewn_cobblestone', 'stone']);
 const enlosada = (c: Calle) => ENLOSADA.test(c.nombre ?? '');
 
 /** Altura del firme de una calle sobre el terreno, para lo que se apoya en él. */
@@ -51,7 +51,7 @@ export function mallaCalles(d: Datos, suelo: (x: number, z: number) => number): 
     });
     // Despiece del firme (aparejo.ts): metros a lo largo y a lo ancho desde el eje.
     // Las enlosadas por nombre ya llevan su despiece en la geometría: solo se les da grano.
-    const tipo = PIEDRA.has(c.firme ?? '') ? LOSAS : losas ? LISO : color === '#6f6b66' ? ASFALTO : color === '#bfa780' ? TIERRA : HORMIGON;
+    const tipo = REGULAR.has(c.firme ?? '') ? ENLOSADO : PIEDRA.has(c.firme ?? '') ? LOSAS : losas ? LISO : color === '#6f6b66' ? ASFALTO : color === '#bfa780' ? TIERRA : HORMIGON;
     const sitio = new Map<V3, [number, number]>();
     let largo = azar(c.id) * 4;
     filas.forEach((fila, k) => {

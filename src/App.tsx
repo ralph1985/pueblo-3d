@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { cargarDatos, type Datos } from './datos';
-import { CALIDAD_BAJA, NOTAS, SOMBRAS, TACTIL, capturarRaton, setUi, useUi } from './entrada';
+import { CALIDAD_BAJA, NOTAS, SIN, SOMBRAS, TACTIL, capturarRaton, setUi, useUi } from './entrada';
+import { montarPorPartes, type Pueblo } from './mundo/ensamblar';
 import { Mundo } from './mundo/Mundo';
 import { TONO } from './mundo/tono';
 import { prepararEscena, type ConfiguracionEscena, type EscenaPreparada } from './preparar-escena';
@@ -21,7 +22,9 @@ const Rendimiento = lazy(() => import('./ui/Rendimiento'));
 declare const __MUNICIPIO__: ConfiguracionEscena;
 
 export default function App() {
-  const [escena, setEscena] = useState<EscenaPreparada>();
+  const [escena, setEscena] = useState<EscenaPreparada & { pueblo: Pueblo }>();
+  const [compilado, setCompilado] = useState(false);
+  const alCompilar = useCallback(() => setCompilado(true), []);
   const parametros = new URLSearchParams(location.search);
   const inspeccionar = parametros.get('inspector') === '1';
   const datos = escena?.datos;
@@ -30,10 +33,10 @@ export default function App() {
     if (__MUNICIPIO__.estado === 'listo') {
       prepararEscena(__MUNICIPIO__, new URLSearchParams(location.search), {
         datos: cargarDatos, modelo: cargarModeloEdificio, inventario: cargarInventario,
-      }).then((preparada) => {
-        setEscena(preparada);
-        setUi({ cargado: true });
-      }, (e) => setUi({ error: String(e) }));
+      }).then(async (preparada) => {
+        const pueblo = await montarPorPartes((avance) => setUi({ avance }), preparada.datos, preparada.modelo, !CALIDAD_BAJA && !SIN.has('oclusion'));
+        setEscena({ ...preparada, pueblo });
+      }).catch((e) => setUi({ error: String(e) }));
     }
   }, []);
   if (__MUNICIPIO__.estado === 'pendiente') {
@@ -48,11 +51,11 @@ export default function App() {
   }
   return (
     <>
-      {datos && (
-        <Canvas shadows={SOMBRAS ? 'percentage' : false} dpr={[1, dpr]}
+      {escena && (
+        <Canvas frameloop={compilado ? 'always' : 'never'} shadows={SOMBRAS ? 'percentage' : false} dpr={[1, dpr]}
           camera={{ fov: TACTIL ? 72 : 68, near: 0.1, far: 9000 }}
           gl={{ antialias: !CALIDAD_BAJA, powerPreference: 'high-performance', toneMapping: TONO }}>
-          <Mundo datos={datos} modelo={escena?.modelo} />
+          <Mundo datos={escena.datos} pueblo={escena.pueblo} alCompilar={alCompilar} />
         </Canvas>
       )}
       {TACTIL ? <MandosTactiles /> : <RatonEscritorio />}
@@ -73,7 +76,7 @@ export default function App() {
 }
 
 function Entrada({ nombre }: { nombre?: string }) {
-  const dentro = useUi((u) => u.dentro), cargado = useUi((u) => u.cargado), error = useUi((u) => u.error);
+  const dentro = useUi((u) => u.dentro), cargado = useUi((u) => u.cargado), error = useUi((u) => u.error), avance = useUi((u) => u.avance);
   if (dentro) return null;
   const entrar = () => {
     if (!cargado) return;
@@ -87,7 +90,7 @@ function Entrada({ nombre }: { nombre?: string }) {
         <h1>{nombre ? `${nombre} en 3D` : document.title}</h1>
         <p className="sub">Experimento no comercial</p>
         <p>Representación aproximada a partir de datos geográficos abiertos.</p>
-        <button disabled={!cargado}>{error ? 'No se han podido cargar los datos' : cargado ? 'Entrar' : 'Cargando…'}</button>
+        <button disabled={!cargado} style={{ '--avance': `${Math.round((cargado ? 1 : avance) * 100)}%` } as React.CSSProperties}>{error ? 'No se han podido cargar los datos' : cargado ? 'Entrar' : 'Cargando…'}</button>
         <p className="nota">Datos: Catastro, IGN y OpenStreetMap.</p>
       </div>
     </div>

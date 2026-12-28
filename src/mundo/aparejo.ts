@@ -12,7 +12,7 @@ import { iluminar } from './iluminar';
  * 6 piedras encaladas. Sumando 10 / 20 se añaden esquinas de sillar al principio / al final.
  * 7: cubierta orientada por su pendiente (v crece hacia arriba), sin caballete.
  * Tejados y suelos (números de malla.ts): 101 teja (v desde la cumbrera), 102 chapa, 103 hormigón,
- * 104 asfalto, 105 camino de tierra, 106 baldosa, 107 losas, 108 tablas,
+ * 104 asfalto, 105 camino de tierra, 106 baldosa, 107 losas irregulares, 110 regulares, 108 tablas,
  * 109 solo manchas y grano. En los suelos, u va a lo
  * largo, v a lo ancho desde el eje y L es el medio ancho.
  *
@@ -126,6 +126,12 @@ vec3 suelos(vec3 c, float tipo, float u, float v, float L, float px) {
   } else if (tipo == 109.) { // solo manchas y grano: el despiece, si lo hay, va en la geometría
     c *= 0.9 + 0.2 * ruido(p * 1.3);
     c *= 1. + cerca * (h21(mod(floor(p * 60.), 289.)) - 0.5) * 0.1;
+  } else if (tipo == 110.) { // losas regulares de 60 × 40 cm, a rompejuntas
+    float fila = floor(u / 0.4), vv = v / 0.6 + 0.5 * mod(fila, 2.), t = h21(vec2(fila, floor(vv)) + 40.);
+    float fino = 1. - smoothstep(0.05, 0.16, px);
+    c *= 0.92 + 0.16 * ruido(p * 1.3) + 0.16 * (t - 0.5) * fino;
+    c *= 1. + cerca * (h21(mod(floor(p * 60.), 289.)) - 0.5) * 0.1;
+    c *= 1. - 0.32 * fino * max(junta(fract(u / 0.4), 0.4, 0.005, px), junta(fract(vv), 0.6, 0.005, px));
   } else if (tipo == 107.) { // losas de piedra irregulares, de dos a cinco palmos, con la junta clara
     float k = GRANO * (1. - smoothstep(0.05, 0.16, px));
     vec3 lejos = mix(c * 0.93, JUNTA, 0.2);

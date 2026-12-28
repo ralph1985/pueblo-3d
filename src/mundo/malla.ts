@@ -5,7 +5,7 @@ export type V3 = [number, number, number];
 // Aspecto de las superficies (ver aparejo.ts): muros del 1 al 6 (+10/+20 con esquinas de sillar),
 // cubierta orientada de `marcoCubierta`, tejados y suelos desde el 101.
 export const CUBIERTA = 7, TEJA_T = 101, CHAPA = 102, HORMIGON = 103, ASFALTO = 104, TIERRA = 105,
-  BALDOSA = 106, LOSAS = 107, TABLAS = 108, LISO = 109;
+  BALDOSA = 106, LOSAS = 107, TABLAS = 108, LISO = 109, ENLOSADO = 110;
 
 export class Malla {
   pos: number[] = [];

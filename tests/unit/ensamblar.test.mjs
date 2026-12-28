@@ -12,10 +12,14 @@ test('el ensamblaje completo conserva geometrías, colisiones y el índice perez
   });
   try {
     const { decodificarTerreno } = await server.ssrLoadModule('/src/datos.ts');
-    const { montarMundo } = await server.ssrLoadModule('/src/mundo/ensamblar.ts');
+    const { montarMundo, montarPorPartes } = await server.ssrLoadModule('/src/mundo/ensamblar.ts');
     const { escena, terrenoHex } = JSON.parse(readFileSync(new URL('../fixtures/escena-v1.json', import.meta.url), 'utf8'));
     const datos = { ...escena, ...decodificarTerreno(escena.terreno, new ArrayBuffer(terrenoHex.length / 2)) };
     const mundo = montarMundo(datos);
+    // Por partes sale lo mismo, con el avance siempre hacia delante hasta el final.
+    const avances = [], porPartes = await montarPorPartes((f) => avances.push(f), datos);
+    assert.deepEqual(avances, Array.from({ length: 7 }, (_, k) => (k + 1) / 7));
+    assert.deepEqual(porPartes.edificios[0].attributes.position.array, mundo.edificios[0].attributes.position.array);
     const obstaculos = mundo.obstaculos();
     const colision = obstaculos(new Vector3(2, 0, 2), 0.5);
 
@@ -23,7 +27,7 @@ test('el ensamblaje completo conserva geometrías, colisiones y el índice perez
     assert.equal(mundo.edificios[0].attributes.position.count, 156);
     assert.equal(mundo.calles[0].attributes.position.count, 48);
     assert.deepEqual(mundo.detalles.map(({ x, z, g }) => [x, z, g.attributes.position.count]), [[32, 32, 1380]]);
-    assert.deepEqual(Object.keys(mundo.tiempos), ['edificios', 'tapias', 'urbano', 'mobiliario', 'oclusion']);
+    assert.deepEqual(Object.keys(mundo.tiempos), ['edificios', 'tapias', 'urbano', 'mobiliario', 'oclusion', 'suelo', 'mallas']);
     assert.deepEqual(mundo.libre(2, 2), [4, 2]);
     assert.equal(mundo.obstaculos(), obstaculos);
     assert.ok(colision);

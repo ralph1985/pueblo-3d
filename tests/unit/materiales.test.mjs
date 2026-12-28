@@ -49,7 +49,7 @@ test('la geometría se compacta sin cambiar lo que se dibuja y conserva el aspec
 
 test('tejados, calles y aceras llevan su aspecto', () => cargar(async (modulo) => {
   const { decodificarTerreno } = await modulo('/src/datos.ts');
-  const { ASFALTO, BALDOSA, HORMIGON, LISO, LOSAS, TEJA_T, TIERRA } = await modulo('/src/mundo/malla.ts');
+  const { ASFALTO, BALDOSA, ENLOSADO, HORMIGON, LISO, LOSAS, TEJA_T, TIERRA } = await modulo('/src/mundo/malla.ts');
   const { mallaCalles } = await modulo('/src/mundo/calles.ts');
   const { mallaUrbano } = await modulo('/src/mundo/urbano.ts');
   const { mallaEdificios } = await modulo('/src/mundo/edificios.ts');
@@ -62,7 +62,9 @@ test('tejados, calles y aceras llevan su aspecto', () => cargar(async (modulo) =
   assert.deepEqual(firmes({ firme: 'asphalt' }), [ASFALTO]);
   assert.deepEqual(firmes({ tipo: 'track' }), [TIERRA]);
   assert.deepEqual(firmes({ nombre: 'Plaza Mayor' }), [LISO]);
-  assert.deepEqual(firmes({ firme: 'paving_stones' }), [LOSAS]);
+  // En OSM «paving_stones» son piezas regulares: no se dibujan como piedra irregular.
+  assert.deepEqual(firmes({ firme: 'paving_stones' }), [ENLOSADO]);
+  assert.deepEqual(firmes({ firme: 'cobblestone' }), [LOSAS]);
 
   const casa = { ...datos.edificios[0], id: 'larga', p: [0, 4, 0, 10, 60, 10, 60, 4], huecos: [] };
   const urbano = mallaUrbano({ ...datos, edificios: [casa], calles: [calle], zonas: [] }, suelo).malla;
