@@ -106,7 +106,7 @@ export default function Excluir({ datos, municipio }: { datos: Datos; municipio:
           <ul>
             <li>No hace falta demostrar nada ni dar motivos.</li>
             <li>No es inmediato: se verá cuando se publique la siguiente versión.</li>
-            <li>Quedará con la forma básica de los datos públicos del Catastro y una fachada neutra, sin colores, puertas ni detalles sacados de fotos.</li>
+            <li>Quedará como una casa sin fotografiar: la forma básica de los datos públicos del Catastro y una fachada genérica, sin colores, puertas ni detalles sacados de fotos.</li>
             <li>Se borrarán las fotos que hayamos recibido de ella.</li>
             <li>Lo publicado antes puede seguir en el historial del proyecto.</li>
             <li>Puedes deshacerlo escribiendo a la misma dirección.</li>
