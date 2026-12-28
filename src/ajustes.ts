@@ -1,0 +1,51 @@
+import { crearAlmacen } from './almacen.ts';
+import type { Recorte } from './calidad.ts';
+import { leerHora } from './mundo/hora.ts';
+import { TACTIL, URL_ } from './parametros.ts';
+
+/** Efectos que se pueden quitar uno a uno. Con calidad baja no hay ninguno. */
+export const EFECTOS = ['sombras', 'oclusion', 'hierba', 'nubes', 'relieve', 'reflejos'] as const;
+export type Efecto = (typeof EFECTOS)[number];
+/** `automatica` parte de la normal y recorta si el dispositivo va justo. */
+export type Calidad = 'automatica' | 'normal' | 'baja';
+
+export type Ajustes = {
+  calidad: Calidad;
+  /** Hora fija del día, o null para la real. */
+  hora: number | null;
+  efectos: Readonly<Record<Efecto, boolean>>;
+};
+
+/** Ajustes de partida: `?calidad=`, `?hora=` y lo que se quita con `?sin=sombras,hierba,…`. */
+export function leerAjustes(p: URLSearchParams): Ajustes {
+  const calidad = p.get('calidad'), sin = new Set(p.get('sin')?.split(','));
+  return {
+    calidad: calidad === 'baja' || calidad === 'normal' ? calidad : 'automatica',
+    hora: leerHora(p.get('hora')),
+    efectos: Object.fromEntries(EFECTOS.map((e) => [e, !sin.has(e)])) as Ajustes['efectos'],
+  };
+}
+
+export const conEfecto = (a: Ajustes, e: Efecto) => a.calidad !== 'baja' && a.efectos[e];
+
+/** Lo que piden los ajustes, antes de que la calidad automática recorte. */
+export const recorteBase = (a: Ajustes, tactil: boolean): Recorte => ({
+  dpr: a.calidad === 'baja' ? 1 : tactil ? 1.5 : 2,
+  sombras: conEfecto(a, 'sombras'), oclusion: conEfecto(a, 'oclusion'), hierba: conEfecto(a, 'hierba'),
+});
+
+const iniciales = leerAjustes(URL_), base = recorteBase(iniciales, TACTIL);
+/** `base` es lo pedido y `recorte`, lo que se dibuja: solo difieren si la calidad automática ha recortado. */
+const almacen = crearAlmacen({ ...iniciales, base, recorte: base });
+export const getAjustes = almacen.leer, useAjustes = almacen.usar;
+
+/** Cambia ajustes en marcha. Se vuelve a partir de lo pedido, sin los recortes que hubiera. */
+export function setAjustes(p: Partial<Ajustes>) {
+  const base = recorteBase({ ...getAjustes(), ...p }, TACTIL);
+  almacen.poner({ ...p, base, recorte: base });
+}
+/** Recorte de la calidad automática. */
+export const recortar = (recorte: Recorte) => almacen.poner({ recorte });
+
+export const useEfecto = (e: Efecto) => useAjustes((a) => conEfecto(a, e));
+export const useCalidadBaja = () => useAjustes((a) => a.calidad === 'baja');

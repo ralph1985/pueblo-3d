@@ -1,0 +1,8 @@
+/** Parámetros de la dirección y tipo de dispositivo: no cambian durante la visita. */
+export const URL_ = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+
+export const TACTIL = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
+/** Notas de corrección, solo con `?notas`. */
+export const NOTAS = URL_.has('notas');
+/** Mediciones para `?perf`. */
+export const MEDIR = URL_.has('perf');
