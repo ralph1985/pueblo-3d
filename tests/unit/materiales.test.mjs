@@ -33,6 +33,30 @@ test('los materiales encadenan farolas, oclusión, aparejo y terreno; en calidad
   assert.ok(!('uRuido' in compilar(conTerreno(base(), true)).uniforms));
 }));
 
+test('los cristales reflejan el cielo de esa hora y son lo único que lleva su color', () => cargar(async (modulo) => {
+  const { CRISTAL, conReflejo } = await modulo('/src/mundo/cristal.ts');
+  const { iluminar } = await modulo('/src/mundo/iluminar.ts');
+  const { Malla } = await modulo('/src/mundo/malla.ts');
+  const { crearAmbiente } = await modulo('/src/mundo/hora.ts');
+  const base = () => Object.assign(new MeshStandardMaterial(), { onBeforeCompile: iluminar });
+  const cielo = crearAmbiente(), m = conReflejo(base(), cielo), s = compilar(m);
+  assert.ok('farolaPos' in s.uniforms, 'conserva las farolas');
+  assert.equal(s.uniforms.uCenit.value, cielo.cenit); // el mismo objeto: sigue a la hora sin copiarlo
+  for (const trozo of ['roughnessFactor = 0.15', 'inverseTransformDirection(reflect(']) assert.ok(s.fragmentShader.includes(trozo), trozo);
+  assert.match(s.vertexShader, /vCristal = distance\(color\.rgb, uCristal\) < 0\.001/);
+  assert.notEqual(m.customProgramCacheKey(), base().customProgramCacheKey());
+
+  // El color compactado a 16 bits se reconoce, y el de la forja, el más parecido, no.
+  const distancia = (color) => {
+    const malla = new Malla();
+    malla.tri([0, 0, 0], [1, 0, 0], [0, 1, 0], color);
+    const c = malla.geometria().getAttribute('color'), k = s.uniforms.uCristal.value;
+    return Math.hypot(c.getX(0) - k.r, c.getY(0) - k.g, c.getZ(0) - k.b);
+  };
+  assert.ok(distancia(CRISTAL) < 0.0001);
+  assert.ok(distancia('#27231f') > 0.003);
+}));
+
 test('la geometría se compacta sin cambiar lo que se dibuja y conserva el aspecto por vértice', () => cargar(async (modulo) => {
   const { Malla, BALDOSA } = await modulo('/src/mundo/malla.ts');
   const m = new Malla();
