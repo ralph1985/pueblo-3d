@@ -4,16 +4,18 @@ import type { Datos } from '../datos';
 import type { Pueblo } from '../mundo/ensamblar';
 import { crearCorrector } from '../campo/desvio';
 import { getCasa, setCasa, useCasa } from '../campo/estado';
-import { borrarFoto, guardarFoto, leerImagen, listarFotos } from '../campo/fotos';
+import { porEnviar } from '../campo/envio';
+import { borrarFotos, guardarFoto, leerImagen, listarFotos, marcarCompartidas } from '../campo/fotos';
 import { archivoDe, crearFicha, documentoLote, referenciaDe, type Ficha } from '../campo/lote';
 import { crearZip } from '../campo/zip';
+import CampoEnvio, { entregar } from './CampoEnvio';
 import { palanca, R } from './joystick';
 import './campo.css';
 
 const OJOS = 1.65;
 /** Al alejarse estos metros, la casa elegida a mano se suelta: si no, las fotos siguientes llevarían su referencia. */
 const SOLTAR = 12;
-const PRIVACIDAD = 'Las fotos se quedan en este móvil y solo salen si las exportas. Expórtalas al terminar: el navegador puede borrar lo guardado.';
+const PRIVACIDAD = 'Las fotos se quedan en este móvil y solo salen si tú las envías o las guardas fuera. Envíalas al terminar: el navegador puede borrar lo guardado.';
 
 type Escena = { datos: Datos; pueblo: Pueblo };
 type EstadoCamara = 'apagada' | 'abriendo' | 'activa' | 'denegada' | 'ausente' | 'sin-https' | 'error';
@@ -204,13 +206,6 @@ async function capturar(v: HTMLVideoElement) {
   return blob.arrayBuffer();
 }
 
-function entregar(archivo: File) {
-  const url = URL.createObjectURL(archivo), a = document.createElement('a');
-  a.href = url; a.download = archivo.name;
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
-
 /** La hoja de compartir del móvil o, si no la hay, una descarga. Hay que llamarla desde un toque. */
 function compartir(archivo: File) {
   const datos = { files: [archivo] };
@@ -218,7 +213,20 @@ function compartir(archivo: File) {
   navigator.share(datos).catch((e) => { if ((e as DOMException).name !== 'AbortError') entregar(archivo); });
 }
 
-export default function Campo({ municipio, escena }: { municipio: string; escena?: Escena }) {
+/** Permisos denegados: se vuelven a pedir sin recargar. iOS puede seguir diciendo que no hasta recargar. */
+function Permisos() {
+  const gps = useUi((u) => u.gps?.estado), brujula = useUi((u) => u.brujula);
+  if (gps !== 'denegado' && brujula !== 'denegado' && brujula !== 'sin-sensor') return null;
+  // Se llama directamente desde el toque: iOS solo pide la orientación así.
+  return (
+    <div className="campo-permisos">
+      {gps === 'denegado' && <button type="button" onClick={alternarGps}>Reintentar ubicación</button>}
+      {(brujula === 'denegado' || brujula === 'sin-sensor') && <button type="button" onClick={alternarBrujula}>Reintentar orientación</button>}
+    </div>
+  );
+}
+
+export default function Campo({ municipio, pueblo, escena }: { municipio: string; pueblo: string; escena?: Escena }) {
   const dentro = useUi((u) => u.dentro), cargado = useUi((u) => u.cargado), avance = useUi((u) => u.avance);
   const error = useUi((u) => u.error), tapado = useUi((u) => u.mapa || u.panel), guiado = useUi((u) => u.guiado);
   const [iniciado, setIniciado] = useState(false);
@@ -294,12 +302,14 @@ export default function Campo({ municipio, escena }: { municipio: string; escena
     return (
       <div className="entrada campo-inicio">
         <div className="tarjeta">
-          <h1>Modo campo</h1>
+          <h1>Fotografiar casas</h1>
+          <p>Ayuda a que la maqueta del pueblo se parezca más a la de verdad: haz fotos a las fachadas y envíalas por correo.</p>
           <p>Verás la cámara y la maqueta a la vez. El navegador pedirá permiso para la orientación, la ubicación y la cámara.</p>
           <p>{PRIVACIDAD}</p>
           <button type="button" disabled={!cargado} onClick={empezar}>
             {error ? 'No se ha podido cargar el pueblo' : !cargado ? `Cargando ${Math.round(avance * 100)} %` : iniciado ? 'Continuar' : 'Empezar'}
           </button>
+          <a href={salida()}>Volver a la maqueta</a>
         </div>
       </div>
     );
@@ -319,7 +329,10 @@ export default function Campo({ municipio, escena }: { municipio: string; escena
       {!tapado && (
         <div className="campo-mandos">
           <div className="campo-mira" aria-hidden="true" />
-          <Casa />
+          <div className="campo-arriba">
+            <Casa />
+            <Permisos />
+          </div>
           {nota !== null && (
             <label className="campo-nota">Nota para la próxima foto
               <input type="text" value={nota} onChange={(e) => setNota(e.target.value)} autoFocus enterKeyHint="done"
@@ -348,13 +361,25 @@ export default function Campo({ municipio, escena }: { municipio: string; escena
           </div>
         </div>
       )}
-      {lista && escena && <Lista municipio={municipio} datos={escena.datos} fotos={fotos}
-        alCerrar={() => setLista(false)} alBorrar={(id) => setFotos((f) => f.filter((x) => x.id !== id))} />}
+      {lista && escena && <Lista municipio={municipio} pueblo={pueblo} datos={escena.datos} fotos={fotos}
+        alCerrar={() => setLista(false)} alBorrar={(ids) => setFotos((f) => f.filter((x) => !ids.includes(x.id)))}
+        alCompartir={(ids, fecha) => {
+          setFotos((f) => f.map((x) => ids.includes(x.id) ? { ...x, compartida: fecha } : x));
+          marcarCompartidas(ids, fecha).catch(() => setAviso('No se ha podido anotar lo compartido.'));
+        }} />}
     </>
   );
 }
 
-function Lista({ municipio, datos, fotos, alCerrar, alBorrar }: { municipio: string; datos: Datos; fotos: Ficha[]; alCerrar: () => void; alBorrar: (id: string) => void }) {
+type PropsLista = {
+  municipio: string; pueblo: string; datos: Datos; fotos: Ficha[]; alCerrar: () => void;
+  alBorrar: (ids: string[]) => void; alCompartir: (ids: string[], fecha: string) => void;
+};
+
+function Lista({ municipio, pueblo, datos, fotos, alCerrar, alBorrar, alCompartir }: PropsLista) {
+  const [enviando, setEnviando] = useState<Ficha[] | null>(null);
+  const [todas, setTodas] = useState(false);
+  const compartidas = fotos.filter((f) => f.compartida), elegidas = porEnviar(fotos, todas);
   const [zip, setZip] = useState<File | null>(null);
   const [estado, setEstado] = useState('');
   // Si cambia la lista, el ZIP preparado ya no vale.
@@ -377,34 +402,58 @@ function Lista({ municipio, datos, fotos, alCerrar, alBorrar }: { municipio: str
   };
   const borrar = async (f: Ficha) => {
     if (!confirm(`¿Borrar la foto de ${f.referencia ?? 'sin casa'}? No se podrá recuperar.`)) return;
-    try { await borrarFoto(f.id); alBorrar(f.id); } catch { setEstado('No se ha podido borrar.'); }
+    try { await borrarFotos([f.id]); alBorrar([f.id]); } catch { setEstado('No se ha podido borrar.'); }
   };
-  const salir = new URL(location.href);
-  salir.searchParams.delete('campo');
+  const borrarCompartidas = async () => {
+    const n = compartidas.length;
+    if (!confirm(`¿Borrar de este móvil ${n === 1 ? 'la foto ya compartida' : `las ${n} fotos ya compartidas`}? Comprueba antes que el correo ha salido. No se podrá recuperar.`)) return;
+    const ids = compartidas.map((f) => f.id);
+    try { await borrarFotos(ids); alBorrar(ids); } catch { setEstado('No se ha podido borrar.'); }
+  };
   return (
     <div className="campo-fondo">
       <div className="campo-hoja" role="dialog" aria-modal="true" aria-label="Fotos">
-        <header><h2>Fotos · {fotos.length}</h2><button type="button" onClick={alCerrar}>Cerrar</button></header>
-        <p>{PRIVACIDAD}</p>
-        {zip
-          ? <button type="button" className="principal" onClick={() => compartir(zip)}>Guardar o compartir el ZIP</button>
-          : <button type="button" className="principal" disabled={!fotos.length || estado === 'Preparando el lote…'} onClick={preparar}>Exportar lote</button>}
-        <p role="status" aria-label="Estado del lote">{estado}</p>
-        <ul>
-          {fotos.toReversed().map((f) => (
-            <li key={f.id}>
-              <Miniatura id={f.id} />
-              <span><strong>{f.referencia ?? 'Sin casa'}</strong>
-                {new Date(f.fecha).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                {f.nota && <em>{f.nota}</em>}</span>
-              <button type="button" aria-label={`Borrar la foto de ${f.referencia ?? 'sin casa'}`} onClick={() => void borrar(f)}>Borrar</button>
-            </li>
-          ))}
-        </ul>
-        <a href={salir.href}>Salir del modo campo</a>
+        {enviando ? <CampoEnvio municipio={municipio} pueblo={pueblo} origen={datos.origen} fotos={enviando} alVolver={() => setEnviando(null)} alCompartir={alCompartir} /> : <>
+          <header><h2>Fotos · {fotos.length}</h2><button type="button" onClick={alCerrar}>Cerrar</button></header>
+          <p>{PRIVACIDAD}</p>
+          <button type="button" className="principal" disabled={!elegidas.length} onClick={() => setEnviando(elegidas)}>Enviar por correo</button>
+          <p>{!fotos.length ? 'Todavía no hay fotos.' : !elegidas.length ? 'Ya has compartido todas las fotos.' : `Se enviarán ${elegidas.length === 1 ? '1 foto' : `${elegidas.length} fotos`}.`}</p>
+          {compartidas.length > 0 && <>
+            <label className="campo-casilla"><input type="checkbox" checked={todas} onChange={(e) => setTodas(e.target.checked)} />Incluir las ya compartidas ({compartidas.length})</label>
+            <button type="button" onClick={() => void borrarCompartidas()}>Borrar las ya compartidas</button>
+          </>}
+          <details>
+            <summary>Opciones avanzadas</summary>
+            {zip
+              ? <button type="button" onClick={() => compartir(zip)}>Guardar o compartir el ZIP</button>
+              : <button type="button" disabled={!fotos.length || estado === 'Preparando el lote…'} onClick={preparar}>Exportar lote</button>}
+            <p role="status" aria-label="Estado del lote">{estado}</p>
+          </details>
+          <ul>
+            {fotos.toReversed().map((f) => (
+              <li key={f.id}>
+                <Miniatura id={f.id} />
+                <span><strong>{f.referencia ?? 'Sin casa'}</strong>
+                  {fechaCorta(f.fecha)}
+                  {f.compartida && <b>Compartida el {fechaCorta(f.compartida)}</b>}
+                  {f.nota && <em>{f.nota}</em>}</span>
+                <button type="button" aria-label={`Borrar la foto de ${f.referencia ?? 'sin casa'}`} onClick={() => void borrar(f)}>Borrar</button>
+              </li>
+            ))}
+          </ul>
+          <a href={salida()}>Volver a la maqueta</a>
+        </>}
       </div>
     </div>
   );
+}
+
+const fechaCorta = (f: string) => new Date(f).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+/** La misma dirección sin `?campo`. */
+function salida() {
+  const url = new URL(location.href);
+  url.searchParams.delete('campo');
+  return url.href;
 }
 
 /** Se lee del almacén solo cuando la fila está a la vista. */

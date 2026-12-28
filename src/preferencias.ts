@@ -4,7 +4,7 @@ import type { Ajustes, Calidad, Efecto } from './ajustes.ts';
 export type Preferencias = { calidad?: Calidad; efectos?: Partial<Ajustes['efectos']> };
 type Almacen = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-const AJUSTES = 'pueblo-ajustes', TUTORIAL = 'pueblo-tutorial', MIRA = 'pueblo-mira';
+const AJUSTES = 'pueblo-ajustes', TUTORIAL = 'pueblo-tutorial', MIRA = 'pueblo-mira', ENVIO = 'pueblo-campo-envio';
 
 /** Con el almacenamiento bloqueado o en navegación privada, el visor funciona igual pero no recuerda. */
 const probar = <T>(f: (a: Almacen) => T, siFalla: T, almacen?: Almacen): T => {
@@ -32,5 +32,9 @@ export const recordarTutorial = (almacen?: Almacen) => probar((a) => a.setItem(T
 export const sabeMirar = (almacen?: Almacen) => probar((a) => a.getItem(MIRA) === '1', false, almacen);
 export const recordarMira = (almacen?: Almacen) => probar((a) => a.setItem(MIRA, '1'), undefined, almacen);
 
+/** Ya se han aceptado las condiciones para enviar fotos. */
+export const envioAceptado = (almacen?: Almacen) => probar((a) => a.getItem(ENVIO) === '1', false, almacen);
+export const aceptarEnvio = (almacen?: Almacen) => probar((a) => a.setItem(ENVIO, '1'), undefined, almacen);
+
 /** Olvida todo lo anterior. Las notas de corrección son trabajo de quien las escribe y no se tocan. */
-export const borrarPreferencias = (almacen?: Almacen) => probar((a) => [AJUSTES, TUTORIAL, MIRA].forEach((k) => a.removeItem(k)), undefined, almacen);
+export const borrarPreferencias = (almacen?: Almacen) => probar((a) => [AJUSTES, TUTORIAL, MIRA, ENVIO].forEach((k) => a.removeItem(k)), undefined, almacen);

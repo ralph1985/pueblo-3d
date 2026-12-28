@@ -64,3 +64,15 @@ El recurso es opcional, con límite de carga y comprobación de cada parte. La c
 - El inspector indica qué atributos documentados se aplican en la vista actual. El informe separa documentación y aplicación en el modo enriquecido predeterminado. Comparte las reglas de elegibilidad del visor, con exclusión de las partes reservadas por modelos municipales o LiDAR. Usa la fuente **principal** de cada atributo. Una parte con LiDAR y fotografía puede figurar en ambas categorías. El plano indica un estado prioritario para que los colores sigan siendo legibles.
 
 Para abrir el primer lote en Palomares, parte de sus insumos cartográficos, crea su catálogo, protege las referencias de su iglesia personalizada y comprueba la escena sin inventario antes de registrar las primeras fichas. Para próximos vuelos, cubre los sectores con mayor número de fichas pendientes y añade vistas oblicuas de esquina y del lado opuesto de las fachadas. Combina pasadas con solapamiento y desplazamiento real de la cámara.
+
+## Fotos que llegan del modo campo
+
+El modo campo (`?campo`, «Fotografiar casas» en los ajustes) exporta las fotos con un `lote.json` (`tipo: pueblo-3d/lote-campo`, `version: 1`) que lleva el municipio, el origen de la escena y, por foto, archivo, referencia, parte, posición, rumbo, vista, lectura del GPS y nota. Llegan por correo de tres formas:
+
+- Un ZIP, o varios de unos 18 MB, cada uno válido por sí solo. Las fotos van en `fotos/`.
+- En los navegadores que no comparten ZIP, las fotos sueltas (nueve como mucho por correo) y un `.txt` con el mismo JSON, donde `archivo` es el nombre sin carpeta.
+- Un ZIP descargado y adjuntado a mano.
+
+En los envíos por correo, `envio` indica `id`, `parte` y `total`: los correos con el mismo `id` forman un envío. El campo es opcional, así que la versión del formato no cambia.
+
+Guarda los originales fuera de Git. Quien envía autoriza a usar las fotos para mejorar la maqueta, no a publicarlas, y puede retirarlas escribiendo a la dirección de contacto.

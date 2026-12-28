@@ -16,7 +16,12 @@ export type Ficha = {
   rumbo: { original: number | null; corregido: number };
   /** Metros de los ojos sobre el suelo y grados hacia arriba. */
   vista: { altura: number; inclinacion: number };
+  /** Cuándo se compartió por correo desde este móvil. No sale en el lote; no consta que llegara. */
+  compartida?: string;
 };
+
+/** El correo que lleva cada trozo de un envío repartido en varios. */
+export type Envio = { id: string; parte: number; total: number };
 
 export const referenciaDe = (parte: string) => parte.split('_part')[0];
 
@@ -58,10 +63,11 @@ export function crearFicha(t: Toma, fecha = new Date(), azar = Math.random()): F
 
 export const archivoDe = (f: Ficha) => `fotos/${f.id}${f.parte ? `-${f.parte.replace(/[^\w-]/g, '_')}` : ''}.jpg`;
 
-export function documentoLote(municipio: string, origen: OrigenEscena, fichas: Ficha[], fecha = new Date()) {
+/** `sueltas`: las fotos van como adjuntos sueltos, sin carpeta. */
+export function documentoLote(municipio: string, origen: OrigenEscena, fichas: Ficha[], fecha = new Date(), envio?: Envio, sueltas = false) {
   return {
     version: VERSION_LOTE, tipo: 'pueblo-3d/lote-campo', municipio, exportado: fecha.toISOString(),
-    origen: { lat: origen.lat, lon: origen.lon, alt: origen.alt },
-    fotos: fichas.map((f) => ({ archivo: archivoDe(f), ...f })),
+    origen: { lat: origen.lat, lon: origen.lon, alt: origen.alt }, envio,
+    fotos: fichas.map(({ compartida: _, ...f }) => ({ archivo: sueltas ? archivoDe(f).slice('fotos/'.length) : archivoDe(f), ...f })),
   };
 }

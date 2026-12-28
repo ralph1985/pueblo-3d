@@ -79,7 +79,7 @@ export default function App() {
       {datos && NOTAS && <Suspense fallback={null}><Notas municipio={__MUNICIPIO__.id} /></Suspense>}
       {datos && <Atribucion atribucion={datos.attribution} />}
       {CAMPO
-        ? <Suspense fallback={null}><Campo municipio={__MUNICIPIO__.id} escena={escena} /></Suspense>
+        ? <Suspense fallback={null}><Campo municipio={__MUNICIPIO__.id} pueblo={__MUNICIPIO__.nombre!} escena={escena} /></Suspense>
         : <Entrada nombre={datos?.origen.nombre} />}
       <Perdido />
     </>

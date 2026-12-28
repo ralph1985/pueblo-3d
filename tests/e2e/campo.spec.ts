@@ -49,7 +49,7 @@ test('modo campo: corregir, elegir casa, disparar, borrar y exportar', async ({ 
   const { context, page, errores, fuera } = await movil(browser);
   try {
     await page.goto(`${scene}/?campo&go&calidad=baja`);
-    await expect(page.getByText('solo salen si las exportas')).toBeVisible();
+    await expect(page.getByText('solo salen si tú las envías')).toBeVisible();
     await page.getByRole('button', { name: 'Empezar' }).tap();
     await norte(page);
     await expect(page.getByText('precisión ±8 m')).toBeVisible();
@@ -112,6 +112,7 @@ test('modo campo: corregir, elegir casa, disparar, borrar y exportar', async ({ 
     await page.getByRole('button', { name: /^Borrar la foto/ }).first().tap();
     await expect(page.getByRole('heading', { name: 'Fotos · 1' })).toBeVisible();
 
+    await page.getByText('Opciones avanzadas').tap();
     await page.getByRole('button', { name: 'Exportar lote' }).tap();
     await expect(page.getByRole('status', { name: 'Estado del lote' })).toContainText('Lote listo: 1 foto');
     const descarga = page.waitForEvent('download');

@@ -1,11 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { olvidar } from '../ajustes';
+import { CONTACTO, RESPONSABLE } from '../contacto';
 import { entrada } from '../entrada';
 import { NOTAS } from '../parametros';
 import './privacidad.css';
-
-/** Quién responde de la web y cómo escribirle. */
-const RESPONSABLE = 'Rafael García', CONTACTO = 'hola@conquense.dev';
 
 /** También si se tomaron en otra visita, con `?notas`. */
 const hayNotas = () => {
@@ -15,6 +13,11 @@ const hayNotas = () => {
 /** Apartado de privacidad dentro del panel de ajustes. */
 export default function Privacidad() {
   const [borrado, setBorrado] = useState(false);
+  // Sin abrir el almacén de fotos, que lo crearía: basta con saber si existe.
+  const [hayFotos, setHayFotos] = useState(false);
+  useEffect(() => {
+    void indexedDB.databases?.().then((b) => setHayFotos(b.some((d) => d.name === 'pueblo-campo')), () => {});
+  }, []);
   const borrar = () => {
     olvidar();
     entrada.sabeMirar = false;
@@ -24,11 +27,14 @@ export default function Privacidad() {
     <details className="privacidad" onToggle={() => setBorrado(false)}>
       <summary>Privacidad</summary>
       <p>Sin cookies, sin analítica y sin publicidad.</p>
-      <p>Tu navegador recuerda la calidad, los efectos, si has visto el tutorial y si ya miras con el pulgar. Nada de eso se envía.</p>
-      <p>La ubicación y la brújula solo funcionan si las activas. La web no las guarda ni las envía.</p>
+      <p>Tu navegador recuerda la calidad, los efectos, si has visto el tutorial, si ya miras con el pulgar y si has aceptado las condiciones para enviar fotos. Nada de eso se envía.</p>
+      <p>La ubicación y la brújula solo funcionan si las activas. La web no las guarda ni las envía, salvo lo que queda anotado en las fotos que tú hagas.</p>
+      <p>Fotografiar casas: las fotos, dónde y cuándo se hicieron y las notas se guardan en este navegador. La web no las sube a ningún sitio; solo salen si tú las envías por correo o las guardas fuera.</p>
+      <p>Si las envías a {CONTACTO}, autorizas a usarlas para mejorar la maqueta. No se publican. Pueden analizarse con herramientas de inteligencia artificial de terceros. El correo llega con tu dirección. Para retirarlas, escribe a esa dirección.</p>
       <p>El alojamiento recibe los datos técnicos de cada visita, como la IP.</p>
       {hayNotas() && <p>Las notas de corrección se quedan en este navegador con el punto donde se toman, que es tu ubicación si la estás siguiendo. El botón de abajo no las borra.</p>}
       <p>Responsable: {RESPONSABLE}. Contacto: <a href={`mailto:${CONTACTO}`}>{CONTACTO}</a></p>
+      {hayFotos && <p>El botón de abajo no borra las fotos que hayas hecho: se borran en «Fotos», dentro de «Fotografiar casas».</p>}
       <button type="button" onClick={borrar}>Borrar lo guardado</button>
       <p role="status">{borrado ? 'Borrado. Todo vuelve a su valor inicial.' : ''}</p>
     </details>

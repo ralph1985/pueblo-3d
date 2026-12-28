@@ -37,9 +37,20 @@ export const guardarFoto = (ficha: Ficha, jpeg: ArrayBuffer) => transaccion('rea
   t.objectStore('fichas').put(ficha);
 });
 
-export const borrarFoto = (id: string) => transaccion('readwrite', (t) => {
-  t.objectStore('imagenes').delete(id);
-  t.objectStore('fichas').delete(id);
+export const borrarFotos = (ids: string[]) => transaccion('readwrite', (t) => {
+  for (const id of ids) {
+    t.objectStore('imagenes').delete(id);
+    t.objectStore('fichas').delete(id);
+  }
+});
+
+/** Un campo más en la ficha: el esquema no cambia y las fotos anteriores no lo tienen. */
+export const marcarCompartidas = (ids: string[], fecha: string) => transaccion('readwrite', (t) => {
+  const fichas = t.objectStore('fichas');
+  for (const id of ids) {
+    const p = fichas.get(id);
+    p.onsuccess = () => { if (p.result) fichas.put({ ...p.result, compartida: fecha }); };
+  }
 });
 
 export const listarFotos = async (municipio: string) =>
