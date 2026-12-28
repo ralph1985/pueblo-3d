@@ -25,6 +25,7 @@
   border: 0; border-radius: var(--radio); background: var(--cal); color: var(--anil); box-shadow: var(--azulejo); cursor: pointer; pointer-events: auto; touch-action: manipulation; }
 .campo-mandos button:focus-visible, .campo-hoja button:focus-visible, .campo-hoja a:focus-visible, .campo-hoja summary:focus-visible, .campo-hoja input:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
 .campo-mandos button:disabled, .campo-hoja button:disabled { opacity: 0.5; cursor: default; }
+.campo-mandos button.campo-toca-enviar { background: var(--anil); color: var(--cal); }
 .campo-mira { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; border: 2px solid var(--cal); box-shadow: 0 0 0 1px var(--tinta); }
 .campo-arriba { position: absolute; left: 8px; top: 8px; max-width: calc(100% - 118px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 @media (orientation: landscape) { .campo-arriba { top: max(8px, env(safe-area-inset-top)); } }
@@ -77,7 +78,6 @@
 .campo-nombre { overflow-wrap: anywhere; }
 .campo-direccion { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 4px 4px 4px 10px; border: 1px solid var(--control); border-radius: var(--radio); }
 .campo-direccion strong { font-size: 15px; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
-.campo-hoja progress { width: 100%; accent-color: var(--anil); }
 .campo-hoja a.boton { justify-content: center; min-height: 44px; padding: 0 14px; border-radius: var(--radio); background: var(--anil); color: var(--cal); font-size: 15px; font-weight: 700; text-decoration: none; }
 .campo-inicio { overflow-y: auto; align-content: safe center; padding-bottom: calc(env(safe-area-inset-bottom) + 34px); }
 .campo-inicio button { width: 100%; }

@@ -1,6 +1,9 @@
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
 import { instalarFixture } from './fixture';
-import { pending, scene } from './settings';
+import { hardware, pending, scene } from './settings';
+
+test.use({ launchOptions: { args: [...(hardware ? ['--use-gl=angle', '--use-angle=gl-egl'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
+  '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } });
 
 /** `acepta` son los tipos que admite canShare; `fin`, cómo termina share. */
 async function movil(browser: Browser, acepta: string[], extra: object = {}) {
@@ -27,28 +30,40 @@ async function movil(browser: Browser, acepta: string[], extra: object = {}) {
 
 const TODO = ['application/zip', 'image/jpeg', 'text/plain'];
 
-/** Fotos de mentira en el almacén, con el formato anterior: sin marca de compartida. */
-async function sembrar(page: Page, tamanos: number[]) {
+/**
+ * Fotos sembradas en el almacén con el formato de la primera versión: sin marca de compartida. Cada una es un
+ * JPEG de verdad de `ancho` x `alto`, con relleno detrás hasta los `mb` pedidos.
+ */
+async function sembrar(page: Page, mb: number[], ancho = 320, alto = 240) {
+  // Sin ?campo la base no se abre: así se crea la versión anterior.
+  await page.goto(`${scene}/?go&calidad=baja`);
+  await page.evaluate(async ({ mb, ancho, alto }) => {
+    const lienzo = document.createElement('canvas');
+    lienzo.width = ancho; lienzo.height = alto;
+    lienzo.getContext('2d')!.fillRect(0, 0, ancho / 2, alto);
+    const jpeg = new Uint8Array(await (await new Promise<Blob>((bien) => lienzo.toBlob((b) => bien(b!), 'image/jpeg'))).arrayBuffer());
+    await new Promise<void>((bien, mal) => {
+      const p = indexedDB.open('pueblo-campo', 1);
+      p.onupgradeneeded = () => {
+        p.result.createObjectStore('fichas', { keyPath: 'id' }).createIndex('municipio', 'municipio');
+        p.result.createObjectStore('imagenes');
+      };
+      p.onerror = () => mal(p.error);
+      p.onsuccess = () => {
+        const t = p.result.transaction(['fichas', 'imagenes'], 'readwrite');
+        mb.forEach((n, i) => {
+          const id = `202605011000${String(i).padStart(5, '0')}-0000`;
+          const datos = new Uint8Array(Math.max(jpeg.length, n * 1e6));
+          datos.set(jpeg);
+          t.objectStore('fichas').put({ id, municipio: 'fixture', fecha: '2026-05-01T10:00:00.000Z', referencia: `casa${i}`, parte: `casa${i}`, ancho, alto, nota: '' });
+          t.objectStore('imagenes').put(datos.buffer, id);
+        });
+        t.oncomplete = () => { p.result.close(); bien(); };
+        t.onerror = () => mal(t.error);
+      };
+    });
+  }, { mb, ancho, alto });
   await page.goto(`${scene}/?campo&go&calidad=baja`);
-  await expect(page.getByRole('button', { name: 'Empezar' })).toBeEnabled();
-  await page.evaluate((mb) => new Promise<void>((bien, mal) => {
-    const p = indexedDB.open('pueblo-campo', 1);
-    p.onupgradeneeded = () => {
-      p.result.createObjectStore('fichas', { keyPath: 'id' }).createIndex('municipio', 'municipio');
-      p.result.createObjectStore('imagenes');
-    };
-    p.onsuccess = () => {
-      const t = p.result.transaction(['fichas', 'imagenes'], 'readwrite');
-      mb.forEach((n, i) => {
-        const id = `2026050110000000${i}-0000`;
-        t.objectStore('fichas').put({ id, municipio: 'fixture', fecha: '2026-05-01T10:00:00.000Z', referencia: `casa${i}`, parte: `casa${i}`, nota: '' });
-        t.objectStore('imagenes').put(new ArrayBuffer(n * 1e6), id);
-      });
-      t.oncomplete = () => { p.result.close(); bien(); };
-      t.onerror = () => mal(t.error);
-    };
-  }), tamanos);
-  await page.reload();
 }
 
 async function abrir(page: Page, n: number) {
@@ -63,7 +78,7 @@ const fin = (page: Page, valor: string) => page.evaluate((v) => { (window as any
 
 test.beforeEach(() => test.skip(!pending, 'usa la escena mínima'));
 
-test('aceptar, compartir en dos correos, marcar y borrar las compartidas', async ({ browser }) => {
+test('aceptar, compartir un correo y dejar el resto pendiente; marcar y borrar las compartidas', async ({ browser }) => {
   const { context, page, errores } = await movil(browser, TODO);
   try {
     await sembrar(page, [10, 7, 10]);
@@ -72,7 +87,8 @@ test('aceptar, compartir en dos correos, marcar y borrar las compartidas', async
     await expect(hoja(page)).toContainText('Procura que no salgan personas ni matrículas.');
     await expect(boton(page, 'Compartir')).toHaveCount(0);
     await boton(page, 'Acepto, continuar').tap();
-    await expect(estado(page, 'Preparación')).toContainText('Correo 1 de 2: 2 fotos, 17 MB');
+    await expect(estado(page, 'Preparación')).toContainText('2 fotos, 17 MB');
+    await expect(hoja(page)).toContainText('Queda 1 foto pendiente para el siguiente correo.');
 
     // Cancelar no marca nada.
     await fin(page, 'AbortError');
@@ -85,14 +101,17 @@ test('aceptar, compartir en dos correos, marcar y borrar las compartidas', async
     await boton(page, 'Compartir').tap();
     await expect(estado(page, 'Envío')).toContainText('no puede saber si el correo ha salido');
     const [, primero] = await leer(page, '__compartido');
-    expect(primero.titulo).toBe('Fotos de casas de Escena de prueba: 2 fotos (correo 1 de 2)');
+    expect(primero.titulo).toBe('Fotos de casas de Escena de prueba: 2 fotos');
     expect(primero.texto).toContain('Para: hola@conquense.dev');
     expect(primero.archivos).toHaveLength(1);
-    expect(primero.archivos[0].nombre).toMatch(/^fotos-fixture-.*-1-de-2\.zip$/);
+    expect(primero.archivos[0].nombre).toMatch(/^fotos-fixture-\d{8}-\d{4}\.zip$/);
     expect(primero.archivos[0].bytes).toBeLessThan(18_100_000);
 
+    await boton(page, 'Volver').tap();
+    await expect(hoja(page).getByText(/Compartida el/)).toHaveCount(2);
+    await expect(hoja(page)).toContainText('Se enviarán 1 foto');
     await page.evaluate(() => { (window as any).__sinPortapapeles = true; });
-    await boton(page, /Seguir con el correo 2/).tap();
+    await boton(page, 'Enviar por correo').tap();
     await boton(page, 'Compartir').tap();
     await expect(hoja(page)).toContainText('No queda nada por compartir');
     await expect(estado(page, 'Copia')).toContainText('No se ha podido copiar');
@@ -109,7 +128,7 @@ test('aceptar, compartir en dos correos, marcar y borrar las compartidas', async
     await expect(hoja(page).getByText(/Compartida el/)).toHaveCount(3);
     await hoja(page).getByRole('checkbox').check();
     await boton(page, 'Enviar por correo').tap();
-    await expect(estado(page, 'Preparación')).toContainText('Correo 1 de 2');
+    await expect(estado(page, 'Preparación')).toContainText('2 fotos');
     await boton(page, 'Volver').tap();
     page.once('dialog', (d) => void d.dismiss());
     await boton(page, 'Borrar las ya compartidas').tap();
@@ -118,6 +137,51 @@ test('aceptar, compartir en dos correos, marcar y borrar las compartidas', async
     await boton(page, 'Borrar las ya compartidas').tap();
     await expect(hoja(page).getByRole('heading', { name: 'Fotos · 0' })).toBeVisible();
     expect(errores).toEqual([]);
+  } finally { await context.close(); }
+});
+
+test('la copia que se envía se reduce y la original sigue entera', async ({ browser }) => {
+  const { context, page, errores } = await movil(browser, ['image/jpeg', 'text/plain']);
+  try {
+    await sembrar(page, [0], 4032, 3024);
+    await abrir(page, 1);
+    await boton(page, 'Enviar por correo').tap();
+    await boton(page, 'Acepto, continuar').tap();
+    await boton(page, 'Compartir').tap();
+    await expect(estado(page, 'Envío')).toContainText('Compartidas');
+    const [{ archivos }] = await leer(page, '__compartido');
+    const medidas = await page.evaluate(() => new Promise<number[]>((bien) => {
+      indexedDB.open('pueblo-campo').onsuccess = (e) => {
+        const p = (e.target as IDBOpenDBRequest).result.transaction('imagenes').objectStore('imagenes').getAll();
+        p.onsuccess = async () => {
+          const i = await createImageBitmap(new Blob([p.result[0]]));
+          bien([i.width, i.height, p.result[0].byteLength]);
+        };
+      };
+    }));
+    expect(medidas.slice(0, 2)).toEqual([4032, 3024]);
+    expect(archivos[1].bytes).toBeLessThan(medidas[2]);
+    expect(errores).toEqual([]);
+  } finally { await context.close(); }
+});
+
+test('desde la tercera foto de una casa se avisa, y al llegar a quince sin enviar se recuerda', async ({ browser }) => {
+  const { context, page } = await movil(browser, TODO, { permissions: ['camera'] });
+  try {
+    await sembrar(page, Array(12).fill(0));
+    await page.getByRole('button', { name: 'Empezar' }).tap();
+    const aviso = page.getByRole('status', { name: 'Fotos' }), disparo = page.getByRole('button', { name: 'Hacer foto' });
+    await expect(page.locator('.campo-casa p')).toContainText('muro-prueba');
+    for (let n = 13; n <= 14; n++) {
+      await disparo.tap();
+      await expect(page.getByRole('button', { name: `Fotos · ${n}` })).toBeVisible();
+    }
+    await expect(aviso).not.toContainText('de esta casa');
+    await disparo.tap();
+    await expect(aviso).toContainText('Ya van 15 sin enviar');
+    await disparo.tap();
+    await expect(aviso).toContainText('Ya van 4 de esta casa');
+    await expect(disparo).toBeEnabled();
   } finally { await context.close(); }
 });
 
@@ -153,9 +217,10 @@ test('sin ZIP compartible, van las fotos sueltas', async ({ browser }) => {
     await abrir(page, 11);
     await boton(page, 'Enviar por correo').tap();
     await boton(page, 'Acepto, continuar').tap();
-    await expect(estado(page, 'Preparación')).toContainText('Correo 1 de 2: 9 fotos');
+    await expect(estado(page, 'Preparación')).toContainText('9 fotos');
+    await expect(hoja(page)).toContainText('Quedan 2 fotos pendientes');
     await boton(page, 'Compartir').tap();
-    await expect(boton(page, /Seguir con el correo 2/)).toBeVisible();
+    await expect(estado(page, 'Envío')).toContainText('Compartidas');
     const [{ archivos }] = await leer(page, '__compartido');
     expect(archivos).toHaveLength(10);
     expect(archivos[0].tipo).toBe('text/plain');

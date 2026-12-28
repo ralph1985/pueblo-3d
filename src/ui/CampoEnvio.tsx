@@ -4,7 +4,8 @@
  * a mano. La web nunca sabe si el correo ha salido.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { asunto, enlaceCorreo, MAXIMO, MAXIMO_SUELTAS, repartir } from '../campo/envio';
+import { asunto, contar, enlaceCorreo, llenarCorreo, MAXIMO_FOTOS, MAXIMO_SUELTAS, type Enviada } from '../campo/envio';
+import { reducir } from '../campo/reducir';
 import { leerImagen } from '../campo/fotos';
 import { archivoDe, documentoLote, type Ficha } from '../campo/lote';
 import { crearZip } from '../campo/zip';
@@ -29,7 +30,6 @@ function modoPosible(): Modo {
 }
 
 const copiar = () => navigator.clipboard?.writeText(CONTACTO) ?? Promise.reject(new Error('sin portapapeles'));
-const contar = (n: number) => `${n} ${n === 1 ? 'foto' : 'fotos'}`;
 
 type Props = {
   municipio: string; pueblo: string; origen: OrigenEscena; fotos: Ficha[];
@@ -46,7 +46,7 @@ export default function CampoEnvio(props: Props) {
       {aceptado ? <Pasos {...props} /> : <>
         <ul className="campo-condiciones">
           <li className="paso">Procura que no salgan personas ni matrículas.</li>
-          <li className="paso">Se envían las fotos, dónde y cuándo se hizo cada una y las notas que hayas escrito.</li>
+          <li className="paso">Se envía una copia reducida de las fotos, dónde y cuándo se hizo cada una y las notas que hayas escrito.</li>
           <li className="paso">Al enviarlas autorizas a usarlas para mejorar la maqueta.</li>
           <li className="paso">Las fotos no se publican.</li>
           <li className="paso">Pueden analizarse con herramientas de inteligencia artificial de terceros.</li>
@@ -59,17 +59,16 @@ export default function CampoEnvio(props: Props) {
   );
 }
 
-type Preparado = { numero: number; fotos: Ficha[]; adjuntos: File[]; modo: Modo };
+type Preparado = { fotos: Ficha[]; adjuntos: File[]; modo: Modo };
 
 function Pasos({ municipio, pueblo, origen, fotos, alCompartir }: Props) {
   const posible = useMemo(modoPosible, []);
-  // El reparto se decide una vez: marcar lo compartido no lo cambia a medio camino.
+  // Qué entra en el correo se decide una vez: marcar lo compartido no lo cambia a medio camino.
   const lote = useRef({ fotos, fecha: new Date() });
-  const [grupos, setGrupos] = useState<Ficha[][]>();
-  const [numero, setNumero] = useState(0);
+  const [copias, setCopias] = useState<Enviada[]>();
   const [modo, setModo] = useState(posible);
   const [preparado, setPreparado] = useState<Preparado>();
-  const [hecho, setHecho] = useState<number[]>([]);
+  const [enviado, setEnviado] = useState(false);
   const [descargado, setDescargado] = useState(false);
   const [aviso, setAviso] = useState('');
   const [copia, setCopia] = useState('');
@@ -78,43 +77,40 @@ function Pasos({ municipio, pueblo, origen, fotos, alCompartir }: Props) {
 
   useEffect(() => {
     let vivo = true;
-    (async () => {
-      const pesadas = [];
-      // De una en una, para no tener todas las imágenes a la vez en memoria.
-      for (const ficha of lote.current.fotos) pesadas.push({ ficha, bytes: (await leerImagen(ficha.id)).length });
-      if (vivo) setGrupos(repartir(pesadas, MAXIMO, posible === 'sueltas' ? MAXIMO_SUELTAS : Infinity).map((g) => g.map((x) => x.ficha)));
-    })().catch((e) => { console.error(e); if (vivo) setFallo(true); });
+    // De una en una, para no tener todas las originales a la vez en memoria.
+    llenarCorreo(lote.current.fotos, async (ficha) => reducir(ficha, await leerImagen(ficha.id)),
+      posible === 'sueltas' ? MAXIMO_SUELTAS : MAXIMO_FOTOS)
+      .then((c) => { if (vivo) setCopias(c); })
+      .catch((e) => { console.error(e); if (vivo) setFallo(true); });
     return () => { vivo = false; };
   }, [posible, intento]);
 
   // Se prepara antes del toque: compartir exige que sea inmediato.
   useEffect(() => {
-    const grupo = grupos?.[numero];
-    if (!grupo) return;
+    if (!copias) return;
     let vivo = true;
     setPreparado(undefined);
     (async () => {
       const { fecha } = lote.current;
       const sello = fecha.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
-      const envio = { id: `${municipio}-${sello}`, parte: numero + 1, total: grupos.length };
-      const datos = JSON.stringify(documentoLote(municipio, origen, grupo, fecha, envio, modo === 'sueltas'), null, 1);
-      const nombre = `fotos-${envio.id}${grupos.length > 1 ? `-${numero + 1}-de-${grupos.length}` : ''}`;
+      const datos = JSON.stringify(documentoLote(municipio, origen, copias.map((c) => c.ficha), fecha, modo === 'sueltas'), null, 1);
+      const nombre = `fotos-${municipio}-${sello}`;
       let adjuntos: File[];
       if (modo === 'sueltas') {
         adjuntos = [new File([datos], `${nombre}.txt`, { type: 'text/plain' })];
-        for (const f of grupo) adjuntos.push(new File([await leerImagen(f.id)], archivoDe(f).slice('fotos/'.length), { type: 'image/jpeg' }));
+        for (const c of copias) adjuntos.push(new File([c.datos], archivoDe(c.ficha).slice('fotos/'.length), { type: 'image/jpeg' }));
       } else {
         const texto = new TextEncoder().encode(datos);
         const zip = await crearZip([
           { nombre: 'lote.json', datos: async () => texto },
-          ...grupo.map((f) => ({ nombre: archivoDe(f), datos: () => leerImagen(f.id) })),
+          ...copias.map((c) => ({ nombre: archivoDe(c.ficha), datos: async () => c.datos })),
         ], fecha);
         adjuntos = [new File([zip], `${nombre}.zip`, { type: 'application/zip' })];
       }
-      if (vivo) setPreparado({ numero, fotos: grupo, adjuntos, modo });
+      if (vivo) setPreparado({ fotos: copias.map((c) => c.ficha), adjuntos, modo });
     })().catch((e) => { console.error(e); if (vivo) setFallo(true); });
     return () => { vivo = false; };
-  }, [grupos, numero, modo, municipio, origen, intento]);
+  }, [copias, modo, municipio, origen]);
 
   if (fallo) return (
     <>
@@ -122,16 +118,14 @@ function Pasos({ municipio, pueblo, origen, fotos, alCompartir }: Props) {
       <button type="button" className="principal" onClick={() => { setFallo(false); setIntento((n) => n + 1); }}>Reintentar</button>
     </>
   );
-  const total = grupos?.length ?? 0;
-  const listo = preparado && preparado.numero === numero && preparado.modo === modo ? preparado : undefined;
-  const titulo = listo ? asunto(pueblo, listo.fotos.length, numero + 1, total) : '';
-  const enviado = hecho.includes(numero);
+  const listo = preparado && preparado.modo === modo ? preparado : undefined;
+  const titulo = listo ? asunto(pueblo, listo.fotos.length) : '';
+  const quedan = listo ? lote.current.fotos.length - listo.fotos.length : 0;
   const anotar = () => {
     if (!listo) return;
-    setHecho((h) => h.includes(numero) ? h : [...h, numero]);
+    setEnviado(true);
     alCompartir(listo.fotos.map((f) => f.id), new Date().toISOString());
   };
-  const irA = (n: number) => { setNumero(n); setDescargado(false); setAviso(''); setCopia(''); };
   const copiarDireccion = () => copiar().then(() => setCopia('Dirección copiada.'), () => setCopia('No se ha podido copiar la dirección: mantén pulsada para copiarla.'));
 
   /** Sin `await` antes de `share`: iOS solo lo permite dentro del toque. Copiar va primero porque no lo gasta. */
@@ -153,16 +147,12 @@ function Pasos({ municipio, pueblo, origen, fotos, alCompartir }: Props) {
     );
   };
 
-  const siguiente = grupos?.findIndex((_, i) => !hecho.includes(i)) ?? -1;
   const suelta = modo !== 'descarga';
   return (
     <>
-      {total > 1 && <>
-        <p>Son demasiadas para un solo correo: se reparten en {total}.</p>
-        <progress max={total} value={hecho.length} aria-label="Correos compartidos" />
-      </>}
       <p role="status" aria-label="Preparación">{!listo ? 'Preparando las fotos…'
-        : `${total > 1 ? `Correo ${numero + 1} de ${total}: ` : ''}${contar(listo.fotos.length)}, ${(listo.adjuntos.reduce((n, a) => n + a.size, 0) / 1e6).toLocaleString('es', { maximumFractionDigits: 1 })} MB`}</p>
+        : `${contar(listo.fotos.length)}, ${(listo.adjuntos.reduce((n, a) => n + a.size, 0) / 1e6).toLocaleString('es', { maximumFractionDigits: 1 })} MB`}</p>
+      {quedan > 0 && <p><strong>{quedan === 1 ? 'Queda 1 foto pendiente' : `Quedan ${quedan} fotos pendientes`} para el siguiente correo.</strong></p>}
       {suelta ? (
         <ol>
           <li className="paso">Pulsa «Compartir» y elige tu correo (Mail, Gmail…).</li>
@@ -191,9 +181,7 @@ function Pasos({ municipio, pueblo, origen, fotos, alCompartir }: Props) {
           {!enviado && <button type="button" onClick={() => { anotar(); setAviso('Anotadas como compartidas.'); }}>Ya he enviado el correo</button>}
         </>}
       </>}
-      {enviado && (siguiente >= 0
-        ? <button type="button" className="principal" onClick={() => irA(siguiente)}>Seguir con el correo {siguiente + 1} de {total}</button>
-        : <p><strong>No queda nada por compartir.</strong></p>)}
+      {enviado && <p><strong>{quedan ? 'Para mandar el resto, vuelve y pulsa «Enviar por correo» otra vez.' : 'No queda nada por compartir.'}</strong></p>}
     </>
   );
 }

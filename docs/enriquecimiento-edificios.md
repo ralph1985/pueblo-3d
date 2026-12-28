@@ -69,10 +69,10 @@ Para abrir el primer lote en Palomares, parte de sus insumos cartográficos, cre
 
 El modo campo (`?campo`, «Fotografiar casas» en los ajustes) exporta las fotos con un `lote.json` (`tipo: pueblo-3d/lote-campo`, `version: 1`) que lleva el municipio, el origen de la escena y, por foto, archivo, referencia, parte, posición, rumbo, vista, lectura del GPS y nota. Llegan por correo de tres formas:
 
-- Un ZIP, o varios de unos 18 MB, cada uno válido por sí solo. Las fotos van en `fotos/`.
-- En los navegadores que no comparten ZIP, las fotos sueltas (nueve como mucho por correo) y un `.txt` con el mismo JSON, donde `archivo` es el nombre sin carpeta.
+- Un ZIP con las fotos en `fotos/`.
+- En los navegadores que no comparten ZIP, las fotos sueltas (nueve como mucho) y un `.txt` con el mismo JSON, donde `archivo` es el nombre sin carpeta.
 - Un ZIP descargado y adjuntado a mano.
 
-En los envíos por correo, `envio` indica `id`, `parte` y `total`: los correos con el mismo `id` forman un envío. El campo es opcional, así que la versión del formato no cambia.
+Cada envío es un solo correo, con 15 fotos como mucho y menos de 18 MB. Las fotos viajan reducidas a 2500 px de lado mayor: en esos casos `ancho` y `alto` son los de la copia y `original` guarda las medidas y los bytes de la que sigue en el móvil. «Guardar o compartir el ZIP», en las opciones avanzadas, lleva todas las originales.
 
 Guarda los originales fuera de Git. Quien envía autoriza a usar las fotos para mejorar la maqueta, no a publicarlas, y puede retirarlas escribiendo a la dirección de contacto.

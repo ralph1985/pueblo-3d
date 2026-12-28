@@ -4,7 +4,7 @@ import type { Datos } from '../datos';
 import type { Pueblo } from '../mundo/ensamblar';
 import { crearCorrector } from '../campo/desvio';
 import { getCasa, setCasa, useCasa } from '../campo/estado';
-import { porEnviar } from '../campo/envio';
+import { MAXIMO_FOTOS, porEnviar } from '../campo/envio';
 import { borrarFotos, guardarFoto, leerImagen, listarFotos, marcarCompartidas } from '../campo/fotos';
 import { archivoDe, crearFicha, documentoLote, referenciaDe, type Ficha } from '../campo/lote';
 import { crearZip } from '../campo/zip';
@@ -15,6 +15,8 @@ import './campo.css';
 const OJOS = 1.65;
 /** Al alejarse estos metros, la casa elegida a mano se suelta: si no, las fotos siguientes llevarían su referencia. */
 const SOLTAR = 12;
+/** Desde estas fotos de la misma casa se avisa: más no suelen aportar. */
+const BASTAN = 3;
 const PRIVACIDAD = 'Las fotos se quedan en este móvil y solo salen si tú las envías o las guardas fuera. Envíalas al terminar: el navegador puede borrar lo guardado.';
 
 type Escena = { datos: Datos; pueblo: Pueblo };
@@ -270,7 +272,11 @@ export default function Campo({ municipio, pueblo, escena }: { municipio: string
       await guardarFoto(ficha, jpeg);
       setFotos((f) => [...f, ficha]);
       setPendiente(null);
-      setAviso(`Foto guardada${ficha.referencia ? ` · ${ficha.referencia}` : ''}`);
+      const misma = ficha.referencia ? fotos.filter((x) => x.referencia === ficha.referencia).length + 1 : 0;
+      const sinEnviar = fotos.filter((x) => !x.compartida).length + 1;
+      setAviso(`Foto guardada${ficha.referencia ? ` · ${ficha.referencia}` : ''}${
+        sinEnviar === MAXIMO_FOTOS ? `. Ya van ${MAXIMO_FOTOS} sin enviar: mándalas desde «Fotos».`
+          : misma >= BASTAN ? `. Ya van ${misma} de esta casa: no hacen falta muchas más.` : ''}`);
     } catch {
       setPendiente({ ficha, jpeg });
       setAviso('');
@@ -345,7 +351,7 @@ export default function Campo({ municipio, pueblo, escena }: { municipio: string
           <div className="campo-botones">
             <button type="button" aria-expanded={nota !== null} onClick={() => setNota(nota === null ? '' : null)}>{nota?.trim() ? 'Nota ✓' : 'Nota'}</button>
             <button type="button" onClick={centrar} title={guiado ? 'Quita las correcciones de posición y rumbo' : 'Quita la corrección del rumbo'}>Centrar</button>
-            <button type="button" onClick={() => setLista(true)}>Fotos · {fotos.length}</button>
+            <button type="button" className={fotos.filter((f) => !f.compartida).length >= MAXIMO_FOTOS ? 'campo-toca-enviar' : undefined} onClick={() => setLista(true)}>Fotos · {fotos.length}</button>
           </div>
         </div>
       )}
@@ -417,7 +423,8 @@ function Lista({ municipio, pueblo, datos, fotos, alCerrar, alBorrar, alComparti
           <header><h2>Fotos · {fotos.length}</h2><button type="button" onClick={alCerrar}>Cerrar</button></header>
           <p>{PRIVACIDAD}</p>
           <button type="button" className="principal" disabled={!elegidas.length} onClick={() => setEnviando(elegidas)}>Enviar por correo</button>
-          <p>{!fotos.length ? 'Todavía no hay fotos.' : !elegidas.length ? 'Ya has compartido todas las fotos.' : `Se enviarán ${elegidas.length === 1 ? '1 foto' : `${elegidas.length} fotos`}.`}</p>
+          <p>{!fotos.length ? 'Todavía no hay fotos.' : !elegidas.length ? 'Ya has compartido todas las fotos.' : elegidas.length > MAXIMO_FOTOS ? `Hay ${elegidas.length}. Cada correo lleva como mucho ${MAXIMO_FOTOS}: las demás esperan al siguiente.`
+            : `Se enviarán ${elegidas.length === 1 ? '1 foto' : `${elegidas.length} fotos`}.`}</p>
           {compartidas.length > 0 && <>
             <label className="campo-casilla"><input type="checkbox" checked={todas} onChange={(e) => setTodas(e.target.checked)} />Incluir las ya compartidas ({compartidas.length})</label>
             <button type="button" onClick={() => void borrarCompartidas()}>Borrar las ya compartidas</button>

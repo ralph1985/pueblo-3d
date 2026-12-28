@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { MAXIMO, MAXIMO_SUELTAS, asunto, enlaceCorreo, porEnviar, repartir } from '../../src/campo/envio.ts';
+import { MAXIMO, MAXIMO_FOTOS, MAXIMO_SUELTAS, asunto, enlaceCorreo, llenarCorreo, medidas, porEnviar } from '../../src/campo/envio.ts';
 import { aceptarEnvio, borrarPreferencias, envioAceptado } from '../../src/preferencias.ts';
 import { TOPE, VELOCIDAD, crearCorrector, limite, paso, recortar, rumbo } from '../../src/campo/desvio.ts';
 import { archivoDe, coordenadas, crearFicha, documentoLote } from '../../src/campo/lote.ts';
@@ -108,22 +108,39 @@ test('el ZIP se abre con una herramienta ajena y conserva los bytes', async () =
   } finally { rmSync(carpeta, { recursive: true, force: true }); }
 });
 
-test('las fotos se reparten en correos sin descartar ninguna', () => {
-  const de = (...mb) => mb.map((n, i) => ({ id: i, bytes: n * 1e6 }));
-  const ids = (g) => g.map((x) => x.map((f) => f.id));
-  assert.deepEqual(repartir([]), []);
-  assert.deepEqual(ids(repartir(de(5, 5, 5))), [[0, 1, 2]]);
-  assert.deepEqual(ids(repartir(de(8, 8, 8, 1))), [[0, 1], [2, 3]]);
-  // Una mayor que el máximo va sola.
-  assert.deepEqual(ids(repartir(de(1, 30, 1))), [[0], [1], [2]]);
-  assert.deepEqual(repartir(de(...Array(20).fill(0.1)), MAXIMO, MAXIMO_SUELTAS).map((g) => g.length), [9, 9, 2]);
-  for (const g of repartir(de(...Array(40).fill(3.7)))) assert.ok(g.reduce((n, f) => n + f.bytes, 0) <= MAXIMO);
+test('la copia para el correo nunca amplía', () => {
+  assert.deepEqual(medidas(4032, 3024), [2500, 1875]);
+  assert.deepEqual(medidas(3024, 4032), [1875, 2500]);
+  assert.deepEqual(medidas(1920, 1440), [1920, 1440]);
+});
+
+test('un envío es un correo: tope de fotos y de peso, preparando de una en una', async () => {
+  const preparadas = [];
+  let a_la_vez = 0;
+  const llenar = async (mb, ...tope) => {
+    preparadas.length = 0;
+    const caben = await llenarCorreo(mb.map((n, i) => ({ i, n })), async ({ i, n }) => {
+      assert.equal(++a_la_vez, 1);
+      await null;
+      a_la_vez--;
+      preparadas.push(i);
+      return { i, bytes: n * 1e6 };
+    }, ...tope);
+    assert.ok(caben.length === 1 || caben.reduce((t, f) => t + f.bytes, 0) <= MAXIMO);
+    return caben.map((f) => f.i);
+  };
+  assert.deepEqual(await llenar([]), []);
+  assert.equal((await llenar(Array(40).fill(0.5))).length, MAXIMO_FOTOS);
+  assert.equal(preparadas.length, MAXIMO_FOTOS);
+  assert.deepEqual(await llenar([8, 8, 8, 1]), [0, 1]);
+  assert.equal(preparadas.length, 3);
+  assert.deepEqual(await llenar([30, 1]), [0]);
+  assert.equal((await llenar(Array(11).fill(0.1), MAXIMO_SUELTAS)).length, MAXIMO_SUELTAS);
 });
 
 test('el asunto y el mailto dicen qué es y recuerdan adjuntar', () => {
-  assert.equal(asunto('Palomares del Campo', 1, 1, 1), 'Fotos de casas de Palomares del Campo: 1 foto');
-  assert.equal(asunto('Peña', 4, 2, 3), 'Fotos de casas de Peña: 4 fotos (correo 2 de 3)');
-  const url = enlaceCorreo('a@b.dev', asunto('Peña & Río', 2, 1, 1), 'fotos-x.zip');
+  assert.equal(asunto('Palomares del Campo', 1), 'Fotos de casas de Palomares del Campo: 1 foto');
+  const url = enlaceCorreo('a@b.dev', asunto('Peña & Río', 2), 'fotos-x.zip');
   assert.ok(url.startsWith('mailto:a@b.dev?subject='));
   assert.ok(!url.includes('+') && !url.includes(' '));
   const q = new URL(url).searchParams;
@@ -135,12 +152,13 @@ test('las fotos anteriores, sin marca, están por enviar; la marca no sale en el
   const vieja = crearFicha(toma, new Date('2026-05-01T10:00:00Z'), 0.1);
   const nueva = { ...crearFicha(toma, new Date('2026-05-02T10:00:00Z'), 0.2), compartida: '2026-05-03T00:00:00.000Z' };
   assert.deepEqual(porEnviar([vieja, nueva], false), [vieja]);
-  assert.deepEqual(porEnviar([vieja, nueva], true), [vieja, nueva]);
-  const lote = documentoLote('fixture', origen, [nueva], new Date(), { id: 'x', parte: 2, total: 3 });
-  assert.deepEqual(lote.envio, { id: 'x', parte: 2, total: 3 });
+  // Las ya compartidas van detrás: no quitan el sitio a las nuevas.
+  assert.deepEqual(porEnviar([nueva, vieja], true), [vieja, nueva]);
+  const lote = documentoLote('fixture', origen, [{ ...nueva, original: { ancho: 4032, alto: 3024, bytes: 5 } }]);
+  assert.deepEqual(lote.fotos[0].original, { ancho: 4032, alto: 3024, bytes: 5 });
   assert.equal(lote.version, 1);
   assert.equal('compartida' in lote.fotos[0], false);
-  assert.equal(documentoLote('fixture', origen, [vieja], new Date(), undefined, true).fotos[0].archivo, archivoDe(vieja).slice(6));
+  assert.equal(documentoLote('fixture', origen, [vieja], new Date(), true).fotos[0].archivo, archivoDe(vieja).slice(6));
 });
 
 test('la aceptación se recuerda y se borra con lo demás', () => {
