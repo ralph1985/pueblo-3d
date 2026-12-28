@@ -1341,6 +1341,7 @@ def main():
                  'licencia': 'CC BY 4.0', 'url': 'https://www.scne.es'},
                 {'nombre': 'OpenStreetMap', 'licencia': 'ODbL 1.0',
                  'url': 'https://www.openstreetmap.org/copyright'},
+                *CONFIG.get('creditos', []),
             ],
         },
     }

@@ -8,7 +8,7 @@ async function abrir(page: Page, query = 'modelo=original') {
 }
 
 async function esperarEstado(page: Page, listo: boolean) {
-  const entrar = page.getByRole('button', { name: listo ? 'Entrar' : 'No se han podido cargar los datos', exact: true });
+  const entrar = page.getByRole('button', { name: listo ? 'Bajar a la calle' : 'No se ha podido cargar el pueblo', exact: true });
   await expect(entrar).toBeVisible();
   if (listo) await expect(entrar).toBeEnabled();
   else await expect(entrar).toBeDisabled();

@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BufferGeometry, DoubleSide, type DirectionalLight, type Material, type Mesh, MeshStandardMaterial, type MeshStandardMaterialParameters } from 'three';
 import { type Datos } from '../datos';
-import { CALIDAD_AUTOMATICA, CALIDAD_BAJA, NOTAS, SIN, TACTIL, setUi, useUi } from '../entrada';
+import { setAjustes, useAjustes, useCalidadBaja, useEfecto } from '../ajustes';
+import { setUi } from '../entrada';
+import { MEDIR, NOTAS, TACTIL } from '../parametros';
 import { Ambiente, useAmbiente } from './Ambiente';
 import { conAparejo, conTerreno, materialMuros } from './aparejo';
 import { Arboles } from './Arboles';
@@ -19,36 +21,34 @@ import { Matas } from './Matas';
 import { Mirada } from './Mirada';
 import { Hierba } from './Hierba';
 
-const CERCA = CALIDAD_BAJA ? 70 : 150;
-/** Sin relieve ni ruido en los materiales. */
-const LISO = CALIDAD_BAJA || SIN.has('relieve');
-
-/** Materiales del pueblo: farolas y oclusión, y sobre ellas el aspecto de cada superficie. */
-function materialesPueblo() {
+/** Materiales del pueblo: farolas y oclusión, y sobre ellas el aspecto de cada superficie. `liso`: sin relieve ni ruido. */
+function materialesPueblo(liso: boolean) {
   const base = (p: MeshStandardMaterialParameters) => Object.assign(
     new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0, ...p }), { onBeforeCompile: iluminar });
   const encima = (n: number) => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n });
   return {
-    muros: materialMuros(LISO),
+    muros: materialMuros(liso),
     entorno: base({}),
     mobiliario: base({ roughness: 0.9, side: DoubleSide, ...encima(3) }),
-    casco: conTerreno(base({}), LISO),
-    calles: conAparejo(base(encima(2)), LISO),
-    urbano: conAparejo(base({ roughness: 0.9, side: DoubleSide, ...encima(3) }), LISO),
+    casco: conTerreno(base({}), liso),
+    calles: conAparejo(base(encima(2)), liso),
+    urbano: conAparejo(base({ roughness: 0.9, side: DoubleSide, ...encima(3) }), liso),
   };
 }
 
 function Detalles({ trozos, sombras, estado }: { trozos: { x: number; z: number; g: BufferGeometry }[]; sombras: boolean; estado: Estado }) {
   const refs = useRef<(Mesh | null)[]>([]);
+  const cerca = useCalidadBaja() ? 70 : 150, reflejos = useEfecto('reflejos');
   const mat = useMemo(() => {
     const m = Object.assign(new MeshStandardMaterial({
       vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0, side: DoubleSide,
       polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
     }), { onBeforeCompile: iluminar });
-    return CALIDAD_BAJA || SIN.has('reflejos') ? m : conCristal(m, estado);
-  }, [estado]);
+    return reflejos ? conCristal(m, estado) : m;
+  }, [estado, reflejos]);
+  useEffect(() => () => mat.dispose(), [mat]);
   useFrame(({ camera }) => {
-    const lim = CERCA + TROZO * 0.71;
+    const lim = cerca + TROZO * 0.71;
     trozos.forEach((t, i) => {
       const m = refs.current[i];
       if (m) m.visible = Math.hypot(t.x - camera.position.x, t.z - camera.position.z) < lim && camera.position.y < 400;
@@ -64,12 +64,10 @@ function Trozos({ trozos, ...resto }: { trozos: BufferGeometry[]; name: string; 
   return <>{trozos.map((g, i) => <mesh key={i} geometry={g} {...resto} />)}</>;
 }
 
-const MEDIR = new URLSearchParams(location.search).has('perf');
-
 function Medidor({ montaje, tiempos }: { montaje: number; tiempos: Record<string, number> }) {
   const { gl, scene } = useThree();
   const acc = useRef({ t: 0, n: 0, peor: 0 });
-  useEffect(() => { Object.assign(window, { __escena: scene }); }, [scene]);
+  useEffect(() => { Object.assign(window, { __escena: scene, __ajustar: setAjustes }); }, [scene]);
   useFrame((_, dt) => {
     const a = acc.current;
     a.t += dt; a.n++; a.peor = Math.max(a.peor, dt);
@@ -131,16 +129,18 @@ function Contexto() {
 export function Mundo({ datos, pueblo, alCompilar }: { datos: Datos; pueblo: Pueblo; alCompilar: () => void }) {
   const sol = useRef<DirectionalLight>(null);
   const { casco, entorno, edificios, detalles, tapias, urbano, mobiliario, cables, faroles, oclusion, calles, paredes, libre, obstaculos, suelo, montaje, tiempos } = pueblo;
-  const materiales = useMemo(materialesPueblo, []);
-  const sombras = useUi((u) => u.recorte.sombras), conOclusion = useUi((u) => u.recorte.oclusion), conHierba = useUi((u) => u.recorte.hierba);
-  useLayoutEffect(() => oclusion && conOclusion ? aplicarOclusion(oclusion) : undefined, [oclusion, conOclusion]);
+  const calidad = useAjustes((a) => a.calidad), relieve = useEfecto('relieve');
+  const materiales = useMemo(() => materialesPueblo(!relieve), [relieve]);
+  useEffect(() => () => { for (const m of Object.values(materiales)) m.dispose(); }, [materiales]);
+  const { sombras, oclusion: conOclusion, hierba: conHierba } = useAjustes((a) => a.recorte);
+  useLayoutEffect(() => conOclusion ? aplicarOclusion(oclusion()) : undefined, [oclusion, conOclusion]);
   const ambiente = useAmbiente(datos.origen);
 
   return (
     <>
       <Ambiente estado={ambiente} sol={sol} sombras={sombras} />
       <Farolas faroles={faroles} estado={ambiente} />
-      {CALIDAD_AUTOMATICA && <CalidadAutomatica />}
+      {calidad === 'automatica' && <CalidadAutomatica />}
       {NOTAS && <Mirada datos={datos} />}
       <Contexto />
       <Arranque alCompilar={alCompilar} />
@@ -157,7 +157,7 @@ export function Mundo({ datos, pueblo, alCompilar }: { datos: Datos; pueblo: Pue
         <lineBasicMaterial color="#2a2623" />
       </lineSegments>
       <Arboles datos={datos} suelo={suelo} sombras={sombras} />
-      {!CALIDAD_BAJA && <Matas datos={datos} suelo={suelo} />}
+      {calidad !== 'baja' && <Matas datos={datos} suelo={suelo} />}
       {conHierba && <Hierba datos={datos} suelo={suelo} />}
       <Jugador datos={datos} suelo={suelo} paredes={paredes} libre={libre} sol={sol} haciaLuz={ambiente.haciaLuz} obstaculos={obstaculos} />
     </>

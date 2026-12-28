@@ -38,7 +38,7 @@ test('en el móvil, arrastrar desde un botón mira sin pulsarlo y «Atrás» vue
     const page = await context.newPage();
     await instalarFixture(page);
     await page.goto(`${scene}/`);
-    await page.getByRole('button', { name: 'Entrar' }).tap();
+    await page.getByRole('button', { name: /^Bajar a la calle$/ }).tap();
     const boton = page.getByRole('button', { name: 'Vista aérea', exact: true });
     await expect(boton).toBeVisible();
     const caja = (await boton.boundingBox())!;
@@ -49,10 +49,18 @@ test('en el móvil, arrastrar desde un botón mira sin pulsarlo y «Atrás» vue
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect(boton).toBeVisible();
     await expect.poll(() => page.evaluate(() => localStorage.getItem('pueblo-mira'))).toBe('1');
+    // Desde «Ajustes» tampoco se abre el panel al arrastrar.
+    const ajustes = page.getByRole('button', { name: 'Ajustes', exact: true });
+    const otra = (await ajustes.boundingBox())!;
+    const ax = otra.x + otra.width / 2, ay = otra.y + otra.height / 2;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: ax, y: ay, id: 1 }] });
+    for (const d of [15, 40, 70]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: ax - d, y: ay, id: 1 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByRole('button', { name: 'Abrir plano' }).tap();
     await page.goBack();
     await expect(page.getByRole('button', { name: 'Abrir plano' })).toBeVisible();
     await page.goBack();
-    await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Continuar$/ })).toBeVisible();
   } finally { await context.close(); }
 });

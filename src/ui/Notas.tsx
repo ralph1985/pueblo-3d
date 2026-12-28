@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { TACTIL, abrirNota, capturarRaton, entrada, getUi, mirada, setUi, useUi } from '../entrada';
+import { abrirNota, capturarRaton, entrada, getUi, mirada, setUi, useUi } from '../entrada';
+import { TACTIL } from '../parametros';
 import { enlaceVista, guardarNotas, leerNotas, type Mirada, type Nota } from '../notas';
 import './notas.css';
 
