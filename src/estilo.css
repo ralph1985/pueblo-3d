@@ -86,15 +86,5 @@ canvas { display: block; touch-action: none; }
   background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); z-index: 5; pointer-events: none; }
 .aviso-raton { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); z-index: 6; pointer-events: none;
   background: rgba(46, 38, 29, 0.82); color: #f6efe2; border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 600; }
-@keyframes tuto-entra { from { opacity: 0; transform: translate(-50%, 24px) scale(0.96); } }
-@keyframes tuto-sale { 0%, 55% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -14px); } }
-@keyframes tuto-bien { from { transform: scale(0.4); opacity: 0; } }
-.tecla { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; margin: 2px; border-radius: 7px;
-  background: #f6efe2; color: #2e261d; font-weight: 700; font-size: 14px; box-shadow: 0 3px 0 #9a8a74; transition: all .08s; vertical-align: middle; }
-@keyframes tuto-latido { 0%, 70%, 100% { transform: none; box-shadow: 0 3px 0 #9a8a74; } 80% { transform: translateY(3px); box-shadow: 0 0 0 #9a8a74; background: #ffd98a; } }
-@keyframes tuto-vaiven { 0%, 100% { transform: translateX(-9px) rotate(-4deg); } 50% { transform: translateX(9px) rotate(4deg); } }
-@keyframes tuto-joy { 0%, 100% { transform: none; } 30% { transform: translateY(-8px); } 60% { transform: translateX(8px); } }
-@keyframes tuto-pega { 0%, 20% { transform: rotate(-6deg) translateY(-10px) scale(1.1); opacity: 0; } 40%, 100% { transform: rotate(-6deg); opacity: 1; } }
-@keyframes tuto-anillo { 0% { box-shadow: 0 0 0 0 rgba(255, 200, 90, 0.95); } 100% { box-shadow: 0 0 0 14px rgba(255, 200, 90, 0); } }
 @keyframes casa-entra { from { opacity: 0; transform: translate(-50%, 6px); } }
 @keyframes casa-aviso { 0% { opacity: 0; transform: translate(-50%, 6px); } 8%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }

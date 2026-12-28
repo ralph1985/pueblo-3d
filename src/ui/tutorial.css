@@ -1,0 +1,27 @@
+/* Abajo a la izquierda, lejos del plano, de los botones y del aviso del ratón. */
+.tutorial { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: calc(34px + env(safe-area-inset-bottom)); z-index: 9;
+  width: min(340px, calc(100vw - 24px)); padding: 12px 14px; border-radius: 16px; background: rgba(246, 239, 226, 0.96);
+  box-shadow: 0 8px 26px rgba(40, 25, 10, 0.28); animation: tuto-entra 0.25s ease-out; }
+.tutorial.volando { bottom: calc(68px + env(safe-area-inset-bottom)); }
+.tutorial header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tutorial h2 { margin: 0; font-size: 17px; color: #8a4b32; }
+.tutorial header span, .tutorial small { font-size: 12px; color: #6f604c; }
+.tutorial p { margin: 6px 0 10px; font-size: 14px; line-height: 1.45; }
+.tutorial div { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tutorial button { font: inherit; font-size: 14px; font-weight: 600; min-width: 44px; min-height: 44px; padding: 8px 14px; border: 0;
+  border-radius: 999px; background: transparent; color: #653c29; cursor: pointer; }
+.tutorial button.principal { background: #a8664c; color: #fff; }
+.tutorial button:focus-visible { outline: 3px solid #2e261d; outline-offset: 2px; }
+.tecla { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 6px; background: #fff;
+  color: #2e261d; font: inherit; font-weight: 700; font-size: 12px; box-shadow: 0 2px 0 #9a8a74; vertical-align: middle; }
+.tutorial-anuncio { position: fixed; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* En táctil, por encima del mando izquierdo. */
+.tutorial.dedo { bottom: calc(170px + env(safe-area-inset-bottom)); }
+/* Móvil apaisado: entre el mando y la columna de la derecha. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .tutorial.dedo { left: calc(214px + env(safe-area-inset-left)); right: calc(150px + env(safe-area-inset-right)); width: auto; max-width: 360px;
+    margin: 0 auto; bottom: calc(26px + env(safe-area-inset-bottom)); padding: 8px 12px; }
+  .tutorial.dedo p { margin: 4px 0 6px; font-size: 13px; line-height: 1.35; }
+}
+@keyframes tuto-entra { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) { .tutorial { animation: none; } }
