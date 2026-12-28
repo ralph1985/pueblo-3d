@@ -17,8 +17,8 @@ async function cargar(page: Page, params = '') {
   await page.goto(`${scene}/?calidad=baja&${params}`);
   await expect(page.locator('canvas[data-engine]')).toBeVisible();
 }
-async function entrar(page: Page) {
-  await page.getByRole('button', { name: /^Bajar a la calle$/ }).click({ timeout: 60_000 });
+async function entrar(page: Page, nombre = 'Bajar a la calle') {
+  await page.getByRole('button', { name: nombre, exact: true }).click({ timeout: 60_000 });
 }
 
 test.describe('en ordenador', () => {
@@ -63,7 +63,7 @@ test.describe('en ordenador', () => {
     expect(await page.evaluate(() => localStorage.getItem('pueblo-tutorial'))).toBeNull();
     // Chromium no deja capturar el ratón otra vez justo después de soltarlo.
     await page.waitForTimeout(1500);
-    await entrar(page);
+    await entrar(page, 'Continuar');
     await paso(page, 'Andar');
     // Intro sobre un botón enfocado es del botón y no salta dos pasos.
     await tutorial(page).getByRole('button', { name: 'Siguiente' }).press('Enter');

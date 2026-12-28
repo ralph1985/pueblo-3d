@@ -61,6 +61,6 @@ test('en el móvil, arrastrar desde un botón mira sin pulsarlo y «Atrás» vue
     await page.goBack();
     await expect(page.getByRole('button', { name: 'Abrir plano' })).toBeVisible();
     await page.goBack();
-    await expect(page.getByRole('button', { name: /^Bajar a la calle$/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Continuar$/ })).toBeVisible();
   } finally { await context.close(); }
 });
