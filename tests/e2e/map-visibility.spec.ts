@@ -34,7 +34,7 @@ test('el mapa ejecuta su bucle de dibujo solo mientras está montado', async ({ 
   });
 
   await page.goto(`${scene}/?calidad=baja`);
-  const entrar = page.getByRole('button', { name: 'Entrar', exact: true });
+  const entrar = page.getByRole('button', { name: /^Bajar a la calle$/ });
   const mapa = page.getByRole('button', { name: 'Abrir plano' });
   await expect(entrar).toBeEnabled();
   await expect(mapa).toHaveCount(0);

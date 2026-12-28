@@ -34,5 +34,12 @@
     "way/998233833": "Piscina municipal",
     "way/998233835": "Pista deportiva de la piscina",
     "way/998233838": "Frontón"
-  }
+  },
+  "creditos": [
+    {
+      "nombre": "Escudo municipal: web del Ayuntamiento de Belmontejo",
+      "licencia": "Sin licencia publicada",
+      "url": "https://belmontejo.dipucuenca.es/"
+    }
+  ]
 }

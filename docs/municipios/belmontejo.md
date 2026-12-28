@@ -41,6 +41,14 @@ Catastro devolvió 434 edificios, 781 partes y 783 parcelas únicas. Las dos cap
 
 La aparición se sitúa en la parte abierta de la Plaza de la Fuente, en `39.8218602, -2.3445918`, con rumbo 338° hacia el paso abierto al noroeste. En el modelo queda a 15,5 m de la huella de edificación más cercana y a 5,7 m del cerramiento generado más próximo. Se comprueba la transitabilidad en el visor. La accesibilidad física de la plaza no se ha auditado.
 
+## Escudo municipal
+
+Los iconos de la web (`favicon.ico`, `favicon.png` y `apple-touch-icon.png`) salen del escudo que publica la [web del Ayuntamiento](https://belmontejo.dipucuenca.es/images/ESCUDO.png), consultada el 28 de diciembre de 2026. Se recortó el rótulo y se cambió el tamaño. El original mide 68 × 94 px, por lo que el icono grande pierde nitidez.
+
+La web no publica licencia ni aviso legal para esa imagen. Rafa decidió usarla como símbolo del municipio. No está cubierta por la licencia del código, y su uso no indica respaldo del Ayuntamiento. Si el Ayuntamiento lo pide, se retira y se vuelve al icono genérico.
+
+La autoría se añadió a mano en `pueblo.json`, igual que en `creditos` de `config.json`. La geometría no cambia.
+
 ## Datos generados
 
 - 780 partes de edificios correspondientes a 434 referencias catastrales.
@@ -50,7 +58,7 @@ La aparición se sitúa en la parte abierta de la Plaza de la Fuente, en `39.821
 
 | Archivo | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `pueblo.json` | 217 871 | `ac9ad3e676c56c6d29da5a3bbb8b73744cc69e7f4a66737d788fa820f1e0b9b5` |
+| `pueblo.json` | 218 016 | `af092afa850dabafd1cae959b885788e048c47348c2262868aec486333f7d092` |
 | `terreno.bin` | 351 844 | `0adbfb072f95873d709443f948b015511e69e46b51a6bb2ad6ca3d0ddf29308f` |
 
 ## Limitaciones

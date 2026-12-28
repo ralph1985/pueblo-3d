@@ -1,6 +1,6 @@
 import { useUi, type EstadoBrujula, type EstadoGps } from '../entrada';
 
-const BRUJULA: Record<EstadoBrujula, string> = {
+export const BRUJULA: Record<EstadoBrujula, string> = {
   buscando: 'Brújula: esperando al sensor…',
   activa: 'Brújula · arrastra para ajustar',
   'sin-norte': 'Sin norte: arrastra para ajustar',
@@ -9,7 +9,7 @@ const BRUJULA: Record<EstadoBrujula, string> = {
   'sin-sensor': 'Este dispositivo no ofrece orientación',
 };
 
-function texto(g: EstadoGps) {
+export function texto(g: EstadoGps) {
   switch (g.estado) {
     case 'buscando': return 'GPS: buscando señal…';
     case 'activo': return `GPS · precisión ±${Math.round(g.precision)} m`;
