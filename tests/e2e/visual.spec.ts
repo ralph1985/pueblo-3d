@@ -49,7 +49,8 @@ const VISTAS = {
 
 test.describe('regresión visual', () => {
   test.skip(!pending || hardware, 'referencias de la escena sintética con SwiftShader');
-  test.use({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 1 });
+  // Con movimiento reducido, nubes y vegetación quedan quietas.
+  test.use({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 1, contextOptions: { reducedMotion: 'reduce' } });
 
   for (const [nombre, [camara, instante]] of Object.entries(VISTAS)) {
     test(`la vista ${nombre} coincide con su referencia`, async ({ page }) => {

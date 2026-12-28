@@ -5,11 +5,13 @@ import { DoubleSide, FrontSide, MeshStandardMaterial, Vector2 } from 'three';
 import { iluminar } from './iluminar';
 
 const QUIETO = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+/** El sistema pide menos movimiento. */
+export const quieto = () => QUIETO?.matches ?? false;
 const AIRE = { uAire: { value: 0 }, uMece: { value: 1 } };
 
 /** El reloj del viento; sin balanceo si el sistema pide menos movimiento. */
 export function soplar(t: number) {
-  AIRE.uMece.value = QUIETO?.matches ? 0 : 1;
+  AIRE.uMece.value = quieto() ? 0 : 1;
   AIRE.uAire.value = t % 3600;
 }
 

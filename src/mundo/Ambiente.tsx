@@ -8,6 +8,7 @@ import { CALIDAD_BAJA, SIN, TACTIL, URL_ } from '../entrada';
 import { actualizarAmbiente, crearAmbiente, instante, leerHora, type Ambiente as Estado } from './hora';
 import { LADO, ruidoNubes } from './nubes';
 import { sombrasDe } from './sombras';
+import { quieto } from './vegetacion';
 
 const { alcance, mapa } = sombrasDe(TACTIL);
 const HORA = leerHora(URL_.get('hora'));
@@ -96,7 +97,7 @@ function Cielo({ estado }: { estado: Estado }) {
   useFrame(({ clock }) => {
     ref.current?.position.copy(camera.position);
     mat.uniforms.cobertura.value = estado.nubes;
-    mat.uniforms.deriva.value = clock.elapsedTime * .0012;
+    mat.uniforms.deriva.value = quieto() ? 0 : clock.elapsedTime * .0012;
     mat.uniforms.noche.value = estado.noche;
     mat.uniforms.fase.value = estado.fraccionLuna;
     // Bajo el horizonte no se pinta.
