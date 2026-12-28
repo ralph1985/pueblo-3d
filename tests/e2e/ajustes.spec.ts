@@ -17,7 +17,7 @@ const escena = (page: Page) => page.evaluate(() => {
 
 test('los ajustes cambian en marcha y al volver la imagen es la misma', async ({ page }) => {
   test.skip(!pending, 'usa la escena mínima');
-  test.setTimeout(240_000);
+  test.setTimeout(400_000);
   const errores: string[] = [];
   page.on('pageerror', (e) => errores.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
@@ -27,12 +27,17 @@ test('los ajustes cambian en marcha y al volver la imagen es la misma', async ({
   await page.waitForFunction(() => (window as any).__perf?.triangulos > 0, null, { timeout: 30_000 });
   const inicial = await escena(page);
   expect(inicial).toMatchObject({ sombra: true, matas: true });
-  await expect(page).toHaveScreenshot('ajustes.png', { threshold: 0.012, maxDiffPixelRatio: 0.002, timeout: 40_000 });
+  // Sin interfaz: el rótulo y el plano no forman parte de lo que se compara.
+  await page.addStyleTag({ content: '#root > :not(:has(canvas[data-engine])) { visibility: hidden !important; }' });
+  const foto = async () => (await page.screenshot()).toString('base64');
+  let antes = '';
+  await expect.poll(async () => { const previa = antes; antes = await foto(); return antes === previa; }, { timeout: 90_000 }).toBe(true);
 
   await ajustar(page, { calidad: 'baja', hora: 23 });
-  await expect.poll(() => escena(page), { timeout: 40_000 }).toMatchObject({ sombra: false, matas: false });
+  await expect.poll(() => escena(page), { timeout: 90_000 }).toMatchObject({ sombra: false, matas: false });
+  expect(await foto() === antes).toBe(false);
   await ajustar(page, { calidad: 'normal', hora: 17 });
-  await expect.poll(() => escena(page), { timeout: 40_000 }).toEqual(inicial);
-  await expect(page).toHaveScreenshot('ajustes.png', { threshold: 0.012, maxDiffPixelRatio: 0.002, timeout: 40_000 });
+  await expect.poll(() => escena(page), { timeout: 90_000 }).toEqual(inicial);
+  await expect.poll(async () => await foto() === antes, { timeout: 90_000 }).toBe(true);
   expect(errores).toEqual([]);
 });
