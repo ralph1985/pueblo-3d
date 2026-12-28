@@ -130,3 +130,5 @@
 .campo-muro .campo-segmentos button { min-height: 44px; }
 /* Con menos de 16 px, Safari amplía la página al escribir. */
 .campo-muro select, .campo-muro input { width: 100%; min-height: 44px; font: inherit; font-size: 16px; padding: 0 8px; border: 1px solid var(--tenue); border-radius: var(--radio); background: var(--cal); color: var(--tinta); -webkit-user-select: text; user-select: text; }
+.campo-sitio { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.campo-sitio select { min-height: 44px; max-width: 100%; padding: 0 8px; font: inherit; font-size: 16px; border: 2px solid var(--anil); border-radius: var(--radio); background: var(--cal); color: var(--tinta); pointer-events: auto; }

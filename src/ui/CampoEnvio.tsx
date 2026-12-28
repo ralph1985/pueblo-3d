@@ -49,7 +49,7 @@ export default function CampoEnvio(props: Props) {
       {aceptado ? <Pasos {...props} /> : <>
         <ul className="campo-condiciones">
           <li className="paso">Procura que no salgan personas ni matrículas.</li>
-          <li className="paso">Se envían una copia reducida de las fotos, dónde y cuándo se hizo cada una, tus respuestas sobre muros y las notas que hayas escrito.</li>
+          <li className="paso">Se envían una copia reducida de las fotos, dónde y cuándo se hizo cada una, tus respuestas sobre muros y otros sitios y las notas que hayas escrito.</li>
           <li className="paso">Al enviarlas autorizas a usarlas para mejorar la maqueta.</li>
           <li className="paso">Las fotos no se publican.</li>
           <li className="paso">Pueden analizarse con herramientas de inteligencia artificial de terceros.</li>

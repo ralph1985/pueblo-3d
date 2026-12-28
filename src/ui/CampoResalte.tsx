@@ -74,11 +74,13 @@ function velo(linea: number[], tachado: boolean, suelo: (x: number, z: number) =
 /** Vista previa de las respuestas de este móvil y el tramo elegido. No cambia la escena. */
 function Muros({ datos, suelo }: { datos: Datos; suelo: (x: number, z: number) => number }) {
   const respuestas = useCasa((c) => c.respuestas), sel = useCasa((c) => c.modo === 'muro' ? c.muro : undefined);
+  const punto = useCasa((c) => c.modo === 'otro' ? c.punto : undefined);
   const velos = useMemo(() => [
     ...respuestas.flatMap((r) => r.tipo === 'muro' ? [{ id: r.id, color: COLORES[r.respuesta], opacidad: r.respuesta === 'no-existe' ? 0.55 : 0.25,
-      ...velo(r.linea, r.respuesta === 'no-existe', suelo) }] : []),
+      ...velo(r.linea, r.respuesta === 'no-existe', suelo) }] : [{ id: r.id, color: COLORES.falta, opacidad: 0.6, ...velo([r.punto.x, r.punto.z], false, suelo) }]),
+    ...(punto ? [{ id: 'punto', color: COLORES.sel, opacidad: 0.8, ...velo([punto.x, punto.z], false, suelo) }] : []),
     ...(sel ? [{ id: 'sel', color: COLORES.sel, opacidad: 0.4, ...velo(lineaDe(datos.tapias ?? [], sel), false, suelo) }] : []),
-  ], [respuestas, sel, datos, suelo]);
+  ], [respuestas, sel, punto, datos, suelo]);
   useEffect(() => () => { for (const v of velos) { v.caras.dispose(); v.lineas.dispose(); } }, [velos]);
   return <>{velos.map((v) => (
     <group key={v.id}>

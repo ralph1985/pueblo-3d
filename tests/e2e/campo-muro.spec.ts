@@ -23,9 +23,9 @@ async function abrir(browser: Browser) {
 }
 
 /** Un toque en la maqueta: `dy` en píxeles desde su centro. */
-async function tocar(page: Page, dx = 0) {
+async function tocar(page: Page, dx = 0, dy = 12) {
   const c = (await page.locator('.campo-maqueta').boundingBox())!;
-  await page.touchscreen.tap(c.x + c.width / 2 + dx, c.y + c.height / 2 + 12);
+  await page.touchscreen.tap(c.x + c.width / 2 + dx, c.y + c.height / 2 + dy);
 }
 const panel = (page: Page) => page.getByRole('region', { name: 'Muro' });
 const boton = (page: Page, name: string) => panel(page).getByRole('button', { name, exact: true });
@@ -109,7 +109,7 @@ test('un envío puede llevar solo respuestas y queda marcado', async ({ browser 
     await boton(page, 'Está bien').tap();
     await boton(page, 'Cerrar').tap();
     await page.getByRole('button', { name: 'Fotos · 0' }).tap();
-    await expect(page.getByText('Con 1 respuesta sobre muros.')).toBeVisible();
+    await expect(page.getByText('Con 1 respuesta sobre muros y otros sitios.')).toBeVisible();
     await page.getByRole('button', { name: 'Enviar por correo' }).tap();
     await page.getByRole('button', { name: 'Acepto, continuar' }).tap();
     await expect(page.getByRole('status', { name: 'Preparación' })).toContainText('1 respuesta');
@@ -147,5 +147,25 @@ test('las fotos de la primera versión del almacén siguen tras la migración', 
     await page.getByRole('button', { name: 'Fotos · 1' }).tap();
     await expect(page.getByRole('dialog', { name: 'Fotos' })).toContainText('vieja');
     expect(await page.evaluate(async () => (await indexedDB.databases())[0].version)).toBe(2);
+  } finally { await context.close(); }
+});
+
+test('otra cosa: foto y nota con su categoría', async ({ browser }) => {
+  const { context, page, errores } = await abrir(browser);
+  try {
+    await page.getByRole('button', { name: 'Otra cosa' }).tap();
+    await page.getByRole('combobox', { name: 'Qué es' }).selectOption('arbol');
+    await page.getByRole('button', { name: 'Nota' }).tap();
+    await page.getByRole('textbox', { name: /Nota para la próxima foto/ }).fill('falta un olmo');
+    await tocar(page, -60, 55);
+    await expect(page.getByText('Punto marcado. Haz la foto.')).toBeVisible();
+    await page.getByRole('button', { name: 'Hacer foto' }).tap();
+    await expect(page.getByRole('button', { name: 'Fotos · 1' })).toBeVisible();
+    const lote = await exportar(page);
+    expect(lote.respuestas[0]).toMatchObject({ tipo: 'punto', categoria: 'arbol', nota: 'falta un olmo' });
+    expect(lote.respuestas[0].punto.z).toBeLessThan(-2);
+    expect(lote.fotos[0]).toMatchObject({ respuesta: lote.respuestas[0].id, referencia: null });
+    await expect(page.getByRole('dialog', { name: 'Fotos' })).toContainText('Árbol');
+    expect(errores).toEqual([]);
   } finally { await context.close(); }
 });

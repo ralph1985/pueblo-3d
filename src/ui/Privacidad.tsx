@@ -29,7 +29,7 @@ export default function Privacidad() {
       <p>Sin cookies, sin analítica y sin publicidad.</p>
       <p>Tu navegador recuerda la calidad, los efectos, si has visto el tutorial, si ya miras con el pulgar y si has aceptado las condiciones para enviar fotos. Nada de eso se envía.</p>
       <p>La ubicación y la brújula solo funcionan si las activas. La web no las guarda ni las envía, salvo lo que queda anotado en las fotos que tú hagas.</p>
-      <p>Fotografiar casas: las fotos, dónde y cuándo se hicieron, tus respuestas sobre muros y las notas se guardan en este navegador. La web no las sube a ningún sitio; solo salen si tú las envías por correo (en una copia reducida) o las guardas fuera.</p>
+      <p>Fotografiar casas: las fotos, dónde y cuándo se hicieron, tus respuestas sobre muros y otros sitios y las notas se guardan en este navegador. La web no las sube a ningún sitio; solo salen si tú las envías por correo (en una copia reducida) o las guardas fuera.</p>
       <p>Si las envías a {CONTACTO}, autorizas a usarlas para mejorar la maqueta. No se publican. Pueden analizarse con herramientas de inteligencia artificial de terceros. El correo llega con tu dirección. Para retirarlas, escribe a esa dirección.</p>
       <p>El alojamiento recibe los datos técnicos de cada visita, como la IP.</p>
       <p>Si no quieres que salga tu casa, usa «No quiero que salga mi casa» o escribe a {CONTACTO}. Cuando se publique la siguiente versión quedará como un volumen genérico, con la forma básica de los datos públicos del Catastro, y se borrarán las fotos recibidas de ella. Lo publicado antes puede seguir en el historial del proyecto. No se publica ninguna lista de quién lo ha pedido.</p>
