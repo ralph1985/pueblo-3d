@@ -12,6 +12,7 @@ Este fork mantiene visores 3D experimentales y no comerciales generados con cart
 - Usa Catastro, IGN y OpenStreetMap según sus términos. Conserva `LICENSE.md`, `NOTICE` y las atribuciones del visor. La licencia del código es PolyForm Noncommercial 1.0.0.
 - Conserva la navegación por teclado y táctil, los nombres accesibles de los controles y la legibilidad en móvil. Comprueba el coste de geometría, carga y memoria antes de añadir detalle al motor.
 - Vercel es opcional, con un proyecto y una rama de producción por municipio. Mantén GIS fuera del build, excluye ramas cruzadas y bloquea escenarios pendientes. Fusionar en `palomares` o `belmontejo` despliega en producción. Sigue [la guía de despliegue](docs/deployment.md) y exige autorización para publicar.
+- Todo cambio visible añade su línea en `Sin publicar` de `CHANGELOG.md`, en la misma PR y escrita para visitantes, no para programadores. La PR a `common` que vaya a los municipios fija además la versión según SemVer. Las ramas municipales no editan `CHANGELOG.md` ni la versión. Sigue [la guía de versiones](docs/versiones.md).
 - Antes de fusionar, revisa el diff y la base de la PR, las atribuciones y datos si se modificaron, el resultado de CI y la preservación de la configuración municipal. Pide autorización cuando corresponda.
 
 ## Mapa del repositorio
@@ -19,6 +20,7 @@ Este fork mantiene visores 3D experimentales y no comerciales generados con cart
 | Ruta | Contenido |
 | --- | --- |
 | `config.json` | Identidad, estado y geografía del municipio |
+| `CHANGELOG.md` | Novedades por versión, que también lee la web |
 | `src/` | Visor: `mundo/` (geometría procedural), `modelos/` (modelos personalizados), `ui/` (interfaz) |
 | `scripts/` | Descarga y generación GIS, inventario y validadores |
 | `data/enriquecimiento/<id>/` | Catálogo y observaciones por municipio, en su rama |
@@ -35,6 +37,7 @@ Lee la guía que corresponda a la tarea antes de cambiar nada:
 | Arranque, controles y comprobaciones | [README](README.md) |
 | Pruebas de navegador y renderizado | [Pruebas](docs/pruebas.md) |
 | Ramas, PR y sincronización | [Flujo de ramas](docs/branching.md) |
+| Anotar novedades y subir versión | [Versiones](docs/versiones.md) |
 | Delegación, modelos, traspaso y escalado | [Agentes](docs/agentes.md) |
 | Decisiones arquitectónicas | [`docs/adr/`](docs/adr/) |
 | Añadir o regenerar un municipio | [Municipios](docs/municipios.md) |

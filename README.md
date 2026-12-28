@@ -43,7 +43,7 @@ La rama por defecto, `common`, contiene el motor sin ningún escenario: al arran
 
 Si en el móvil andas un rato sin mirar con el otro dedo, el mando también gira la vista. Esa ayuda desaparece en cuanto arrastras con el segundo dedo. «Atrás» cierra el plano o los ajustes, o vuelve a la portada.
 
-En pantalla quedan «Vista aérea» («Bajar a la calle» en aérea y en dron), «Ajustes» y, volando, «Reiniciar». El panel de Ajustes reúne el modo de moverse, las opciones del dron, la hora y la imagen (calidad y efectos). La calidad y los efectos se recuerdan en el navegador; la hora no.
+En pantalla quedan «Vista aérea» («Bajar a la calle» en aérea y en dron), «Ajustes» y, volando, «Reiniciar». El panel de Ajustes reúne el modo de moverse, las opciones del dron, la hora y la imagen (calidad y efectos), y al final tiene el tutorial, la privacidad, las novedades (salen de `CHANGELOG.md`), los créditos y la versión (la de `package.json`). La calidad y los efectos se recuerdan en el navegador; la hora no.
 
 ### Modo GPS
 

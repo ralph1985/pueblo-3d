@@ -9,6 +9,8 @@ export const GRAVEDAD = 9.81;
 const EMPUJE_MAX = 4.5; // en múltiplos del peso
 const ROZ_LINEAL = 0.15, ROZ_CUADRATICO = 0.025;
 const GIRO = (600 * Math.PI) / 180, GIRO_GUINADA = (300 * Math.PI) / 180;
+/** Guiñada a palanca llena en nivelado; un dron de cámara en modo normal ronda los 100°/s. */
+const GIRO_NIVELADO = (120 * Math.PI) / 180;
 const INCLINACION_MAX = (50 * Math.PI) / 180;
 
 const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
@@ -39,9 +41,13 @@ export function paso(d: Dron, p: Palancas, modo: ModoVuelo, dt: number) {
     girarLocal(d.q, Y, -p.guinada * GIRO_GUINADA * dt);
     inclinar(d, -p.cabeceo * GIRO * dt, p.alabeo * GIRO * dt);
   } else {
-    const yaw = rumbo(d.q, 0) - p.guinada * GIRO_GUINADA * 0.6 * dt;
+    // La guiñada se aplica entera; el suavizado es solo para la inclinación.
+    d.q.premultiply(dq.setFromAxisAngle(Y, -p.guinada * GIRO_NIVELADO * dt));
+    const actual = rumbo(d.q, NaN), yaw = Number.isNaN(actual) ? 0 : actual;
     objetivo.setFromEuler(euler.set(-p.cabeceo * INCLINACION_MAX, yaw, -p.alabeo * INCLINACION_MAX, 'YXZ'));
     d.q.slerp(objetivo, 1 - Math.exp(-dt * 9));
+    // El arco del suavizado también mueve el rumbo: se le devuelve.
+    if (!Number.isNaN(actual)) d.q.premultiply(dq.setFromAxisAngle(Y, actual - rumbo(d.q, actual)));
   }
 
   arriba.copy(Y).applyQuaternion(d.q);
