@@ -4,12 +4,16 @@ import { orientar } from './brujula/orientacion';
 import { seguirOrientacion, type ErrorBrujula } from './brujula/seguimiento';
 import type { Lectura, Situacion } from './gps/posicion';
 import { seguirPosicion, type ErrorGps } from './gps/seguimiento';
+import type { Recorte } from './calidad';
 
 export const URL_ = new URLSearchParams(location.search);
 
 export const TACTIL = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
 export const CALIDAD_BAJA = URL_.get('calidad') === 'baja';
+/** Con `?calidad=normal` o `?calidad=baja` no se ajusta sola. */
+export const CALIDAD_AUTOMATICA = !CALIDAD_BAJA && URL_.get('calidad') !== 'normal';
 export const SOMBRAS = !TACTIL && !CALIDAD_BAJA;
+export const RECORTE_INICIAL: Recorte = { dpr: CALIDAD_BAJA ? 1 : TACTIL ? 1.5 : 2, sombras: SOMBRAS, oclusion: !CALIDAD_BAJA };
 
 export const entrada = {
   yaw: 0, pitch: 0,
@@ -33,8 +37,8 @@ export type EstadoGps = Situacion | { estado: 'buscando' | ErrorGps };
 
 export type EstadoBrujula = 'buscando' | 'activa' | 'sin-norte' | ErrorBrujula;
 
-type Ui = { dentro: boolean; lugar: string; cargado: boolean; error: string | null; aereo: boolean; mapa: boolean; rapido: boolean; raton: boolean; dron: boolean; modoVuelo: 'acro' | 'nivelado'; camara: number; gps: EstadoGps | null; guiado: boolean; brujula: EstadoBrujula | null };
-let ui: Ui = { dentro: URL_.has('go'), lugar: '', cargado: false, error: null, aereo: false, mapa: false, rapido: false, raton: false, dron: false, modoVuelo: TACTIL ? 'nivelado' : 'acro', camara: 25, gps: null, guiado: false, brujula: null };
+type Ui = { dentro: boolean; lugar: string; cargado: boolean; error: string | null; aereo: boolean; mapa: boolean; rapido: boolean; raton: boolean; dron: boolean; modoVuelo: 'acro' | 'nivelado'; camara: number; gps: EstadoGps | null; guiado: boolean; brujula: EstadoBrujula | null; recorte: Recorte };
+let ui: Ui = { dentro: URL_.has('go'), lugar: '', cargado: false, error: null, aereo: false, mapa: false, rapido: false, raton: false, dron: false, modoVuelo: TACTIL ? 'nivelado' : 'acro', camara: 25, gps: null, guiado: false, brujula: null, recorte: RECORTE_INICIAL };
 const oyentes = new Set<() => void>();
 export const getUi = () => ui;
 export function setUi(p: Partial<Ui>) {

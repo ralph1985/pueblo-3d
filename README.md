@@ -71,7 +71,9 @@ El sol sigue la fecha, la hora peninsular y las coordenadas del pueblo, y con é
 
 ### Calidad
 
-Añade `?calidad=baja` a la dirección para reducir sombras, suavizado y detalle, y para quitar la oclusión ambiental, que oscurece el pie de los muros y las calles estrechas.
+El visor mide los FPS mientras paseas. Si bajan de 40 durante unos ocho segundos, prueba a reducir la resolución, las sombras del sol o la oclusión ambiental, de una en una. Conserva los recortes que mejoran la fluidez hasta que recargues la página y deshace los demás.
+
+Con `?calidad=normal` no se recorta nada. Añade `?calidad=baja` a la dirección para reducir sombras, suavizado y detalle, y para quitar la oclusión ambiental, que oscurece el pie de los muros y las calles estrechas.
 
 ## Comprobar cambios
 

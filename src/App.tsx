@@ -23,6 +23,7 @@ export default function App() {
   const parametros = new URLSearchParams(location.search);
   const inspeccionar = parametros.get('inspector') === '1';
   const datos = escena?.datos;
+  const dpr = useUi((u) => u.recorte.dpr);
   useEffect(() => {
     if (__MUNICIPIO__.estado === 'listo') {
       prepararEscena(__MUNICIPIO__, new URLSearchParams(location.search), {
@@ -46,7 +47,7 @@ export default function App() {
   return (
     <>
       {datos && (
-        <Canvas shadows={SOMBRAS ? 'percentage' : false} dpr={[1, CALIDAD_BAJA ? 1 : TACTIL ? 1.5 : 2]}
+        <Canvas shadows={SOMBRAS ? 'percentage' : false} dpr={[1, dpr]}
           camera={{ fov: TACTIL ? 72 : 68, near: 0.1, far: 9000 }}
           gl={{ antialias: !CALIDAD_BAJA, powerPreference: 'high-performance' }}>
           <Mundo datos={datos} modelo={escena?.modelo} />
