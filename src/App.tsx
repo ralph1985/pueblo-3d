@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { cargarDatos, type Datos } from './datos';
 import { conEfecto, getAjustes, useAjustes, useEfecto } from './ajustes';
-import { capturarRaton, setUi, useUi } from './entrada';
+import { capturarRaton, entrar, setUi, useUi } from './entrada';
 import { NOTAS, TACTIL, URL_ } from './parametros';
 import { montarPorPartes, type Pueblo } from './mundo/ensamblar';
 import { Mundo } from './mundo/Mundo';
@@ -12,9 +12,11 @@ import { cargarModeloEdificio } from './modelos/modelo';
 import { cargarInventario } from './inventario';
 import { Mapa } from './ui/Mapa';
 import MarcadorDron from './ui/Dron';
+import Ajustes from './ui/Ajustes';
 import Avisos from './ui/Avisos';
 import RatonEscritorio from './ui/RatonEscritorio';
 import MandosTactiles from './ui/MandosTactiles';
+import Tutorial from './ui/Tutorial';
 import avisoLicencia from '../NOTICE?raw';
 
 const Inspector = lazy(() => import('./ui/Inspector'));
@@ -64,6 +66,8 @@ export default function App() {
       <Rotulo />
       {datos && <Mapa datos={datos} />}
       {datos && <Vuelo />}
+      {datos && <Ajustes />}
+      {datos && <Tutorial />}
       {datos && <Avisos />}
       {inspeccionar && escena && <Suspense fallback={null}>
         <Inspector datos={escena.datos} inventario={escena.inventario} fichas={escena.fichas} aplicados={escena.aplicados} />
@@ -80,14 +84,14 @@ export default function App() {
 function Entrada({ nombre }: { nombre?: string }) {
   const dentro = useUi((u) => u.dentro), cargado = useUi((u) => u.cargado), error = useUi((u) => u.error), avance = useUi((u) => u.avance);
   if (dentro) return null;
-  const entrar = () => {
+  const alEntrar = () => {
     if (!cargado) return;
     if (!TACTIL) capturarRaton();
     else document.documentElement.requestFullscreen?.().catch(() => {});
-    setUi({ dentro: true });
+    entrar();
   };
   return (
-    <div className="entrada" onClick={entrar}>
+    <div className="entrada" onClick={alEntrar}>
       <div className="tarjeta">
         <h1>{nombre ? `${nombre} en 3D` : document.title}</h1>
         <p className="sub">Experimento no comercial</p>

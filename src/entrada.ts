@@ -5,7 +5,8 @@ import { seguirOrientacion, type ErrorBrujula } from './brujula/seguimiento';
 import type { Lectura, Situacion } from './gps/posicion';
 import { seguirPosicion, type ErrorGps } from './gps/seguimiento';
 import type { Mirada } from './notas';
-import { NOTAS, TACTIL, URL_ } from './parametros';
+import { MEDIR, NOTAS, TACTIL, URL_ } from './parametros';
+import { recordarTutorial, tutorialVisto } from './preferencias';
 
 export const entrada = {
   yaw: 0, pitch: 0,
@@ -35,8 +36,8 @@ export type EstadoGps = Situacion | { estado: 'buscando' | ErrorGps };
 
 export type EstadoBrujula = 'buscando' | 'activa' | 'sin-norte' | ErrorBrujula;
 
-type Ui = { dentro: boolean; lugar: string; cargado: boolean; error: string | null; aereo: boolean; mapa: boolean; rapido: boolean; raton: boolean; dron: boolean; modoVuelo: 'acro' | 'nivelado'; camara: number; gps: EstadoGps | null; guiado: boolean; brujula: EstadoBrujula | null; nota: boolean; perdido: boolean; avance: number };
-const almacen = crearAlmacen<Ui>({ dentro: URL_.has('go'), lugar: '', cargado: false, error: null, aereo: false, mapa: false, rapido: false, raton: false, dron: false, modoVuelo: TACTIL ? 'nivelado' : 'acro', camara: 25, gps: null, guiado: false, brujula: null, nota: false, perdido: false, avance: 0 });
+type Ui = { dentro: boolean; lugar: string; cargado: boolean; error: string | null; aereo: boolean; mapa: boolean; rapido: boolean; raton: boolean; dron: boolean; modoVuelo: 'acro' | 'nivelado'; camara: number; gps: EstadoGps | null; guiado: boolean; brujula: EstadoBrujula | null; nota: boolean; panel: boolean; tutorial: boolean; perdido: boolean; avance: number };
+const almacen = crearAlmacen<Ui>({ dentro: URL_.has('go'), lugar: '', cargado: false, error: null, aereo: false, mapa: false, rapido: false, raton: false, dron: false, modoVuelo: TACTIL ? 'nivelado' : 'acro', camara: 25, gps: null, guiado: false, brujula: null, nota: false, panel: false, tutorial: false, perdido: false, avance: 0 });
 export const getUi = almacen.leer, setUi = almacen.poner, useUi = almacen.usar;
 
 const MOVIMIENTO = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
@@ -46,6 +47,8 @@ addEventListener('keydown', (e) => {
   if (t?.tagName === 'TEXTAREA' || t?.tagName === 'INPUT' || t?.tagName === 'SELECT') return;
   if (NOTAS && getUi().dentro && e.code === 'KeyN' && !e.repeat && !e.ctrlKey && !e.metaKey) { e.preventDefault(); abrirNota(); return; }
   if (getUi().nota) return;
+  if (e.code === 'KeyO' && getUi().dentro && !e.repeat && !e.ctrlKey && !e.metaKey) { if (getUi().panel) cerrarPanel(); else abrirPanel(); return; }
+  if (getUi().panel && MOVIMIENTO.has(e.code)) return;
   if (MOVIMIENTO.has(e.code)) { entrada.teclas.add(e.code); e.preventDefault(); }
   if (e.code === 'KeyV' && !e.repeat) alternarAereo();
   if (e.code === 'KeyM' && !e.repeat) setUi({ mapa: !getUi().mapa });
@@ -63,8 +66,8 @@ export function capturarRaton() {
     r?.catch?.(() => {});
   } catch { }
 }
-/** Con una nota abierta el ratón se suelta a propósito y no se vuelve a la portada. */
-export const ventanaAbierta = () => getUi().nota;
+/** Con una nota o los ajustes abiertos, el ratón se suelta a propósito y no se vuelve a la portada. */
+export const ventanaAbierta = () => getUi().nota || getUi().panel;
 /** Punto y edificio que se están mirando. Lo pone la escena. */
 export const mirada: { leer: (() => Mirada) | null } = { leer: null };
 export function abrirNota() {
@@ -73,6 +76,27 @@ export function abrirNota() {
   if (document.pointerLockElement) document.exitPointerLock();
 }
 
+export function abrirPanel() {
+  entrada.teclas.clear();
+  setUi({ panel: true, mapa: false });
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+export const cerrarPanel = () => setUi({ panel: false });
+
+export const verTutorial = () => setUi({ panel: false, tutorial: true });
+/** Al terminarlo o saltarlo no vuelve a salir solo. */
+export function cerrarTutorial() {
+  recordarTutorial();
+  setUi({ tutorial: false });
+}
+/** Entra desde la portada, con el tutorial la primera vez salvo al medir o corregir. */
+export const entrar = () => setUi({ dentro: true, tutorial: !tutorialVisto() && !MEDIR && !NOTAS });
+
+/** Deja la vista aérea o el dron. */
+export function volverALaCalle() {
+  if (getUi().dron) alternarDron();
+  else if (entrada.aereo) alternarAereo();
+}
 export function alternarRapido() {
   entrada.rapido = !entrada.rapido;
   setUi({ rapido: entrada.rapido });
