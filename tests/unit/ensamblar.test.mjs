@@ -64,10 +64,10 @@ test('el ensamblaje completo conserva geometrías, colisiones y el índice perez
       }
     };
     const automaticas = montarMundo(conFarolas);
-    comprobar(automaticas.faroles, automaticas.urbano, 2);
+    comprobar(automaticas.faroles, automaticas.urbano[0], 2);
     const mobiliario = ['farola_pared', 'farola_pie', 'farola_pie_muro'].map((t, i) => ({ t, x: 5 + 25 * i, z: 3.9, r: 0 }));
     const inventario = montarMundo({ ...conFarolas, calles: [], mobiliario });
-    comprobar(inventario.faroles, inventario.mobiliario, 3);
+    comprobar(inventario.faroles, inventario.mobiliario[0], 3);
   } finally {
     await server.close();
   }

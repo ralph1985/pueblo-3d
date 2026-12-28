@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { cargarDatos, type Datos } from './datos';
-import { CALIDAD_BAJA, SOMBRAS, TACTIL, capturarRaton, setUi, useUi } from './entrada';
+import { CALIDAD_BAJA, NOTAS, SOMBRAS, TACTIL, capturarRaton, setUi, useUi } from './entrada';
 import { Mundo } from './mundo/Mundo';
 import { prepararEscena, type ConfiguracionEscena, type EscenaPreparada } from './preparar-escena';
 import { cargarModeloEdificio } from './modelos/modelo';
@@ -14,6 +14,7 @@ import MandosTactiles from './ui/MandosTactiles';
 import avisoLicencia from '../NOTICE?raw';
 
 const Inspector = lazy(() => import('./ui/Inspector'));
+const Notas = lazy(() => import('./ui/Notas'));
 const Rendimiento = lazy(() => import('./ui/Rendimiento'));
 
 declare const __MUNICIPIO__: ConfiguracionEscena;
@@ -62,8 +63,10 @@ export default function App() {
         <Inspector datos={escena.datos} inventario={escena.inventario} fichas={escena.fichas} aplicados={escena.aplicados} />
       </Suspense>}
       {datos && parametros.get('perf') === 'panel' && <Suspense fallback={null}><Rendimiento /></Suspense>}
+      {datos && NOTAS && <Suspense fallback={null}><Notas municipio={__MUNICIPIO__.id} /></Suspense>}
       {datos && <Creditos atribucion={datos.attribution} />}
       <Entrada nombre={datos?.origen.nombre} />
+      <Perdido />
     </>
   );
 }
@@ -85,6 +88,19 @@ function Entrada({ nombre }: { nombre?: string }) {
         <p>Representación aproximada a partir de datos geográficos abiertos.</p>
         <button disabled={!cargado}>{error ? 'No se han podido cargar los datos' : cargado ? 'Entrar' : 'Cargando…'}</button>
         <p className="nota">Datos: Catastro, IGN y OpenStreetMap.</p>
+      </div>
+    </div>
+  );
+}
+
+function Perdido() {
+  const perdido = useUi((u) => u.perdido);
+  if (!perdido) return null;
+  return (
+    <div className="entrada" role="alert">
+      <div className="tarjeta">
+        <p>El navegador ha detenido los gráficos, normalmente por falta de memoria.</p>
+        <button type="button" onClick={() => location.reload()}>Volver a cargar</button>
       </div>
     </div>
   );

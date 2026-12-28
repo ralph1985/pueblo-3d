@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { BufferGeometry, DoubleSide, type DirectionalLight, type Material, type Mesh, MeshStandardMaterial } from 'three';
 import { type Datos } from '../datos';
 import type { ModeloMunicipal } from '../modelos/contrato';
-import { CALIDAD_AUTOMATICA, CALIDAD_BAJA, TACTIL, useUi } from '../entrada';
+import { CALIDAD_AUTOMATICA, CALIDAD_BAJA, NOTAS, TACTIL, setUi, useUi } from '../entrada';
 import { Ambiente, useAmbiente } from './Ambiente';
 import { Arboles } from './Arboles';
 import { CalidadAutomatica } from './CalidadAutomatica';
@@ -14,6 +14,7 @@ import { Farolas } from './Farolas';
 import { Jugador } from './Jugador';
 import { aplicarOclusion } from './oclusion';
 import { Matas } from './Matas';
+import { Mirada } from './Mirada';
 
 const CERCA = CALIDAD_BAJA ? 70 : 150;
 
@@ -80,6 +81,22 @@ function Medidor({ montaje, tiempos }: { montaje: number; tiempos: Record<string
   return null;
 }
 
+/** Avisa si el móvil retira los gráficos, normalmente por falta de memoria, y no los devuelve enseguida. */
+function Contexto() {
+  const lienzo = useThree((s) => s.gl.domElement);
+  useEffect(() => {
+    let espera = 0;
+    const perdido = (e: Event) => { e.preventDefault(); espera = window.setTimeout(() => setUi({ perdido: true }), 1500); };
+    const vuelto = () => { clearTimeout(espera); setUi({ perdido: false }); };
+    lienzo.addEventListener('webglcontextlost', perdido); lienzo.addEventListener('webglcontextrestored', vuelto);
+    return () => {
+      clearTimeout(espera);
+      lienzo.removeEventListener('webglcontextlost', perdido); lienzo.removeEventListener('webglcontextrestored', vuelto);
+    };
+  }, [lienzo]);
+  return null;
+}
+
 export function Mundo({ datos, modelo }: { datos: Datos; modelo?: ModeloMunicipal }) {
   const sol = useRef<DirectionalLight>(null);
   const { casco, entorno, edificios, detalles, tapias, urbano, mobiliario, cables, faroles, oclusion, calles, paredes, libre, obstaculos, suelo, muros, montaje, tiempos } = useMemo(() => montarMundo(datos, modelo, !CALIDAD_BAJA), [datos, modelo]);
@@ -93,6 +110,8 @@ export function Mundo({ datos, modelo }: { datos: Datos; modelo?: ModeloMunicipa
       <Ambiente estado={ambiente} sol={sol} sombras={sombras} />
       <Farolas faroles={faroles} estado={ambiente} />
       {CALIDAD_AUTOMATICA && <CalidadAutomatica />}
+      {NOTAS && <Mirada datos={datos} />}
+      <Contexto />
       {MEDIR && <Medidor montaje={montaje} tiempos={tiempos} />}
       <Trozos name="casco" trozos={casco} material={mats.casco} receiveShadow />
       <mesh name="entorno" geometry={entorno} material={mats.casco} />

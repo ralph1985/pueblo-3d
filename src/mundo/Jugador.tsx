@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { DirectionalLight, PerspectiveCamera, Vector3 } from 'three';
 import { dentro, type Datos } from '../datos';
-import { TACTIL, URL_, entrada, getUi, setUi } from '../entrada';
+import { ANDAR as ANDAR_JOY, ayudaPulgar } from '../ui/joystick';
+import { TACTIL, URL_, aplicarGiro, entrada, getUi, setUi } from '../entrada';
 import { sombrasDe, vigilarSombras } from './sombras';
 import type { Paredes } from './colision';
 import { situar, type Lectura } from '../gps/posicion';
@@ -85,6 +86,7 @@ export function Jugador({ datos, suelo, paredes, libre, sol, haciaLuz, obstaculo
   const pos = useRef({ x: 0, z: 0, y: 0, vuelo: 0, v: 0 });
   const aterrizar = useRef(false);
   const reloj = useRef(0);
+  const ayuda = useRef(ayudaPulgar());
   const cambianSombras = useRef(vigilarSombras(refresco));
   const vuelo = useRef<Vuelo | null>(null);
   const gps = useRef<{ lectura: Lectura | null; destino: [number, number] | null }>({ lectura: null, destino: null });
@@ -109,6 +111,7 @@ export function Jugador({ datos, suelo, paredes, libre, sol, haciaLuz, obstaculo
   useFrame((_, dtReal) => {
     const dt = Math.min(dtReal, 0.05);
     const p = pos.current, t = entrada.teclas;
+    aplicarGiro(dt);
     if (getUi().dron) {
       gps.current = { lectura: null, destino: null };
       vuelo.current ??= crearVuelo(camera as PerspectiveCamera, {
@@ -118,7 +121,7 @@ export function Jugador({ datos, suelo, paredes, libre, sol, haciaLuz, obstaculo
       const d = vuelo.current.d.pos;
       p.x = d.x; p.y = d.y; p.z = d.z;
       p.v = d.y - suelo(d.x, d.z) - OJOS;
-      entrada.x = p.x; entrada.z = p.z;
+      entrada.x = p.x; entrada.z = p.z; entrada.altura = p.v;
     } else {
       if (vuelo.current) {
         // Al salir se baja desde la altura a la que estaba el dron.
@@ -150,11 +153,13 @@ export function Jugador({ datos, suelo, paredes, libre, sol, haciaLuz, obstaculo
       } else if (getUi().dentro) {
         let fwd = (t.has('KeyW') || t.has('ArrowUp') ? 1 : 0) - (t.has('KeyS') || t.has('ArrowDown') ? 1 : 0);
         let lado = (t.has('KeyD') || t.has('ArrowRight') ? 1 : 0) - (t.has('KeyA') || t.has('ArrowLeft') ? 1 : 0);
-        fwd -= entrada.joyY; lado += entrada.joyX;
+        const joy = Math.hypot(entrada.joyX, entrada.joyY), k = joy > 0 ? Math.min(1, joy / ANDAR_JOY) / joy : 0;
+        const pulgar = entrada.orientacion || entrada.mirando ? 0 : ayuda.current(dt, joy, entrada.sabeMirar);
+        entrada.yaw -= pulgar * entrada.joyX * Math.abs(entrada.joyX) * 1.7 * dt;
+        fwd -= entrada.joyY * k; lado += entrada.joyX * k * (1 - 0.45 * pulgar);
         const n = Math.hypot(fwd, lado);
         if (n > 1) { fwd /= n; lado /= n; }
-        const joy = Math.hypot(entrada.joyX, entrada.joyY);
-        const prisa = t.has('ShiftLeft') || t.has('ShiftRight') || joy > 0.92;
+        const prisa = t.has('ShiftLeft') || t.has('ShiftRight') || joy > ANDAR_JOY + 0.1;
         const v = (entrada.rapido ? RAPIDO * (prisa ? 1.6 : 1) : prisa ? CORRER : ANDAR) * (entrada.aereo ? 5 : 1);
         if (n > 0.01) {
           const s = Math.sin(entrada.yaw), c = Math.cos(entrada.yaw);
@@ -172,7 +177,7 @@ export function Jugador({ datos, suelo, paredes, libre, sol, haciaLuz, obstaculo
       if (!entrada.aereo && aterrizar.current) { [p.x, p.z] = libre(p.x, p.z); aterrizar.current = false; }
       if (entrada.aereo) aterrizar.current = true;
       p.v += (vueloObj - p.v) * Math.min(1, dt * 2.5);
-      entrada.x = p.x; entrada.z = p.z;
+      entrada.x = p.x; entrada.z = p.z; entrada.altura = p.v;
       const objetivo = suelo(p.x, p.z) + OJOS + p.v;
       p.y += (objetivo - p.y) * Math.min(1, dt * (p.v > 2 ? 30 : 12));
       camera.position.set(p.x, p.y, p.z);
