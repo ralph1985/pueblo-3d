@@ -3,9 +3,10 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { BufferGeometry, DoubleSide, type DirectionalLight, type Mesh, MeshStandardMaterial } from 'three';
 import { type Datos } from '../datos';
 import type { ModeloMunicipal } from '../modelos/contrato';
-import { CALIDAD_BAJA, SOMBRAS } from '../entrada';
+import { CALIDAD_AUTOMATICA, CALIDAD_BAJA, useUi } from '../entrada';
 import { Ambiente, useAmbiente } from './Ambiente';
 import { Arboles } from './Arboles';
+import { CalidadAutomatica } from './CalidadAutomatica';
 import { TROZO } from './edificios';
 import { montarMundo } from './ensamblar';
 import { iluminar } from './iluminar';
@@ -67,14 +68,15 @@ function Medidor({ montaje, tiempos }: { montaje: number; tiempos: Record<string
 export function Mundo({ datos, modelo }: { datos: Datos; modelo?: ModeloMunicipal }) {
   const sol = useRef<DirectionalLight>(null);
   const { casco, entorno, edificios, detalles, tapias, urbano, mobiliario, cables, faroles, oclusion, calles, paredes, libre, obstaculos, suelo, muros, montaje, tiempos } = useMemo(() => montarMundo(datos, modelo, !CALIDAD_BAJA), [datos, modelo]);
-  useLayoutEffect(() => oclusion ? aplicarOclusion(oclusion) : undefined, [oclusion]);
-  const sombras = SOMBRAS;
+  const sombras = useUi((u) => u.recorte.sombras), conOclusion = useUi((u) => u.recorte.oclusion);
+  useLayoutEffect(() => oclusion && conOclusion ? aplicarOclusion(oclusion) : undefined, [oclusion, conOclusion]);
   const ambiente = useAmbiente(datos.origen);
 
   return (
     <>
       <Ambiente estado={ambiente} sol={sol} sombras={sombras} />
       <Farolas faroles={faroles} estado={ambiente} />
+      {CALIDAD_AUTOMATICA && <CalidadAutomatica />}
       {MEDIR && <Medidor montaje={montaje} tiempos={tiempos} />}
       <mesh name="casco" geometry={casco} receiveShadow>
         <meshStandardMaterial onBeforeCompile={iluminar} vertexColors flatShading roughness={1} metalness={0} />

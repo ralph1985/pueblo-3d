@@ -56,7 +56,7 @@ test.describe('regresión visual', () => {
       await page.clock.setFixedTime(instante);
       await page.route('**/data/pueblo.json', (route) => route.fulfill({ json: escena }));
       await page.route('**/data/terreno.bin', (route) => route.fulfill({ contentType: 'application/octet-stream', body: terreno() }));
-      await page.goto(`${scene}/?perf&go&${camara}`);
+      await page.goto(`${scene}/?perf&go&calidad=normal&${camara}`);
       await page.waitForFunction(() => (window as any).__perf?.triangulos > 0, null, { timeout: 30_000 });
       // Sin interfaz: las fuentes del sistema cambian entre equipos.
       await page.addStyleTag({ content: '#root > :not(:has(canvas[data-engine])) { visibility: hidden !important; }' });

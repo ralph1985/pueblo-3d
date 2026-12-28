@@ -38,7 +38,7 @@ Por defecto Playwright usa **SwiftShader por software**. `PW_GL=hardware npm run
 
 Abre el visor con `?perf=panel`, entra y pulsa **Medir 20 s**. Al terminar, el panel muestra los FPS, la duración p50 y p95 de los fotogramas, el peor, el porcentaje por debajo de 30 FPS y el coste de la escena. **Copiar resultado** lo deja en el portapapeles. No se envía nada.
 
-Mide por separado un paseo por el centro, el plano abierto, la vista aérea y el dron. Repite cada caso tres veces, sin ahorro de batería y con la pantalla encendida. Descarta las mediciones con `interrumpida: true`. Compara siempre el mismo dispositivo, recorrido, calidad y hora (`?hora=`).
+Mide por separado un paseo por el centro, el plano abierto, la vista aérea y el dron. Repite cada caso tres veces, sin ahorro de batería y con la pantalla encendida. Descarta las mediciones con `interrumpida: true`. Compara siempre el mismo dispositivo, recorrido, calidad y hora (`?hora=`). Para comparar versiones añade `calidad=normal`, que desactiva los ajustes automáticos. Sin él, `recortes` indica los que había activos al terminar.
 
 ## Vista previa del build
 
