@@ -64,7 +64,7 @@ export default function App() {
           // El suavizado de bordes se decide al crear el lienzo: cambiar la calidad después no lo toca.
           gl={{ antialias: getAjustes().calidad !== 'baja', powerPreference: 'high-performance', toneMapping: TONO }}>
           <Mundo datos={escena.datos} pueblo={escena.pueblo} alCompilar={alCompilar} />
-          {(CAMPO || excluir) && <Suspense fallback={null}><CampoResalte datos={escena.datos} /></Suspense>}
+          {(CAMPO || excluir) && <Suspense fallback={null}><CampoResalte datos={escena.datos} suelo={escena.pueblo.suelo} /></Suspense>}
         </Canvas>
       </Vista>}
       {TACTIL || CAMPO ? <MandosTactiles /> : <RatonEscritorio />}

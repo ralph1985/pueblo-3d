@@ -43,7 +43,11 @@ export const porEnviar = <T extends { compartida?: string }>(fichas: T[], todas:
 
 export const contar = (n: number, una = 'foto', varias = `${una}s`) => `${n} ${n === 1 ? una : varias}`;
 
-export const asunto = (pueblo: string, fotos: number) => `Fotos de casas de ${pueblo}: ${contar(fotos)}`;
+export function asunto(pueblo: string, fotos: number, respuestas = 0) {
+  if (!respuestas) return `Fotos de casas de ${pueblo}: ${contar(fotos)}`;
+  const r = contar(respuestas, 'respuesta');
+  return fotos ? `Fotos de casas de ${pueblo}: ${contar(fotos)} y ${r}` : `Respuestas sobre ${pueblo}: ${r}`;
+}
 
 /** Recuerda adjuntar el archivo: un enlace `mailto:` no puede llevarlo. */
 export function enlaceCorreo(direccion: string, titulo: string, archivo: string) {

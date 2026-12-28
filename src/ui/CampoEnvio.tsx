@@ -8,6 +8,7 @@ import { asunto, contar, enlaceCorreo, llenarCorreo, MAXIMO_FOTOS, MAXIMO_SUELTA
 import { reducir } from '../campo/reducir';
 import { leerImagen } from '../campo/fotos';
 import { archivoDe, documentoLote, type Ficha } from '../campo/lote';
+import { respuestasDelEnvio, type Respuesta } from '../campo/respuestas';
 import { crearZip } from '../campo/zip';
 import { CONTACTO } from '../contacto';
 import type { OrigenEscena } from '../geografia';
@@ -33,7 +34,9 @@ const copiar = () => navigator.clipboard?.writeText(CONTACTO) ?? Promise.reject(
 
 type Props = {
   municipio: string; pueblo: string; origen: OrigenEscena; fotos: Ficha[];
-  alVolver: () => void; alCompartir: (ids: string[], fecha: string) => void;
+  /** Todas las del móvil y las respuestas que habría que mandar. */
+  todasLasFotos: Ficha[]; respuestas: Respuesta[];
+  alVolver: () => void; alCompartir: (ids: string[], fecha: string, respuestas: string[]) => void;
 };
 
 export default function CampoEnvio(props: Props) {
@@ -46,7 +49,7 @@ export default function CampoEnvio(props: Props) {
       {aceptado ? <Pasos {...props} /> : <>
         <ul className="campo-condiciones">
           <li className="paso">Procura que no salgan personas ni matrículas.</li>
-          <li className="paso">Se envía una copia reducida de las fotos, dónde y cuándo se hizo cada una y las notas que hayas escrito.</li>
+          <li className="paso">Se envían una copia reducida de las fotos, dónde y cuándo se hizo cada una, tus respuestas sobre muros y las notas que hayas escrito.</li>
           <li className="paso">Al enviarlas autorizas a usarlas para mejorar la maqueta.</li>
           <li className="paso">Las fotos no se publican.</li>
           <li className="paso">Pueden analizarse con herramientas de inteligencia artificial de terceros.</li>
@@ -59,12 +62,12 @@ export default function CampoEnvio(props: Props) {
   );
 }
 
-type Preparado = { fotos: Ficha[]; adjuntos: File[]; modo: Modo };
+type Preparado = { fotos: Ficha[]; respuestas: Respuesta[]; adjuntos: File[]; modo: Modo };
 
-function Pasos({ municipio, pueblo, origen, fotos, alCompartir }: Props) {
+function Pasos({ municipio, pueblo, origen, fotos, todasLasFotos, respuestas, alCompartir }: Props) {
   const posible = useMemo(modoPosible, []);
   // Qué entra en el correo se decide una vez: marcar lo compartido no lo cambia a medio camino.
-  const lote = useRef({ fotos, fecha: new Date() });
+  const lote = useRef({ fotos, todasLasFotos, respuestas, fecha: new Date() });
   const [copias, setCopias] = useState<Enviada[]>();
   const [modo, setModo] = useState(posible);
   const [preparado, setPreparado] = useState<Preparado>();
@@ -92,8 +95,9 @@ function Pasos({ municipio, pueblo, origen, fotos, alCompartir }: Props) {
     setPreparado(undefined);
     (async () => {
       const { fecha } = lote.current;
+      const van = respuestasDelEnvio(lote.current.respuestas, lote.current.todasLasFotos, copias.map((c) => c.ficha), true);
       const sello = fecha.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
-      const datos = JSON.stringify(documentoLote(municipio, origen, copias.map((c) => c.ficha), fecha, modo === 'sueltas'), null, 1);
+      const datos = JSON.stringify(documentoLote(municipio, origen, copias.map((c) => c.ficha), fecha, modo === 'sueltas', van), null, 1);
       const nombre = `fotos-${municipio}-${sello}`;
       let adjuntos: File[];
       if (modo === 'sueltas') {
@@ -107,7 +111,7 @@ function Pasos({ municipio, pueblo, origen, fotos, alCompartir }: Props) {
         ], fecha);
         adjuntos = [new File([zip], `${nombre}.zip`, { type: 'application/zip' })];
       }
-      if (vivo) setPreparado({ fotos: copias.map((c) => c.ficha), adjuntos, modo });
+      if (vivo) setPreparado({ fotos: copias.map((c) => c.ficha), respuestas: van, adjuntos, modo });
     })().catch((e) => { console.error(e); if (vivo) setFallo(true); });
     return () => { vivo = false; };
   }, [copias, modo, municipio, origen]);
@@ -119,12 +123,12 @@ function Pasos({ municipio, pueblo, origen, fotos, alCompartir }: Props) {
     </>
   );
   const listo = preparado && preparado.modo === modo ? preparado : undefined;
-  const titulo = listo ? asunto(pueblo, listo.fotos.length) : '';
+  const titulo = listo ? asunto(pueblo, listo.fotos.length, listo.respuestas.length) : '';
   const quedan = listo ? lote.current.fotos.length - listo.fotos.length : 0;
   const anotar = () => {
     if (!listo) return;
     setEnviado(true);
-    alCompartir(listo.fotos.map((f) => f.id), new Date().toISOString());
+    alCompartir(listo.fotos.map((f) => f.id), new Date().toISOString(), listo.respuestas.map((r) => r.id));
   };
   const copiarDireccion = () => copiar().then(() => setCopia('Dirección copiada.'), () => setCopia('No se ha podido copiar la dirección: mantén pulsada para copiarla.'));
 
@@ -151,7 +155,7 @@ function Pasos({ municipio, pueblo, origen, fotos, alCompartir }: Props) {
   return (
     <>
       <p role="status" aria-label="Preparación">{!listo ? 'Preparando las fotos…'
-        : `${contar(listo.fotos.length)}, ${(listo.adjuntos.reduce((n, a) => n + a.size, 0) / 1e6).toLocaleString('es', { maximumFractionDigits: 1 })} MB`}</p>
+        : `${[listo.fotos.length && contar(listo.fotos.length), listo.respuestas.length && contar(listo.respuestas.length, 'respuesta')].filter(Boolean).join(' y ')}, ${(listo.adjuntos.reduce((n, a) => n + a.size, 0) / 1e6).toLocaleString('es', { maximumFractionDigits: 1 })} MB`}</p>
       {quedan > 0 && <p><strong>{quedan === 1 ? 'Queda 1 foto pendiente' : `Quedan ${quedan} fotos pendientes`} para el siguiente correo.</strong></p>}
       {suelta ? (
         <ol>

@@ -1,6 +1,7 @@
 /** Metadatos de cada foto del modo campo y del lote que se exporta. */
 import { posicionEnEscena, type OrigenEscena } from '../geografia.ts';
 import { rumbo, type Punto } from './desvio.ts';
+import { FORMATO_RESPUESTAS, type Respuesta } from './respuestas.ts';
 
 export const VERSION_LOTE = 1;
 
@@ -18,6 +19,8 @@ export type Ficha = {
   vista: { altura: number; inclinacion: number };
   /** Cuándo se compartió por correo desde este móvil. No sale en el lote; no consta que llegara. */
   compartida?: string;
+  /** La respuesta sobre un muro u otro sitio a la que acompaña. */
+  respuesta?: string;
   /** Solo en el lote de un correo que lleva una copia reducida: cómo es la que se queda en el móvil. */
   original?: { ancho: number; alto: number; bytes: number };
 };
@@ -33,7 +36,7 @@ export function coordenadas(origen: OrigenEscena, x: number, z: number) {
 
 export type Toma = {
   municipio: string; origen: OrigenEscena; ancho: number; alto: number; nota: string;
-  parte?: string; tocada: boolean;
+  parte?: string; tocada: boolean; respuesta?: string;
   gps: { lat: number; lon: number; precision: number } | null;
   posicion: Punto;
   /** Giro de la cámara y lo que se le ha sumado a la brújula, en radianes; null sin norte. */
@@ -52,7 +55,7 @@ export function crearFicha(t: Toma, fecha = new Date(), azar = Math.random()): F
     municipio: t.municipio, fecha: fecha.toISOString(),
     referencia: t.parte ? referenciaDe(t.parte) : null, parte: t.parte ?? null,
     seleccion: t.parte ? (t.tocada ? 'tocada' : 'automatica') : null,
-    ancho: t.ancho, alto: t.alto, nota: t.nota.trim(),
+    ancho: t.ancho, alto: t.alto, nota: t.nota.trim(), ...(t.respuesta && { respuesta: t.respuesta }),
     gps: t.gps && lectura ? { ...t.gps, x: dos(lectura[0]), z: dos(lectura[1]) } : null,
     posicion: { ...coordenadas(t.origen, x, z), x: dos(x), z: dos(z) },
     rumbo: { original: t.ajuste === null ? null : rumbo(t.yaw - t.ajuste), corregido: rumbo(t.yaw) },
@@ -63,10 +66,11 @@ export function crearFicha(t: Toma, fecha = new Date(), azar = Math.random()): F
 export const archivoDe = (f: Ficha) => `fotos/${f.id}${f.parte ? `-${f.parte.replace(/[^\w-]/g, '_')}` : ''}.jpg`;
 
 /** `sueltas`: las fotos van como adjuntos sueltos, sin carpeta. */
-export function documentoLote(municipio: string, origen: OrigenEscena, fichas: Ficha[], fecha = new Date(), sueltas = false) {
+export function documentoLote(municipio: string, origen: OrigenEscena, fichas: Ficha[], fecha = new Date(), sueltas = false, respuestas: Respuesta[] = []) {
   return {
     version: VERSION_LOTE, tipo: 'pueblo-3d/lote-campo', municipio, exportado: fecha.toISOString(),
     origen: { lat: origen.lat, lon: origen.lon, alt: origen.alt },
+    ...(respuestas.length && { formatoRespuestas: FORMATO_RESPUESTAS, respuestas: respuestas.map(({ compartida: _, ...r }) => r) }),
     fotos: fichas.map(({ compartida: _, ...f }) => ({ archivo: sueltas ? archivoDe(f).slice('fotos/'.length) : archivoDe(f), ...f })),
   };
 }

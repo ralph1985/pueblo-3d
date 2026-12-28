@@ -119,7 +119,7 @@ test('aceptar, compartir un correo y dejar el resto pendiente; marcar y borrar l
     await boton(page, 'Volver').tap();
     await expect(hoja(page).getByText(/Compartida el/)).toHaveCount(3);
     await expect(boton(page, 'Enviar por correo')).toBeDisabled();
-    await hoja(page).getByRole('checkbox', { name: 'Incluir las ya compartidas (3)' }).check();
+    await hoja(page).getByRole('checkbox', { name: 'Incluir lo ya compartido (3)' }).check();
     await expect(boton(page, 'Enviar por correo')).toBeEnabled();
 
     // La marca y la aceptación se recuerdan.
@@ -131,10 +131,10 @@ test('aceptar, compartir un correo y dejar el resto pendiente; marcar y borrar l
     await expect(estado(page, 'Preparación')).toContainText('2 fotos');
     await boton(page, 'Volver').tap();
     page.once('dialog', (d) => void d.dismiss());
-    await boton(page, 'Borrar las ya compartidas').tap();
+    await boton(page, 'Borrar lo ya compartido').tap();
     await expect(hoja(page).getByRole('heading', { name: 'Fotos · 3' })).toBeVisible();
     page.once('dialog', (d) => void d.accept());
-    await boton(page, 'Borrar las ya compartidas').tap();
+    await boton(page, 'Borrar lo ya compartido').tap();
     await expect(hoja(page).getByRole('heading', { name: 'Fotos · 0' })).toBeVisible();
     expect(errores).toEqual([]);
   } finally { await context.close(); }

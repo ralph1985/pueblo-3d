@@ -140,6 +140,8 @@ test('un envío es un correo: tope de fotos y de peso, preparando de una en una'
 
 test('el asunto y el mailto dicen qué es y recuerdan adjuntar', () => {
   assert.equal(asunto('Palomares del Campo', 1), 'Fotos de casas de Palomares del Campo: 1 foto');
+  assert.equal(asunto('Peña', 2, 1), 'Fotos de casas de Peña: 2 fotos y 1 respuesta');
+  assert.equal(asunto('Peña', 0, 3), 'Respuestas sobre Peña: 3 respuestas');
   const url = enlaceCorreo('a@b.dev', asunto('Peña & Río', 2), 'fotos-x.zip');
   assert.ok(url.startsWith('mailto:a@b.dev?subject='));
   assert.ok(!url.includes('+') && !url.includes(' '));

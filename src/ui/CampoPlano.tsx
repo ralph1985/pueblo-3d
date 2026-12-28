@@ -88,7 +88,7 @@ function Muestra({ e }: { e: keyof typeof ASPECTO }) {
 export default function CampoPlano({ refs, avance, equipo, locales }: {
   refs: Refs; avance: AvanceCargado; equipo: boolean;
   /** Anotado en este móvil. */
-  locales: { muros: number; puntos: number };
+  locales: { muros: number };
 }) {
   const [cerca, setCerca] = useState(false);
   useEffect(() => {
@@ -109,7 +109,7 @@ export default function CampoPlano({ refs, avance, equipo, locales }: {
         {equipo && <p>Otros edificios terminados: {r.otros.terminada} de {r.otros.total}</p>}
       </> : <p><strong>{avance === 'fallo' ? 'No se ha podido cargar el avance del pueblo.'
         : avance === 'sin-datos' ? 'Este pueblo todavía no publica su avance.' : 'Cargando el avance…'}</strong></p>}
-      <p>En este móvil · muros: {locales.muros} · otros sitios: {locales.puntos}</p>
+      <p>Muros respondidos en este móvil: {locales.muros}</p>
       <div className="campo-segmentos" role="group" aria-label="Parte del plano">
         <button type="button" aria-pressed={!cerca} onClick={() => setCerca(false)}>Todo el pueblo</button>
         <button type="button" aria-pressed={cerca} onClick={() => setCerca(true)}>Cerca de mí</button>

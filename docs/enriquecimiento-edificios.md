@@ -91,3 +91,9 @@ npm run validate:models
 El contador llama casa a la referencia con uso residencial en el Catastro; naves, almacenes y demás van aparte. En `?campo` los vecinos ven «Ya está» o «Faltan fotos»; `?campo=equipo` enseña los cuatro estados. El archivo es público.
 
 Quien pide no salir no tiene estado propio ni lista: su referencia se quita con `quitar` y queda como cualquier casa sin datos. No la marques como terminada.
+
+## Respuestas sobre muros
+
+El lote puede llevar `respuestas` (con `formatoRespuestas: 1`), y entonces quizá ninguna foto. Cada una tiene `id`, `tipo`, `fecha`, `nota` y `punto` (metros de la escena y coordenadas). En las de `tipo: muro`, `respuesta` es `no-existe`, `distinto`, `bien` o `falta`; `clase` es `tapia`, `contencion` o nula; `linea` es el trozo tocado en metros de la escena y `geo` el mismo en coordenadas; `material` acompaña a `distinto`. Las fotos de una respuesta llevan su `id` en `respuesta`.
+
+Nada se aplica solo: se aplica lo que se apruebe. Los tramos no tienen identificador, así que se trabaja con la línea. `zonasSinTapias(linea)` de `src/campo/muros.ts` da los polígonos para `sinTapias`, estrechos para no llevarse otro muro (si el origen ha cambiado, antes `enEscena(origen, geo)`). `retoque(linea)` da el equivalente para `scripts/cerramientos.json`; `build.py` actúa sobre el cerramiento más cercano a menos de 2,5 m, así que tras regenerar comprueba que es el mismo. Un muro de contención se quita con `retoque(linea, true)`.
