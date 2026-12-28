@@ -17,6 +17,7 @@ async function contarMapa(page: Page) {
 }
 
 test('el mapa ejecuta su bucle de dibujo solo mientras está montado', async ({ page }) => {
+  test.setTimeout(240_000); // dibujando por software, una escena municipal puede pasar de dos minutos
   if (pending) await instalarFixture(page);
   await page.addInitScript(() => {
     window.framesMapa = 0;
