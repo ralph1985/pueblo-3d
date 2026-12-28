@@ -44,7 +44,8 @@ const VISTAS = {
   // Hacia el oeste, con el sol a punto de ponerse.
   atardecer: ['pos=26,12&yaw=62&pitch=8', '2026-06-21T19:25Z'],
   noche: ['pos=-34,34,30&yaw=-45&pitch=-10', '2026-06-21T23:00Z'],
-  farola: ['pos=-6,4&yaw=0&pitch=8', '2026-06-21T23:00Z'],
+  // A la hora de cenar, con ventanas encendidas.
+  farola: ['pos=-6,4&yaw=0&pitch=8', '2026-12-21T20:00Z'],
 };
 
 test.describe('regresión visual', () => {
