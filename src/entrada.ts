@@ -1,24 +1,12 @@
-import { useSyncExternalStore } from 'react';
 import { Quaternion, Vector3 } from 'three';
+import { crearAlmacen } from './almacen';
 import { orientar } from './brujula/orientacion';
 import { seguirOrientacion, type ErrorBrujula } from './brujula/seguimiento';
 import type { Lectura, Situacion } from './gps/posicion';
 import { seguirPosicion, type ErrorGps } from './gps/seguimiento';
-import type { Recorte } from './calidad';
 import type { Mirada } from './notas';
-
-export const URL_ = new URLSearchParams(location.search);
-
-export const TACTIL = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
-export const CALIDAD_BAJA = URL_.get('calidad') === 'baja';
-/** Con `?calidad=normal` o `?calidad=baja` no se ajusta sola. */
-export const CALIDAD_AUTOMATICA = !CALIDAD_BAJA && URL_.get('calidad') !== 'normal';
-/** Lo que se quita con `?sin=sombras,hierba,…`, para medir cuánto cuesta cada cosa. */
-export const SIN = new Set(URL_.get('sin')?.split(','));
-export const SOMBRAS = !CALIDAD_BAJA && !SIN.has('sombras');
-export const RECORTE_INICIAL: Recorte = { dpr: CALIDAD_BAJA ? 1 : TACTIL ? 1.5 : 2, sombras: SOMBRAS, oclusion: !CALIDAD_BAJA && !SIN.has('oclusion'), hierba: !CALIDAD_BAJA && !SIN.has('hierba') };
-/** Notas de corrección, solo con `?notas`. */
-export const NOTAS = URL_.has('notas');
+import { MEDIR, NOTAS, TACTIL, URL_ } from './parametros';
+import { recordarTutorial, tutorialVisto } from './preferencias';
 
 export const entrada = {
   yaw: 0, pitch: 0,
@@ -42,41 +30,33 @@ export const entrada = {
   alCambiarModo: () => alternarModoVuelo(),
 };
 
-const INCLINACIONES = [0, 15, 25, 35, 45];
+export const INCLINACIONES = [0, 15, 25, 35, 45];
 
 export type EstadoGps = Situacion | { estado: 'buscando' | ErrorGps };
 
 export type EstadoBrujula = 'buscando' | 'activa' | 'sin-norte' | ErrorBrujula;
 
-type Ui = { dentro: boolean; lugar: string; cargado: boolean; error: string | null; aereo: boolean; mapa: boolean; rapido: boolean; raton: boolean; dron: boolean; modoVuelo: 'acro' | 'nivelado'; camara: number; gps: EstadoGps | null; guiado: boolean; brujula: EstadoBrujula | null; recorte: Recorte; nota: boolean; perdido: boolean; avance: number };
-let ui: Ui = { dentro: URL_.has('go'), lugar: '', cargado: false, error: null, aereo: false, mapa: false, rapido: false, raton: false, dron: false, modoVuelo: TACTIL ? 'nivelado' : 'acro', camara: 25, gps: null, guiado: false, brujula: null, recorte: RECORTE_INICIAL, nota: false, perdido: false, avance: 0 };
-const oyentes = new Set<() => void>();
-export const getUi = () => ui;
-export function setUi(p: Partial<Ui>) {
-  const n = { ...ui, ...p };
-  if ((Object.keys(p) as (keyof Ui)[]).every((k) => n[k] === ui[k])) return;
-  ui = n;
-  oyentes.forEach((f) => f());
-}
-export function useUi<T>(sel: (u: Ui) => T): T {
-  return useSyncExternalStore((f) => { oyentes.add(f); return () => oyentes.delete(f); }, () => sel(ui));
-}
+type Ui = { dentro: boolean; lugar: string; cargado: boolean; error: string | null; aereo: boolean; mapa: boolean; rapido: boolean; raton: boolean; dron: boolean; modoVuelo: 'acro' | 'nivelado'; camara: number; gps: EstadoGps | null; guiado: boolean; brujula: EstadoBrujula | null; nota: boolean; panel: boolean; tutorial: boolean; perdido: boolean; avance: number };
+const almacen = crearAlmacen<Ui>({ dentro: URL_.has('go'), lugar: '', cargado: false, error: null, aereo: false, mapa: false, rapido: false, raton: false, dron: false, modoVuelo: TACTIL ? 'nivelado' : 'acro', camara: 25, gps: null, guiado: false, brujula: null, nota: false, panel: false, tutorial: false, perdido: false, avance: 0 });
+export const getUi = almacen.leer, setUi = almacen.poner, useUi = almacen.usar;
 
 const MOVIMIENTO = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
 addEventListener('keydown', (e) => {
   const t = e.target as HTMLElement | null;
   // En los campos de formulario las teclas son suyas: las flechas cambian la opción del selector.
   if (t?.tagName === 'TEXTAREA' || t?.tagName === 'INPUT' || t?.tagName === 'SELECT') return;
-  if (NOTAS && ui.dentro && e.code === 'KeyN' && !e.repeat && !e.ctrlKey && !e.metaKey) { e.preventDefault(); abrirNota(); return; }
-  if (ui.nota) return;
+  if (NOTAS && getUi().dentro && e.code === 'KeyN' && !e.repeat && !e.ctrlKey && !e.metaKey) { e.preventDefault(); abrirNota(); return; }
+  if (getUi().nota) return;
+  if (e.code === 'KeyO' && getUi().dentro && !e.repeat && !e.ctrlKey && !e.metaKey) { if (getUi().panel) cerrarPanel(); else abrirPanel(); return; }
+  if (getUi().panel && MOVIMIENTO.has(e.code)) return;
   if (MOVIMIENTO.has(e.code)) { entrada.teclas.add(e.code); e.preventDefault(); }
   if (e.code === 'KeyV' && !e.repeat) alternarAereo();
-  if (e.code === 'KeyM' && !e.repeat) setUi({ mapa: !ui.mapa });
-  if (e.code === 'KeyR' && !e.repeat) { if (ui.dron) entrada.reiniciar = true; else alternarRapido(); }
+  if (e.code === 'KeyM' && !e.repeat) setUi({ mapa: !getUi().mapa, panel: false });
+  if (e.code === 'KeyR' && !e.repeat) { if (getUi().dron) entrada.reiniciar = true; else alternarRapido(); }
   if (e.code === 'KeyG' && !e.repeat && !e.ctrlKey && !e.metaKey) alternarGps();
   if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey) alternarDron();
-  if (e.code === 'KeyT' && !e.repeat && ui.dron) alternarModoVuelo();
-  if (e.code === 'KeyC' && !e.repeat && ui.dron) cambiarCamara();
+  if (e.code === 'KeyT' && !e.repeat && getUi().dron) alternarModoVuelo();
+  if (e.code === 'KeyC' && !e.repeat && getUi().dron) cambiarCamara();
 });
 export function capturarRaton() {
   if (TACTIL || document.pointerLockElement) return;
@@ -86,8 +66,8 @@ export function capturarRaton() {
     r?.catch?.(() => {});
   } catch { }
 }
-/** Con una nota abierta el ratón se suelta a propósito y no se vuelve a la portada. */
-export const ventanaAbierta = () => ui.nota;
+/** Con una nota o los ajustes abiertos, el ratón se suelta a propósito y no se vuelve a la portada. */
+export const ventanaAbierta = () => getUi().nota || getUi().panel;
 /** Punto y edificio que se están mirando. Lo pone la escena. */
 export const mirada: { leer: (() => Mirada) | null } = { leer: null };
 export function abrirNota() {
@@ -96,14 +76,41 @@ export function abrirNota() {
   if (document.pointerLockElement) document.exitPointerLock();
 }
 
+export function abrirPanel() {
+  entrada.teclas.clear();
+  setUi({ panel: true, mapa: false });
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+export const cerrarPanel = () => setUi({ panel: false });
+
+/** Repite el tutorial, que se explica andando: el dron, el GPS y la brújula moverían la vista por su cuenta. */
+export function verTutorial() {
+  volverALaCalle();
+  apagarGps();
+  apagarBrujula();
+  setUi({ panel: false, tutorial: true });
+}
+/** Al terminarlo o saltarlo no vuelve a salir solo. */
+export function cerrarTutorial() {
+  recordarTutorial();
+  setUi({ tutorial: false });
+}
+/** Entra desde la portada, con el tutorial la primera vez o si quedó a medias. No al medir, corregir o venir de un enlace directo. */
+export const entrar = () => setUi({ dentro: true, tutorial: getUi().tutorial || !(tutorialVisto() || MEDIR || NOTAS || URL_.has('go')) });
+
+/** Deja la vista aérea o el dron. */
+export function volverALaCalle() {
+  if (getUi().dron) alternarDron();
+  else if (entrada.aereo) alternarAereo();
+}
 export function alternarRapido() {
   entrada.rapido = !entrada.rapido;
   setUi({ rapido: entrada.rapido });
 }
 export function alternarDron() {
-  if (!ui.dron && entrada.aereo) alternarAereo();
-  if (!ui.dron) { apagarGps(); apagarBrujula(); }
-  setUi({ dron: !ui.dron });
+  if (!getUi().dron && entrada.aereo) alternarAereo();
+  if (!getUi().dron) { apagarGps(); apagarBrujula(); }
+  setUi({ dron: !getUi().dron });
 }
 let detenerGps: (() => void) | null = null;
 function apagarGps() {
@@ -114,7 +121,7 @@ function apagarGps() {
 }
 export function alternarGps() {
   if (detenerGps) { apagarGps(); return; }
-  if (ui.dron) setUi({ dron: false });
+  if (getUi().dron) setUi({ dron: false });
   setUi({ gps: { estado: 'buscando' } });
   let fallo = false;
   const detener = seguirPosicion(
@@ -135,7 +142,7 @@ function apagarBrujula() {
 }
 export function alternarBrujula() {
   if (detenerBrujula) { apagarBrujula(); return; }
-  if (ui.dron) setUi({ dron: false });
+  if (getUi().dron) setUi({ dron: false });
   setUi({ brujula: 'buscando' });
   ajuste = 0;
   let fallo = false, conNorte: boolean | undefined;
@@ -157,13 +164,13 @@ export function alternarBrujula() {
   if (fallo) detener(); else detenerBrujula = detener;
 }
 export function alternarModoVuelo() {
-  setUi({ modoVuelo: ui.modoVuelo === 'acro' ? 'nivelado' : 'acro' });
+  setUi({ modoVuelo: getUi().modoVuelo === 'acro' ? 'nivelado' : 'acro' });
 }
 export function cambiarCamara() {
-  setUi({ camara: INCLINACIONES[(INCLINACIONES.indexOf(ui.camara) + 1) % INCLINACIONES.length] });
+  setUi({ camara: INCLINACIONES[(INCLINACIONES.indexOf(getUi().camara) + 1) % INCLINACIONES.length] });
 }
 export function alternarAereo() {
-  if (ui.dron) setUi({ dron: false });
+  if (getUi().dron) setUi({ dron: false });
   entrada.aereo = !entrada.aereo;
   if (entrada.aereo) entrada.pitch = Math.min(entrada.pitch, -0.55);
   else entrada.pitch = Math.max(entrada.pitch, -0.2);
@@ -174,7 +181,7 @@ addEventListener('blur', () => entrada.teclas.clear());
 
 export const SENS_RATON = 0.0022, SENS_DEDO = 0.0055;
 export function girar(dx: number, dy: number, sens: number) {
-  if (ui.dron) { entrada.ratonX += dx; entrada.ratonY += dy; return; }
+  if (getUi().dron) { entrada.ratonX += dx; entrada.ratonY += dy; return; }
   if (entrada.orientacion) { ajuste -= dx * sens; return; }
   entrada.yaw -= dx * sens;
   entrada.pitch = Math.max(-1.35, Math.min(1.35, entrada.pitch - dy * sens));

@@ -8,6 +8,8 @@ Las pruebas estáticas y unitarias no consultan servidores cartográficos. Playw
 
 `recorrido-offline.test.mjs` genera una escena sintética con `build.main()` en un directorio temporal, la pasa por `validate_data.py --require-ready` y la lee con las funciones del visor. No usa red ni datos municipales. Sin Pillow sustituye las tres piezas que leen la ortofoto (`Orto`, `color_suelo` y `arboles`). Con Pillow, que la CI instala desde `requirements-gis.txt`, ejecuta además el generador completo.
 
+Playwright arranca con el tutorial ya visto (`storageState`) para que no se cruce en las demás pruebas. Para probar la primera visita, anúlalo con `test.use({ storageState: { cookies: [], origins: [] } })`.
+
 ## Paridad entre Python y TypeScript
 
 `tests/fixtures/paridad-gis.json` contiene casos de proyección, cambio de origen y altura del terreno que comprueban `paridad.test.mjs` y `test_paridad.py`. Las posiciones esperadas se calcularon con los radios de curvatura del elipsoide WGS84, sin usar la serie abreviada del código. Las alturas proceden de una rejilla sintética.
@@ -40,7 +42,7 @@ Abre el visor con `?perf=panel`, entra y pulsa **Medir 20 s**. Al terminar, el p
 
 Mide por separado un paseo por el centro, el plano abierto, la vista aérea y el dron. Repite cada caso tres veces, sin ahorro de batería y con la pantalla encendida. Descarta las mediciones con `interrumpida: true`. Compara siempre el mismo dispositivo, recorrido, calidad y hora (`?hora=`). Para comparar versiones añade `calidad=normal`, que desactiva los ajustes automáticos. Sin él, `recortes` indica los que había activos al terminar.
 
-Para saber cuánto cuesta cada efecto, quítalo con `sin=` y repite la medición. Admite varios separados por comas: `sombras`, `hierba`, `oclusion`, `nubes`, `relieve` y `reflejos` (con las ventanas encendidas). Por ejemplo, `?perf=panel&calidad=normal&sin=sombras,hierba`.
+Con `?perf`, `__ajustar({ calidad: 'baja' })` cambia los ajustes en marcha desde la consola ([ADR 0002](adr/0002-ajustes-en-marcha.md)). Para saber cuánto cuesta cada efecto, quítalo con `sin=` y repite la medición. Admite varios separados por comas: `sombras`, `hierba`, `oclusion`, `nubes`, `relieve` y `reflejos` (con las ventanas encendidas). Por ejemplo, `?perf=panel&calidad=normal&sin=sombras,hierba`.
 
 ## Vista previa del build
 

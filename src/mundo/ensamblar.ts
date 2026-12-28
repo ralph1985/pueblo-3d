@@ -56,12 +56,15 @@ export function* pasosMundo(datos: Datos, modelo?: ModeloMunicipal, conOclusion 
     }
     return [x, z];
   };
-  const oclusion = conOclusion ? planoOclusion(datos.casco, {
+  // Se calcula una vez: ahora o, si se empieza sin ella, al activarla.
+  let plano: ReturnType<typeof planoOclusion> | undefined;
+  const oclusion = () => plano ??= planoOclusion(datos.casco, {
     plantas: [...datos.edificios.map((e) => [e.p, ...(e.huecos ?? [])]), ...ed.plantasExtra.map((p) => [p])],
     salas: ed.salas.map((s) => s.p),
     tapias: (datos.tapias ?? []).filter((_, i) => !CALADAS.has(datos.tapiaTipos?.[i]?.tipo ?? '')),
     copas: copas(datos.arboles ?? [], suelo),
-  }) : null;
+  });
+  if (conOclusion) oclusion();
   yield marca('oclusion'); seguir();
   // El índice 3D solo se construye la primera vez que se saca el dron.
   let indice: ((centro: Vector3, radio: number) => Vector3 | null) | undefined;

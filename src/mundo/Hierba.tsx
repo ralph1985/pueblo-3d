@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh } from 'three';
-import { TACTIL } from '../entrada';
+import { TACTIL } from '../parametros';
 import type { Datos } from '../datos';
 import { manojo } from './matas-geometria';
 import { planoSuelo, sembrarHierba, type Siembra } from './suelo-vegetal';

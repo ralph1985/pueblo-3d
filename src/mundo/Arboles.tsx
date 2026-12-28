@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { type BufferGeometry, Color, DynamicDrawUsage, InstancedMesh, type Material, Matrix4, Quaternion, Vector2, Vector3 } from 'three';
-import { CALIDAD_BAJA, TACTIL } from '../entrada';
+import { useCalidadBaja } from '../ajustes';
+import { TACTIL } from '../parametros';
 import { azar, type Datos } from '../datos';
 import { CERCA, FORMAS, geometriaArbol, LEJOS, SIMPLE } from './arboles-geometria';
 import { materialHojas, soplar } from './vegetacion';
@@ -13,12 +14,13 @@ export { copas } from './arboles-geometria.ts';
  * que la gráfica descarta si no se ve; de cerca, la copa detallada en dos variantes, que se reparte
  * de nuevo al andar. Con calidad baja, solo la copa simple.
  */
-const RADIO = CALIDAD_BAJA ? 0 : TACTIL ? 32 : 50;
+const RADIO = TACTIL ? 32 : 50;
 const PASO = 6, ZONA = 160;
 
 type Arbol = { x: number; z: number; tipo: number; variante: number; m: Matrix4; c: Color };
 
 export function Arboles({ datos, suelo, sombras }: { datos: Datos; suelo: (x: number, z: number) => number; sombras: boolean }) {
+  const baja = useCalidadBaja();
   const arboles = useMemo(() => {
     const q = new Quaternion(), eje = new Vector3(0, 1, 0);
     return (datos.arboles ?? []).map(([x, z, r, t]): Arbol => {
@@ -36,21 +38,21 @@ export function Arboles({ datos, suelo, sombras }: { datos: Datos; suelo: (x: nu
   const centro = useMemo(() => ({ value: new Vector2(1e9, 1e9) }), []);
   const material = useMemo(() => ({
     cerca: materialHojas({ moteado: true }),
-    lejos: materialHojas(CALIDAD_BAJA ? { quieta: true } : { hueco: { centro, radio: RADIO } }),
-  }), [centro]);
+    lejos: materialHojas(baja ? { quieta: true } : { hueco: { centro, radio: RADIO } }),
+  }), [centro, baja]);
 
   const lejos = useMemo(() => {
-    const geos = FORMAS.map((f) => geometriaArbol(f, 0, CALIDAD_BAJA ? SIMPLE : LEJOS));
+    const geos = FORMAS.map((f) => geometriaArbol(f, 0, baja ? SIMPLE : LEJOS));
     const zonas = new Map<string, Arbol[]>();
     for (const a of arboles) {
       const k = `${a.tipo},${Math.floor(a.x / ZONA)},${Math.floor(a.z / ZONA)}`;
       (zonas.get(k) ?? zonas.set(k, []).get(k)!).push(a);
     }
     return { geos, mallas: [...zonas.values()].map((l) => malla(l, geos[l[0].tipo], material.lejos)) };
-  }, [arboles, material]);
+  }, [arboles, material, baja]);
 
   const cerca = useMemo(() => {
-    if (!RADIO) return [];
+    if (baja) return [];
     return FORMAS.flatMap((f, tipo) => [0, 1].flatMap((variante) => {
       const lista = arboles.filter((a) => a.tipo === tipo && a.variante === variante);
       if (!lista.length) return [];
@@ -60,7 +62,7 @@ export function Arboles({ datos, suelo, sombras }: { datos: Datos; suelo: (x: nu
       im.visible = false;
       return [{ im, lista }];
     }));
-  }, [arboles, material]);
+  }, [arboles, material, baja]);
 
   useEffect(() => () => { for (const g of lejos.geos) g.dispose(); for (const im of lejos.mallas) im.dispose(); }, [lejos]);
   useEffect(() => () => { for (const { im } of cerca) { im.geometry.dispose(); im.dispose(); } }, [cerca]);
@@ -73,7 +75,7 @@ export function Arboles({ datos, suelo, sombras }: { datos: Datos; suelo: (x: nu
   const donde = useRef<typeof cerca | null>(null);
   useFrame(({ camera, clock }) => {
     soplar(clock.elapsedTime);
-    if (!RADIO) return;
+    if (baja) return;
     const { x, z } = camera.position, c = centro.value;
     if (donde.current === cerca && (x - c.x) ** 2 + (z - c.y) ** 2 < PASO * PASO) return;
     donde.current = cerca;

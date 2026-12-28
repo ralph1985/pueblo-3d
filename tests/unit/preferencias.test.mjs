@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { leerAjustes } from '../../src/ajustes.ts';
+import { borrarPreferencias, guardarPreferencias, leerPreferencias, recordarTutorial, tutorialVisto } from '../../src/preferencias.ts';
+
+const memoria = (datos = {}) => ({ datos, getItem: (k) => datos[k] ?? null, setItem(k, v) { datos[k] = v; }, removeItem(k) { delete datos[k]; } });
+const bloqueado = { getItem() { throw new Error('bloqueado'); }, setItem() { throw new Error('bloqueado'); }, removeItem() { throw new Error('bloqueado'); } };
+
+test('se recuerda cada cambio sin perder los anteriores', () => {
+  const a = memoria();
+  guardarPreferencias({ calidad: 'normal' }, a);
+  guardarPreferencias({ efectos: { hierba: false } }, a);
+  guardarPreferencias({ efectos: { nubes: false } }, a);
+  assert.deepEqual(leerPreferencias(a), { calidad: 'normal', efectos: { hierba: false, nubes: false } });
+});
+
+test('la dirección manda sobre lo recordado', () => {
+  const guardado = { calidad: 'baja', efectos: { hierba: false } };
+  const leer = (t) => leerAjustes(new URLSearchParams(t), guardado);
+  assert.equal(leer('').calidad, 'baja');
+  assert.equal(leer('').efectos.hierba, false);
+  assert.equal(leer('').hora, null);
+  assert.equal(leer('calidad=normal').calidad, 'normal');
+  assert.deepEqual([leer('sin=nubes').efectos.hierba, leer('sin=nubes').efectos.nubes], [true, false]);
+});
+
+test('los datos corruptos o el almacenamiento bloqueado no rompen el visor', () => {
+  for (const texto of ['{', 'null', '7', '{"calidad":"otra","efectos":{"hierba":"no"}}']) {
+    const p = leerPreferencias(memoria({ 'pueblo-ajustes': texto }));
+    assert.equal(p.calidad, undefined);
+    assert.deepEqual(p.efectos ?? {}, {});
+  }
+  guardarPreferencias({ calidad: 'baja' }, bloqueado);
+  recordarTutorial(bloqueado);
+  assert.equal(tutorialVisto(bloqueado), false);
+  assert.deepEqual(leerPreferencias(bloqueado), {});
+});
+
+test('borrar olvida preferencias y tutorial, pero no las notas', () => {
+  const a = memoria({ 'otra-clave': '[]', 'pueblo-mira': '1' });
+  guardarPreferencias({ calidad: 'baja' }, a);
+  recordarTutorial(a);
+  assert.equal(tutorialVisto(a), true);
+  borrarPreferencias(a);
+  assert.deepEqual(a.datos, { 'otra-clave': '[]' });
+});
