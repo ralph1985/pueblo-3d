@@ -11,7 +11,7 @@ export const escenaPrueba = {
   edificios: [{ id: 'muro-prueba', p: [-5,-9,-5,-5,5,-5,5,-9], plantas: 2, h0: 0, h1: 0, color: '#b08060' }],
   calles: [{ id: 1, tipo: 'residential', ancho: 5, p: [-25,0,0,25,0,0] }],
   zonas: [], cauces: [], pois: [{ nombre: ROTULO_BORDE, tipo: 'place=square', x: -29, y: 0, z: -22 }],
-  attribution: { texto: 'Geometría sintética local', fuentes: [] },
+  attribution: { texto: 'Geometría sintética local', fuentes: [{ nombre: 'Fuente de prueba', licencia: 'Sin licencia publicada', url: 'https://example.org/fuente' }] },
 };
 
 export async function instalarFixture(page: Page) {
