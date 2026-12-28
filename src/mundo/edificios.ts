@@ -258,6 +258,8 @@ export function mallaEdificios(escena: Datos, modelo?: ModeloMunicipal) {
       baja: BAJA, planta: PLANTA,
       e, f, ale, vuelo, rnd, suelo, carp: new Color(f.k), puerta: new Color(f.k),
       piedra: f.m === 's' || f.m === 'm' || (f.m === 'x' && f.pb !== 2), alfeizar: '', hueco: null,
+      // Muchas casas de pueblo están vacías buena parte del año.
+      habitada: !nave && !ruina && /^residen/.test(e.uso ?? '') && rnd('habitada') < 0.6,
     };
     let abierta: { a: number; s0: number; s1: number; y: number; y0?: number } | null = null;
     ctx.alfeizar = ctx.piedra || f.rc === 'piedra' ? SILLAR_CLARO : '#e6e0d4';
