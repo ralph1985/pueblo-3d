@@ -65,5 +65,5 @@ test('las matas dejan libre un margen alrededor de lo pavimentado', () => {
 test('hierba y matas caben en su presupuesto de triángulos', () => {
   const caras = (g) => g.getAttribute('position').count / 3;
   assert.equal(caras(manojo(6)), 6);
-  assert.ok(caras(mataMonte(30)) <= 65 && caras(mataMonte(60)) <= 125 && caras(mataMonte(9, 2.6)) <= 23);
+  assert.ok(caras(mataMonte(30)) <= 65 && caras(mataMonte(60)) <= 125 && caras(mataMonte(6, 3.4)) <= 17);
 });

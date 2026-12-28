@@ -14,11 +14,11 @@ import { materialHojas } from './vegetacion';
  * Matas bajas en eriales, ribazos y cunetas, para que el campo no parezca liso. Por trozos: con
  * todas sus hojas de cerca, con pocas y más anchas de lejos, y encogen hasta desaparecer.
  */
-const TROZO = 48, CERCA = TACTIL ? 14 : 28, LEJOS = TACTIL ? 100 : 180;
+const TROZO = 48, CERCA = TACTIL ? 14 : 22, LEJOS = TACTIL ? 100 : 160;
 const TONOS = ['#7d8a4a', '#6f7d44', '#8e8f5a', '#9a9468', '#6a7a3e'].map((h) => new Color(h));
 
 export function Matas({ datos, suelo }: { datos: Datos; suelo: (x: number, z: number) => number }) {
-  const geos = useMemo(() => [mataMonte(TACTIL ? 30 : 60), mataMonte(9, 2.6)] as const, []);
+  const geos = useMemo(() => [mataMonte(TACTIL ? 30 : 48), mataMonte(6, 3.4)] as const, []);
   const material = useMemo(() => materialHojas({ suelta: true, encoge: [LEJOS - 40, LEJOS] }), []);
   const trozos = useMemo(() => {
     const zonas = new Map<string, [number, number, number][]>();

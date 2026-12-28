@@ -13,7 +13,7 @@ export { copas } from './arboles-geometria.ts';
  * que la gráfica descarta si no se ve; de cerca, la copa detallada en dos variantes, que se reparte
  * de nuevo al andar. Con calidad baja, solo la copa simple.
  */
-const RADIO = CALIDAD_BAJA ? 0 : TACTIL ? 34 : 90;
+const RADIO = CALIDAD_BAJA ? 0 : TACTIL ? 32 : 50;
 const PASO = 6, ZONA = 160;
 
 type Arbol = { x: number; z: number; tipo: number; variante: number; m: Matrix4; c: Color };

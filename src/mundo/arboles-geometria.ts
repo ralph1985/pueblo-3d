@@ -78,7 +78,7 @@ export function geometriaArbol(f: Forma, variante: number, nivel: number): Buffe
       if (masas.some((o, j) => j !== m && ((c[0] - o[0]) / o[3]) ** 2 + ((c[1] - o[1]) / o[4]) ** 2 + ((c[2] - o[2]) / o[3]) ** 2 < 0.62)) continue;
       const luz = (0.82 + 0.3 * c[1]) * (0.86 + 0.28 * dado(i, m, variante));
       for (const p of t) vertice(mundo(p), normal(p), verde, luz);
-      if (nivel !== CERCA || dado(i, m + 57, variante) > 0.38) continue;
+      if (nivel !== CERCA || dado(i, m + 57, variante) > 0.3) continue;
       // Un pico de hojas hacia fuera, por las dos caras, para que el borde no sea una bola.
       const d = (s: number) => (dado(i, m + s, variante) - 0.5) * 0.28;
       const punta: P = [c[0] + (c[0] - mx) * 0.24 + d(91), c[1] + (c[1] - my) * 0.24 + d(92), c[2] + (c[2] - mz) * 0.24 + d(93)];
