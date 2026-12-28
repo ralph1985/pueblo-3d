@@ -1,0 +1,422 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { alternarBrujula, alternarGps, ajusteBrujula, centrarBrujula, entrada, getUi, mirada, setUi, useUi } from '../entrada';
+import type { Datos } from '../datos';
+import type { Pueblo } from '../mundo/ensamblar';
+import { crearCorrector } from '../campo/desvio';
+import { getCasa, setCasa, useCasa } from '../campo/estado';
+import { borrarFoto, guardarFoto, leerImagen, listarFotos } from '../campo/fotos';
+import { archivoDe, crearFicha, documentoLote, referenciaDe, type Ficha } from '../campo/lote';
+import { crearZip } from '../campo/zip';
+import { palanca, R } from './joystick';
+import './campo.css';
+
+const OJOS = 1.65;
+const PRIVACIDAD = 'Las fotos se quedan en este móvil y solo salen si las exportas. Expórtalas al terminar: el navegador puede borrar lo guardado.';
+
+type Escena = { datos: Datos; pueblo: Pueblo };
+type EstadoCamara = 'apagada' | 'abriendo' | 'activa' | 'denegada' | 'ausente' | 'sin-https' | 'error';
+const CAMARA: Record<EstadoCamara, string> = {
+  apagada: 'Cámara apagada', abriendo: 'Abriendo la cámara…', activa: '',
+  denegada: 'No hay permiso para usar la cámara. Dáselo en los ajustes del navegador.',
+  ausente: 'No se encuentra ninguna cámara.',
+  'sin-https': 'La cámara solo funciona con HTTPS.',
+  error: 'No se ha podido abrir la cámara.',
+};
+
+/** La cámara trasera, encendida solo mientras `activa` y la página está a la vista. */
+function useCamara(activa: boolean) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [estado, setEstado] = useState<EstadoCamara>('apagada');
+  const [intento, setIntento] = useState(0);
+  useEffect(() => {
+    if (!activa) return;
+    let pista: MediaStream | null = null, turno = 0;
+    const apagar = () => {
+      turno++;
+      pista?.getTracks().forEach((t) => t.stop());
+      pista = null;
+      if (video.current) video.current.srcObject = null;
+      setEstado('apagada');
+    };
+    const abrir = async () => {
+      apagar();
+      if (document.hidden) return;
+      if (!window.isSecureContext) { setEstado('sin-https'); return; }
+      if (!navigator.mediaDevices?.getUserMedia) { setEstado('ausente'); return; }
+      const mio = turno;
+      setEstado('abriendo');
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({
+          audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 4032 }, height: { ideal: 3024 } },
+        });
+        // Mientras se pedía permiso se ha podido ocultar la página o salir.
+        if (mio !== turno) { s.getTracks().forEach((t) => t.stop()); return; }
+        pista = s;
+        s.getVideoTracks()[0]?.addEventListener('ended', () => { if (mio === turno) setEstado('error'); });
+        const v = video.current!;
+        v.srcObject = s;
+        await v.play().catch(() => {});
+        if (mio === turno) setEstado('activa');
+      } catch (e) {
+        if (mio !== turno) return;
+        const n = (e as DOMException).name;
+        setEstado(n === 'NotAllowedError' || n === 'SecurityError' ? 'denegada' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'ausente' : 'error');
+      }
+    };
+    const visibilidad = () => { if (document.hidden) apagar(); else void abrir(); };
+    const volver = (e: PageTransitionEvent) => { if (e.persisted) void abrir(); };
+    document.addEventListener('visibilitychange', visibilidad);
+    addEventListener('pagehide', apagar);
+    addEventListener('pageshow', volver);
+    void abrir();
+    return () => {
+      document.removeEventListener('visibilitychange', visibilidad);
+      removeEventListener('pagehide', apagar);
+      removeEventListener('pageshow', volver);
+      apagar();
+    };
+  }, [activa, intento]);
+  return { video, estado, reintentar: () => setIntento((n) => n + 1) };
+}
+
+/**
+ * Corrige la posición y averigua la casa que se tiene delante. Un toque en la maqueta elige otra.
+ */
+function useMaqueta(escena: Escena | undefined, activo: boolean) {
+  const mando = useRef({ tocando: false });
+  const corrector = useRef<ReturnType<typeof crearCorrector> | null>(null);
+  useEffect(() => {
+    if (!escena) return;
+    const { paredes, libre } = escena.pueblo;
+    const c = crearCorrector({ libre, mover: (x, z, dx, dz) => paredes.mover(x, z, dx, dz, 0.35) });
+    corrector.current = c;
+    entrada.corregir = (gps, dt) => c.corregir(gps, {
+      tocando: mando.current.tocando, ejeX: entrada.joyX, ejeY: entrada.joyY, yaw: entrada.yaw, dt,
+      precision: entrada.lecturaGps?.precision ?? 0,
+    });
+    return () => { entrada.corregir = null; corrector.current = null; };
+  }, [escena]);
+  useEffect(() => {
+    if (!activo) return;
+    const mirar = () => {
+      if (!document.hidden && !getCasa().tocada) setCasa({ delante: mirada.leer?.().edificio });
+    };
+    const reloj = setInterval(mirar, 400);
+    // La capa táctil tapa el lienzo: el toque se reconoce aquí, y solo si no llega a ser un arrastre.
+    let toque: { id: number; x: number; y: number; t: number } | null = null;
+    const abajo = (e: PointerEvent) => {
+      const sobre = (e.target as Element).closest?.('.tactil, .campo-maqueta');
+      toque = sobre && e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
+    };
+    const arriba = (e: PointerEvent) => {
+      const q = toque;
+      toque = null;
+      if (!q || q.id !== e.pointerId || e.timeStamp - q.t > 600 || Math.hypot(e.clientX - q.x, e.clientY - q.y) > 9) return;
+      const r = document.querySelector('.campo-maqueta')?.getBoundingClientRect();
+      if (!r || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+      const id = mirada.leer?.(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2).edificio;
+      if (id) setCasa({ tocada: id });
+    };
+    addEventListener('pointerdown', abajo, true);
+    addEventListener('pointerup', arriba, true);
+    return () => {
+      clearInterval(reloj);
+      removeEventListener('pointerdown', abajo, true);
+      removeEventListener('pointerup', arriba, true);
+    };
+  }, [activo]);
+  const centrar = () => { corrector.current?.centrar(); centrarBrujula(); };
+  return { mando, centrar };
+}
+
+/** Palanca fija. Con GPS corrige la posición; sin él, anda. */
+function Palanca({ mando }: { mando: React.RefObject<{ tocando: boolean }> }) {
+  const guiado = useUi((u) => u.guiado);
+  const pomo = useRef<HTMLDivElement>(null);
+  const dedo = useRef<number | null>(null);
+  const mover = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const p = palanca(r.left + r.width / 2, r.top + r.height / 2, e.clientX, e.clientY, false);
+    entrada.joyX = p.ejeX; entrada.joyY = p.ejeY;
+    pomo.current!.style.transform = `translate(${(p.dx * 34) / R}px, ${(p.dy * 34) / R}px)`;
+  };
+  const soltar = useCallback(() => {
+    if (dedo.current === null) return;
+    dedo.current = null;
+    mando.current.tocando = false;
+    entrada.joyX = entrada.joyY = 0;
+    if (pomo.current) pomo.current.style.transform = '';
+  }, [mando]);
+  useEffect(() => {
+    addEventListener('blur', soltar); addEventListener('orientationchange', soltar);
+    document.addEventListener('visibilitychange', soltar);
+    return () => {
+      soltar();
+      removeEventListener('blur', soltar); removeEventListener('orientationchange', soltar);
+      document.removeEventListener('visibilitychange', soltar);
+    };
+  }, [soltar]);
+  return (
+    <div className="campo-palanca" role="group" aria-label={guiado ? 'Corregir la posición' : 'Andar'}
+      onPointerDown={(e) => {
+        if (dedo.current !== null) return;
+        e.stopPropagation();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        dedo.current = e.pointerId;
+        mando.current.tocando = true;
+        mover(e);
+      }}
+      onPointerMove={(e) => { if (e.pointerId === dedo.current) mover(e); }}
+      onPointerUp={soltar} onPointerCancel={soltar} onLostPointerCapture={soltar}>
+      <div className="pomo" ref={pomo} />
+      <span>{guiado ? 'Posición' : 'Andar'}</span>
+    </div>
+  );
+}
+
+function Casa() {
+  const tocada = useCasa((c) => c.tocada), delante = useCasa((c) => c.delante);
+  const id = tocada ?? delante;
+  return (
+    <div className="campo-casa">
+      <p aria-live="polite">
+        <strong>{id ? referenciaDe(id) : 'Sin casa delante'}</strong>
+        <span>{id ? `${id.includes('_part') ? `${id.slice(id.indexOf('_part') + 1)} · ` : ''}${tocada ? 'elegida' : 'automática'}` : 'Mira a una o tócala'}</span>
+      </p>
+      {tocada && <button type="button" onClick={() => setCasa({ tocada: undefined })}>Volver a automática</button>}
+    </div>
+  );
+}
+
+/** La foto a la resolución real del vídeo. */
+async function capturar(v: HTMLVideoElement) {
+  const c = document.createElement('canvas');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d')!.drawImage(v, 0, 0);
+  const blob = await new Promise<Blob | null>((bien) => c.toBlob(bien, 'image/jpeg', 0.92));
+  // Safari retiene la memoria del lienzo si no se vacía.
+  c.width = c.height = 0;
+  if (!blob) throw new Error('sin imagen');
+  return blob.arrayBuffer();
+}
+
+function entregar(archivo: File) {
+  const url = URL.createObjectURL(archivo), a = document.createElement('a');
+  a.href = url; a.download = archivo.name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** La hoja de compartir del móvil o, si no la hay, una descarga. Hay que llamarla desde un toque. */
+function compartir(archivo: File) {
+  const datos = { files: [archivo] };
+  if (!navigator.canShare?.(datos)) { entregar(archivo); return; }
+  navigator.share(datos).catch((e) => { if ((e as DOMException).name !== 'AbortError') entregar(archivo); });
+}
+
+export default function Campo({ municipio, escena }: { municipio: string; escena?: Escena }) {
+  const dentro = useUi((u) => u.dentro), cargado = useUi((u) => u.cargado), avance = useUi((u) => u.avance);
+  const error = useUi((u) => u.error), tapado = useUi((u) => u.mapa || u.panel), guiado = useUi((u) => u.guiado);
+  const [iniciado, setIniciado] = useState(false);
+  const activo = iniciado && dentro;
+  const { video, estado, reintentar } = useCamara(activo);
+  const { mando, centrar } = useMaqueta(escena, activo);
+  const [fotos, setFotos] = useState<Ficha[]>([]);
+  const [aviso, setAviso] = useState('');
+  const [nota, setNota] = useState<string | null>(null);
+  const [lista, setLista] = useState(false);
+  const [pendiente, setPendiente] = useState<{ ficha: Ficha; jpeg: ArrayBuffer } | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.classList.add('campo');
+    return () => document.documentElement.classList.remove('campo');
+  }, []);
+  useEffect(() => {
+    listarFotos(municipio).then(setFotos, () => setAviso('Este navegador no deja guardar fotos.'));
+  }, [municipio]);
+  useEffect(() => {
+    const ids = new Set(fotos.map((f) => f.parte));
+    entrada.marcadas = escena?.datos.edificios.filter((e) => ids.has(e.id)).map((e) => e.p) ?? null;
+    return () => { entrada.marcadas = null; };
+  }, [fotos, escena]);
+
+  const empezar = () => {
+    if (!cargado) return;
+    if (!iniciado) {
+      // iOS solo da permiso de orientación dentro del gesto: va lo primero.
+      alternarBrujula();
+      alternarGps();
+      void navigator.storage?.persist?.().catch(() => {});
+      setIniciado(true);
+    }
+    setUi({ dentro: true, tutorial: false });
+  };
+
+  const guardar = async (ficha: Ficha, jpeg: ArrayBuffer) => {
+    try {
+      await guardarFoto(ficha, jpeg);
+      setFotos((f) => [...f, ficha]);
+      setPendiente(null);
+      setAviso(`Foto guardada${ficha.referencia ? ` · ${ficha.referencia}` : ''}`);
+    } catch {
+      setPendiente({ ficha, jpeg });
+      setAviso('');
+    }
+  };
+
+  const disparar = async () => {
+    const v = video.current;
+    if (!escena || !v?.videoWidth || ocupado || pendiente) return;
+    setOcupado(true); setAviso('Guardando…');
+    const casa = getCasa(), lectura = entrada.lecturaGps;
+    // Los datos se toman en el mismo instante que la imagen, antes de comprimirla.
+    const ficha = crearFicha({
+      municipio, origen: escena.datos.origen, ancho: v.videoWidth, alto: v.videoHeight, nota: nota ?? '',
+      parte: casa.tocada ?? casa.delante, tocada: !!casa.tocada, gps: lectura && { ...lectura },
+      posicion: [entrada.x, entrada.z], yaw: entrada.yaw,
+      ajuste: entrada.orientacion && getUi().brujula === 'activa' ? ajusteBrujula() : null,
+      inclinacion: entrada.pitch, altura: OJOS + entrada.altura,
+    });
+    try {
+      await guardar(ficha, await capturar(v));
+      setNota(null);
+    } catch {
+      setAviso('No se ha podido hacer la foto. Prueba otra vez.');
+    } finally { setOcupado(false); }
+  };
+
+  if (!activo) {
+    return (
+      <div className="entrada campo-inicio">
+        <div className="tarjeta">
+          <h1>Modo campo</h1>
+          <p>Cámara arriba, maqueta abajo. El navegador pedirá permiso para la orientación, la ubicación y la cámara.</p>
+          <p>{PRIVACIDAD}</p>
+          <button type="button" disabled={!cargado} onClick={empezar}>
+            {error ? 'No se ha podido cargar el pueblo' : !cargado ? `Cargando ${Math.round(avance * 100)} %` : iniciado ? 'Continuar' : 'Empezar'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <section className="campo-camara" aria-label="Cámara">
+        <video ref={video} playsInline muted autoPlay />
+        {estado !== 'activa' && (
+          <div className="campo-sin-camara" role="alert">
+            <p>{CAMARA[estado]}</p>
+            {(estado === 'denegada' || estado === 'ausente' || estado === 'error') && <button type="button" onClick={reintentar}>Reintentar</button>}
+          </div>
+        )}
+      </section>
+      {!tapado && (
+        <div className="campo-mandos">
+          <div className="campo-mira" aria-hidden="true" />
+          <Casa />
+          {nota !== null && (
+            <label className="campo-nota">Nota para la próxima foto
+              <input type="text" value={nota} onChange={(e) => setNota(e.target.value)} autoFocus enterKeyHint="done"
+                onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+            </label>
+          )}
+          <p className="campo-aviso" role="status" aria-label="Fotos">{aviso}</p>
+          <Palanca mando={mando} />
+          <button type="button" className="campo-disparo" aria-label="Hacer foto" disabled={estado !== 'activa' || ocupado || !!pendiente} onClick={disparar} />
+          <div className="campo-botones">
+            <button type="button" aria-expanded={nota !== null} onClick={() => setNota(nota === null ? '' : null)}>{nota?.trim() ? 'Nota ✓' : 'Nota'}</button>
+            <button type="button" onClick={centrar} title={guiado ? 'Quita las correcciones de posición y rumbo' : 'Quita la corrección del rumbo'}>Centrar</button>
+            <button type="button" onClick={() => setLista(true)}>Fotos · {fotos.length}</button>
+          </div>
+        </div>
+      )}
+      {pendiente && (
+        <div className="campo-fondo">
+          <div className="campo-hoja" role="alertdialog" aria-label="Foto sin guardar">
+            <h2>La foto no se ha guardado</h2>
+            <p>Puede que no quede espacio. Sigue en memoria: guárdala fuera o libera sitio y reintenta. Si cierras la página, se pierde.</p>
+            <button type="button" className="principal" onClick={() => compartir(new File([pendiente.jpeg], archivoDe(pendiente.ficha).slice(6), { type: 'image/jpeg' }))}>Guardar fuera</button>
+            <button type="button" onClick={() => void guardar(pendiente.ficha, pendiente.jpeg)}>Reintentar</button>
+            <button type="button" onClick={() => setLista(true)}>Ver fotos para liberar sitio</button>
+            <button type="button" onClick={() => { if (confirm('¿Descartar esta foto? No se podrá recuperar.')) setPendiente(null); }}>Descartar</button>
+          </div>
+        </div>
+      )}
+      {lista && escena && <Lista municipio={municipio} datos={escena.datos} fotos={fotos}
+        alCerrar={() => setLista(false)} alBorrar={(id) => setFotos((f) => f.filter((x) => x.id !== id))} />}
+    </>
+  );
+}
+
+function Lista({ municipio, datos, fotos, alCerrar, alBorrar }: { municipio: string; datos: Datos; fotos: Ficha[]; alCerrar: () => void; alBorrar: (id: string) => void }) {
+  const [zip, setZip] = useState<File | null>(null);
+  const [estado, setEstado] = useState('');
+  // Si cambia la lista, el ZIP preparado ya no vale.
+  useEffect(() => { setZip(null); }, [fotos]);
+  const preparar = async () => {
+    setEstado('Preparando el lote…');
+    try {
+      const fecha = new Date();
+      const lote = new TextEncoder().encode(JSON.stringify(documentoLote(municipio, datos.origen, fotos, fecha), null, 1));
+      const blob = await crearZip([
+        { nombre: 'lote.json', datos: async () => lote },
+        ...fotos.map((f) => ({ nombre: archivoDe(f), datos: () => leerImagen(f.id) })),
+      ], fecha);
+      setZip(new File([blob], `campo-${municipio}-${fecha.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-')}.zip`, { type: 'application/zip' }));
+      setEstado(`Lote listo: ${fotos.length} ${fotos.length === 1 ? 'foto' : 'fotos'}, ${(blob.size / 1048576).toLocaleString('es', { maximumFractionDigits: 1 })} MB`);
+    } catch (e) {
+      console.error(e);
+      setEstado('No se ha podido preparar el lote. Las fotos siguen guardadas.');
+    }
+  };
+  const borrar = async (f: Ficha) => {
+    if (!confirm(`¿Borrar la foto de ${f.referencia ?? 'sin casa'}? No se podrá recuperar.`)) return;
+    try { await borrarFoto(f.id); alBorrar(f.id); } catch { setEstado('No se ha podido borrar.'); }
+  };
+  const salir = new URL(location.href);
+  salir.searchParams.delete('campo');
+  return (
+    <div className="campo-fondo">
+      <div className="campo-hoja" role="dialog" aria-modal="true" aria-label="Fotos">
+        <header><h2>Fotos · {fotos.length}</h2><button type="button" onClick={alCerrar}>Cerrar</button></header>
+        <p>{PRIVACIDAD}</p>
+        {zip
+          ? <button type="button" className="principal" onClick={() => compartir(zip)}>Guardar o compartir el ZIP</button>
+          : <button type="button" className="principal" disabled={!fotos.length || estado === 'Preparando el lote…'} onClick={preparar}>Exportar lote</button>}
+        <p role="status" aria-label="Estado del lote">{estado}</p>
+        <ul>
+          {fotos.toReversed().map((f) => (
+            <li key={f.id}>
+              <Miniatura id={f.id} />
+              <span><strong>{f.referencia ?? 'Sin casa'}</strong>
+                {new Date(f.fecha).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                {f.nota && <em>{f.nota}</em>}</span>
+              <button type="button" aria-label={`Borrar la foto de ${f.referencia ?? 'sin casa'}`} onClick={() => void borrar(f)}>Borrar</button>
+            </li>
+          ))}
+        </ul>
+        <a href={salir.href}>Salir del modo campo</a>
+      </div>
+    </div>
+  );
+}
+
+/** Se lee del almacén solo cuando la fila está a la vista. */
+function Miniatura({ id }: { id: string }) {
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    let url = '', vivo = true;
+    const ver = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      ver.disconnect();
+      leerImagen(id).then((b) => {
+        if (vivo && ref.current) ref.current.src = url = URL.createObjectURL(new Blob([b], { type: 'image/jpeg' }));
+      }, () => {});
+    });
+    ver.observe(ref.current!);
+    return () => { vivo = false; ver.disconnect(); URL.revokeObjectURL(url); };
+  }, [id]);
+  return <img ref={ref} alt="" width={56} height={56} />;
+}

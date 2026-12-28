@@ -5,14 +5,14 @@ import type { Datos } from '../datos';
 import { mirada } from '../entrada';
 import { edificioEn } from '../notas';
 
-/** Averigua para las notas a qué punto y a qué edificio se está mirando. */
+/** Averigua a qué punto y edificio se mira, en el centro de la vista o donde se indique (de -1 a 1). */
 export function Mirada({ datos }: { datos: Datos }) {
   const { scene, camera } = useThree();
   useEffect(() => {
-    mirada.leer = () => {
+    mirada.leer = (px = 0, py = 0) => {
       const rayo = new Raycaster();
       rayo.far = 400;
-      rayo.setFromCamera(new Vector2(0, 0), camera);
+      rayo.setFromCamera(new Vector2(px, py), camera);
       const solidos = ['casco', 'entorno', 'calles', 'edificios', 'detalles', 'tapias', 'urbano', 'mobiliario'];
       const [toque] = rayo.intersectObjects(scene.children.flatMap((o) => solidos.includes(o.name) && o.visible ? [o] : []), false);
       if (!toque) return {};

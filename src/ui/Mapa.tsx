@@ -85,6 +85,14 @@ export function Mapa({ datos }: { datos: Datos }) {
           g.fillText(pois[i].nombre, r.x, r.y, anchoMaximo);
         });
       }
+      if (entrada.marcadas) {
+        g.fillStyle = '#e8890c'; g.strokeStyle = '#14264f'; g.lineWidth = 1;
+        for (const p of entrada.marcadas) {
+          g.beginPath();
+          for (let k = 0; k < p.length; k += 2) g[k ? 'lineTo' : 'moveTo'](ox + (p[k] - c.x0) * esc, oz + (p[k + 1] - c.z0) * esc);
+          g.closePath(); g.fill(); g.stroke();
+        }
+      }
       const x = ox + px * esc, y = oz + pz * esc;
       g.save(); g.translate(x, y); g.rotate(-entrada.yaw);
       g.fillStyle = '#d2452f'; g.strokeStyle = '#fff'; g.lineWidth = 2;

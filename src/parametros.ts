@@ -4,5 +4,7 @@ export const URL_ = new URLSearchParams(typeof location === 'undefined' ? '' : l
 export const TACTIL = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
 /** Notas de corrección, solo con `?notas`. */
 export const NOTAS = URL_.has('notas');
+/** Modo campo, para fotografiar fachadas, solo con `?campo`. */
+export const CAMPO = URL_.has('campo');
 /** Mediciones para `?perf`. */
 export const MEDIR = URL_.has('perf');

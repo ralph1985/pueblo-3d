@@ -4,7 +4,7 @@ import { BufferGeometry, DoubleSide, type DirectionalLight, type Material, type 
 import { type Datos } from '../datos';
 import { setAjustes, useAjustes, useCalidadBaja, useEfecto } from '../ajustes';
 import { setUi } from '../entrada';
-import { MEDIR, NOTAS, TACTIL } from '../parametros';
+import { CAMPO, MEDIR, NOTAS, TACTIL } from '../parametros';
 import { Ambiente, useAmbiente } from './Ambiente';
 import { conAparejo, conTerreno, materialMuros } from './aparejo';
 import { Arboles } from './Arboles';
@@ -141,7 +141,7 @@ export function Mundo({ datos, pueblo, alCompilar }: { datos: Datos; pueblo: Pue
       <Ambiente estado={ambiente} sol={sol} sombras={sombras} />
       <Farolas faroles={faroles} estado={ambiente} />
       {calidad === 'automatica' && <CalidadAutomatica />}
-      {NOTAS && <Mirada datos={datos} />}
+      {(NOTAS || CAMPO) && <Mirada datos={datos} />}
       <Contexto />
       <Arranque alCompilar={alCompilar} />
       {MEDIR && <Medidor montaje={montaje} tiempos={tiempos} />}

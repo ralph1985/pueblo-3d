@@ -27,6 +27,10 @@ export const entrada = {
   lecturaGps: null as Lectura | null,
   /** Hacia dónde apunta el móvil, mientras la brújula está activa. */
   orientacion: null as Quaternion | null,
+  /** Corrección a mano sobre el destino del GPS, en el modo campo. */
+  corregir: null as ((gps: [number, number], dt: number) => [number, number]) | null,
+  /** Huellas que el plano marca como ya fotografiadas. */
+  marcadas: null as number[][] | null,
   alCambiarModo: () => alternarModoVuelo(),
 };
 
@@ -69,7 +73,7 @@ export function capturarRaton() {
 /** Con una nota o los ajustes abiertos, el ratón se suelta a propósito y no se vuelve a la portada. */
 export const ventanaAbierta = () => getUi().nota || getUi().panel;
 /** Punto y edificio que se están mirando. Lo pone la escena. */
-export const mirada: { leer: (() => Mirada) | null } = { leer: null };
+export const mirada: { leer: ((x?: number, y?: number) => Mirada) | null } = { leer: null };
 export function abrirNota() {
   entrada.teclas.clear();
   setUi({ nota: true });
@@ -132,7 +136,11 @@ export function alternarGps() {
 }
 let detenerBrujula: (() => void) | null = null;
 // Giro horizontal que se suma al sensor: lo corrige el dedo, porque las brújulas se desvían.
-let ajuste = 0;
+let ajuste = 0, ajusteInicial = 0;
+/** Lo que se le está sumando a la brújula, en radianes. */
+export const ajusteBrujula = () => ajuste;
+/** Deshace la corrección hecha con el dedo. */
+export const centrarBrujula = () => { ajuste = ajusteInicial; };
 const VERTICAL = new Vector3(0, 1, 0);
 function apagarBrujula() {
   detenerBrujula?.();
@@ -154,7 +162,7 @@ export function alternarBrujula() {
         conNorte = l.norte;
         // Sin norte se parte de donde se estaba mirando.
         const frente = new Vector3(0, 0, -1).applyQuaternion(movil);
-        ajuste = l.norte ? 0 : entrada.yaw - Math.atan2(-frente.x, -frente.z);
+        ajuste = ajusteInicial = l.norte ? 0 : entrada.yaw - Math.atan2(-frente.x, -frente.z);
         setUi({ brujula: l.norte ? 'activa' : 'sin-norte' });
       }
       entrada.orientacion = (entrada.orientacion ?? new Quaternion()).copy(giro.setFromAxisAngle(VERTICAL, ajuste)).multiply(movil);

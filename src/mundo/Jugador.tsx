@@ -155,9 +155,10 @@ export function Jugador({ datos, suelo, paredes, libre, sol, haciaLuz, obstaculo
       }
       if (g.destino) {
         // Con GPS la posición la manda el dispositivo; la mirada sigue siendo libre.
+        const [dx, dz] = entrada.corregir?.(g.destino, dt) ?? g.destino;
         const k = Math.min(1, dt * 1.5);
-        p.x += (g.destino[0] - p.x) * k;
-        p.z += (g.destino[1] - p.z) * k;
+        p.x += (dx - p.x) * k;
+        p.z += (dz - p.z) * k;
       } else if (getUi().dentro) {
         let fwd = (t.has('KeyW') || t.has('ArrowUp') ? 1 : 0) - (t.has('KeyS') || t.has('ArrowDown') ? 1 : 0);
         let lado = (t.has('KeyD') || t.has('ArrowRight') ? 1 : 0) - (t.has('KeyA') || t.has('ArrowLeft') ? 1 : 0);

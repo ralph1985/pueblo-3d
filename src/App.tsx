@@ -3,7 +3,7 @@ import { Canvas } from '@react-three/fiber';
 import { cargarDatos, type Datos } from './datos';
 import { conEfecto, getAjustes, useAjustes, useEfecto } from './ajustes';
 import { capturarRaton, entrar, setUi, useUi } from './entrada';
-import { NOTAS, TACTIL, URL_ } from './parametros';
+import { CAMPO, NOTAS, TACTIL, URL_ } from './parametros';
 import { montarPorPartes, type Pueblo } from './mundo/ensamblar';
 import { Mundo } from './mundo/Mundo';
 import { TONO } from './mundo/tono';
@@ -22,6 +22,8 @@ import Creditos from './ui/Creditos';
 const Inspector = lazy(() => import('./ui/Inspector'));
 const Notas = lazy(() => import('./ui/Notas'));
 const Rendimiento = lazy(() => import('./ui/Rendimiento'));
+const Campo = lazy(() => import('./ui/Campo'));
+const CampoResalte = lazy(() => import('./ui/CampoResalte'));
 
 declare const __MUNICIPIO__: ConfiguracionEscena;
 
@@ -54,15 +56,16 @@ export default function App() {
   }
   return (
     <>
-      {escena && (
+      {escena && <Vista>
         <Canvas frameloop={compilado ? 'always' : 'never'} shadows={sombras ? 'percentage' : false} dpr={[1, dpr]}
           camera={{ fov: TACTIL ? 72 : 68, near: 0.1, far: 9000 }}
           // El suavizado de bordes se decide al crear el lienzo: cambiar la calidad después no lo toca.
           gl={{ antialias: getAjustes().calidad !== 'baja', powerPreference: 'high-performance', toneMapping: TONO }}>
           <Mundo datos={escena.datos} pueblo={escena.pueblo} alCompilar={alCompilar} />
+          {CAMPO && <Suspense fallback={null}><CampoResalte datos={escena.datos} /></Suspense>}
         </Canvas>
-      )}
-      {TACTIL ? <MandosTactiles /> : <RatonEscritorio />}
+      </Vista>}
+      {TACTIL || CAMPO ? <MandosTactiles /> : <RatonEscritorio />}
       <Rotulo />
       {datos && <Mapa datos={datos} />}
       {datos && <Vuelo />}
@@ -75,10 +78,17 @@ export default function App() {
       {datos && URL_.get('perf') === 'panel' && <Suspense fallback={null}><Rendimiento /></Suspense>}
       {datos && NOTAS && <Suspense fallback={null}><Notas municipio={__MUNICIPIO__.id} /></Suspense>}
       {datos && <Atribucion atribucion={datos.attribution} />}
-      <Entrada nombre={datos?.origen.nombre} />
+      {CAMPO
+        ? <Suspense fallback={null}><Campo municipio={__MUNICIPIO__.id} escena={escena} /></Suspense>
+        : <Entrada nombre={datos?.origen.nombre} />}
       <Perdido />
     </>
   );
+}
+
+/** En el modo campo la maqueta ocupa solo su parte de la pantalla. */
+function Vista({ children }: { children: React.ReactNode }) {
+  return CAMPO ? <div className="campo-maqueta">{children}</div> : children;
 }
 
 function Entrada({ nombre }: { nombre?: string }) {
