@@ -1,4 +1,5 @@
 import { DoubleSide, MeshStandardMaterial } from 'three';
+import { alumbrar } from './luces';
 
 const GLSL = `
 varying vec4 vAsp;
@@ -67,6 +68,7 @@ vec3 aparejo(vec3 c, vec4 a) {
 export function materialMuros() {
   const m = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0, side: DoubleSide });
   m.onBeforeCompile = (s) => {
+    alumbrar(s);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aspecto;\nvarying vec4 vAsp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAsp = aspecto;');

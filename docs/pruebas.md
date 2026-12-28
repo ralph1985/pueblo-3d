@@ -26,7 +26,7 @@ python3 -m venv .venv
 
 ## Regresión visual
 
-`visual.spec.ts` compara cinco vistas de una escena sintética, tres de día, una al atardecer y una de noche, con las referencias de `tests/e2e/visual.spec.ts-snapshots/`. Se ejecuta en `common` con SwiftShader, sin interfaz para no depender de las fuentes y con el reloj del navegador fijo, porque la luz depende de la fecha y la hora. En las ramas municipales y con `PW_GL=hardware` se salta.
+`visual.spec.ts` compara seis vistas de una escena sintética, tres de día, una al atardecer y dos de noche, con las referencias de `tests/e2e/visual.spec.ts-snapshots/`. Se ejecuta en `common` con SwiftShader, sin interfaz para no depender de las fuentes y con el reloj del navegador fijo, porque la luz depende de la fecha y la hora. En las ramas municipales y con `PW_GL=hardware` se salta.
 
 Si un cambio visual es intencionado, regenera las referencias con `npx playwright test tests/e2e/visual.spec.ts --update-snapshots`, revisa las imágenes y pide el visto bueno de Rafa en la PR.
 

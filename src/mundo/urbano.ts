@@ -1,3 +1,4 @@
+import type { Farol } from './luces';
 import { FAROLAS } from './mobiliario';
 import { Color } from 'three';
 import { azar, caja, dentro, pares, type Calle, type Datos } from '../datos';
@@ -39,7 +40,7 @@ function distSeg(x: number, z: number, ax: number, az: number, bx: number, bz: n
 }
 
 export function mallaUrbano(d: Datos, suelo: (x: number, z: number) => number) {
-  const m = new Malla(), segmentos: Segmento[] = [], cables: number[] = [];
+  const m = new Malla(), segmentos: Segmento[] = [], cables: number[] = [], faroles: Farol[] = [];
 
   const casas = new Rejilla<{ p: number[]; b: ReturnType<typeof caja> }>();
   for (const e of d.edificios) { const b = caja(e.p); casas.meter(b.x0, b.z0, b.x1, b.z1, { p: e.p, b }); }
@@ -115,6 +116,7 @@ export function mallaUrbano(d: Datos, suelo: (x: number, z: number) => number) {
     P.caja(m, s - 0.11, s + 0.11, y - 0.5, y - 0.12, 0.49, 0.71, '#efe2b4');
     for (const [a, b] of [[-0.12, -0.1], [0.1, 0.12]]) P.caja(m, s + a, s + b, y - 0.52, y - 0.1, 0.48, 0.72, FORJA, false);
     P.caja(m, s - 0.15, s + 0.15, y - 0.12, y - 0.04, 0.45, 0.75, FORJA);
+    faroles.push(P.en(s, y - 0.31, 0.6));
   };
   const banco = (P: Pared, s: number, g: number) => {
     const a = s - 0.8, b = s + 0.8;
@@ -180,7 +182,7 @@ export function mallaUrbano(d: Datos, suelo: (x: number, z: number) => number) {
     if (recinto) seto(m, pares(recinto.p), suelo, enCasa, segmentos, d.calles);
   }
 
-  return { malla: m, segmentos, cables };
+  return { malla: m, segmentos, cables, faroles };
 }
 
 function piscina(m: Malla, r: [number, number][], suelo: (x: number, z: number) => number, segs: Segmento[]) {
