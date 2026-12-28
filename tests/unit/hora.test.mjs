@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Color } from 'three';
-import { actualizarAmbiente, crearAmbiente, horaLocal, instante, leerHora, posicionSol } from '../../src/mundo/hora.ts';
+import { actualizarAmbiente, crearAmbiente, horaLocal, instante, leerHora, posicionSol, ventanasConLuz } from '../../src/mundo/hora.ts';
 
 const RAD = Math.PI / 180;
 const MADRID = [40.4168, -3.7038];
@@ -79,4 +79,13 @@ test('por la mañana la luz viene del este y a mediodía del sur', () => {
   assert.ok(manana.x > 0.8 && manana.y > 0);
   const mediodia = actualizarAmbiente(crearAmbiente(), Date.parse('2026-12-21T12:13Z'), ...MADRID).haciaSol;
   assert.ok(mediodia.z > 0.8 && Math.abs(mediodia.x) < 0.05);
+});
+
+test('las ventanas se encienden al cenar, casi ninguna de madrugada y sin saltos', () => {
+  assert.ok(ventanasConLuz(21) > 0.5 && ventanasConLuz(4) < 0.05);
+  assert.equal(ventanasConLuz(0), ventanasConLuz(24));
+  for (let k = 0; k < 240; k++) assert.ok(Math.abs(ventanasConLuz((k + 1) / 10) - ventanasConLuz(k / 10)) < 0.03, String(k / 10));
+  const a = actualizarAmbiente(crearAmbiente(), Date.parse('2026-12-21T12:00Z'), ...MADRID);
+  assert.equal(a.dentro.value.y, 0, 'de día no se notan');
+  assert.ok(actualizarAmbiente(a, Date.parse('2026-12-21T20:00Z'), ...MADRID).dentro.value.y > 0.9);
 });

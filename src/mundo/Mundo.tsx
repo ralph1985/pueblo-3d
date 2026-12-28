@@ -8,7 +8,7 @@ import { conAparejo, conTerreno, materialMuros } from './aparejo';
 import { Arboles } from './Arboles';
 import { CalidadAutomatica } from './CalidadAutomatica';
 import { TROZO } from './edificios';
-import { conReflejo } from './cristal';
+import { conCristal } from './cristal';
 import type { Pueblo } from './ensamblar';
 import type { Ambiente as Estado } from './hora';
 import { iluminar } from './iluminar';
@@ -45,7 +45,7 @@ function Detalles({ trozos, sombras, estado }: { trozos: { x: number; z: number;
       vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0, side: DoubleSide,
       polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
     }), { onBeforeCompile: iluminar });
-    return CALIDAD_BAJA || SIN.has('reflejos') ? m : conReflejo(m, estado);
+    return CALIDAD_BAJA || SIN.has('reflejos') ? m : conCristal(m, estado);
   }, [estado]);
   useFrame(({ camera }) => {
     const lim = CERCA + TROZO * 0.71;
