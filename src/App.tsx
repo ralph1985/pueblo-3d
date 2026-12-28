@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber';
 import { cargarDatos, type Datos } from './datos';
 import { CALIDAD_BAJA, NOTAS, SOMBRAS, TACTIL, capturarRaton, setUi, useUi } from './entrada';
 import { Mundo } from './mundo/Mundo';
+import { TONO } from './mundo/tono';
 import { prepararEscena, type ConfiguracionEscena, type EscenaPreparada } from './preparar-escena';
 import { cargarModeloEdificio } from './modelos/modelo';
 import { cargarInventario } from './inventario';
@@ -50,7 +51,7 @@ export default function App() {
       {datos && (
         <Canvas shadows={SOMBRAS ? 'percentage' : false} dpr={[1, dpr]}
           camera={{ fov: TACTIL ? 72 : 68, near: 0.1, far: 9000 }}
-          gl={{ antialias: !CALIDAD_BAJA, powerPreference: 'high-performance' }}>
+          gl={{ antialias: !CALIDAD_BAJA, powerPreference: 'high-performance', toneMapping: TONO }}>
           <Mundo datos={datos} modelo={escena?.modelo} />
         </Canvas>
       )}
