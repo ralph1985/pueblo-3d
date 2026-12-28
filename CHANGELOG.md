@@ -1,0 +1,88 @@
+# Novedades
+
+Historia de Pueblo 3D contada para quien lo visita. La versión 1.0.0 es el proyecto original de [noentiendox](https://github.com/noentiendox/pueblo-3d); a partir de ahí se desarrolla en este fork. Las versiones anteriores a la 2.0.0 se han reconstruido a posteriori a partir del historial de cambios, así que sus números no se publicaron en su momento. Cómo se numeran y se anotan está en la [guía de versiones](docs/versiones.md).
+
+## [Sin publicar]
+
+## [2.0.0] - 2026-12-28
+### Añadido
+- Panel de Ajustes con la forma de moverse, la hora del día y la calidad de imagen.
+- Tutorial de cuatro pasos en la primera visita, que se puede saltar y volver a ver.
+- Apartado de privacidad que explica qué recuerda el navegador y permite borrarlo.
+- Portada con el pueblo visto desde el aire y una bajada de cámara hasta la calle al entrar.
+- Icono propio en la pestaña del navegador.
+### Cambiado
+- Aspecto nuevo en tonos cal y añil, con botones con iconos, rótulos como placas de cerámica y plano cuadrado.
+- En pantalla quedan menos botones: el resto de opciones está en Ajustes.
+- La calidad y los efectos elegidos se recuerdan para la próxima visita.
+
+## [1.7.0] - 2026-12-28
+### Añadido
+- Luna en su posición y fase reales, y nubes.
+- Relieve en muros, tejados, calles y suelo.
+- Hierba, matas y árboles con copas irregulares.
+- Reflejos del cielo en los cristales de las ventanas.
+- Algunas ventanas de las casas se encienden de noche. Es ambientación y no indica qué casas están habitadas.
+- Tapas de registro, sumideros y aceras rematadas en las esquinas.
+- Barra de progreso mientras se carga el pueblo.
+- Notas de corrección que se quedan en tu navegador, añadiendo `?notas` a la dirección.
+### Cambiado
+- El pueblo se dibuja con más fluidez.
+- En el móvil, el mando para andar sigue al dedo y hay ayuda para manejarse con un solo pulgar.
+- También hay sombras del sol en el móvil.
+### Corregido
+- En el móvil, el botón «Atrás» cierra el plano en lugar de sacarte del visor.
+- Los tonos oscuros ya no se ven negros.
+- Si el dispositivo deja de dibujar por falta de memoria, aparece un aviso para recargar.
+
+## [1.6.0] - 2026-12-28
+### Añadido
+- Día y noche según la hora real, con amanecer, atardecer y estrellas.
+- Farolas que se encienden al ponerse el sol.
+- Sombra suave al pie de los muros, en los rincones y en las calles estrechas.
+- Calidad automática que reduce efectos si el dispositivo va justo.
+
+## [1.5.0] - 2026-12-27
+### Añadido
+- Medidor de rendimiento del dispositivo, añadiendo `?perf=panel` a la dirección.
+### Corregido
+- Los nombres del plano ampliado se colocan cerca de su punto sin taparse entre sí.
+- Con teclado, el foco ya no se pierde en los botones ni se va a controles tapados por el plano.
+- Si los datos de un pueblo están dañados, se avisa en lugar de mostrar un pueblo mal construido.
+### Interno
+- Revisión a fondo del motor, con más pruebas automáticas y versiones fijadas de las herramientas.
+
+## [1.4.0] - 2026-12-26
+### Añadido
+- Modo GPS para recorrer el pueblo real: el visor te sitúa donde esté el móvil.
+- Brújula en móviles y tabletas: la vista gira según orientas el dispositivo.
+### Interno
+- Actualización de una herramienta de datos, controles de calidad por municipio y reparto de tareas entre asistentes.
+
+## [1.3.0] - 2026-12-25
+### Añadido
+- Modo dron en primera persona, con choques contra edificios y árboles.
+### Interno
+- Los modelos propios de un municipio pueden quitar tapias generadas que no existen.
+
+## [1.2.0] - 2026-12-24
+### Añadido
+- Edificios singulares con modelo propio y volúmenes medidos con láser desde el aire, allí donde los hay.
+- Ficha de cada edificio revisado, con sus fuentes y comparación del antes y el después, añadiendo `?inspector=1` a la dirección.
+
+## [1.1.0] - 2026-12-23
+### Añadido
+- Créditos desplegables con las fuentes de los datos, sus enlaces y la licencia.
+- Calidad reducida para equipos modestos, añadiendo `?calidad=baja` a la dirección.
+### Cambiado
+- El visor sirve para varios pueblos y muestra el nombre de cada uno, con el aviso de que es una recreación aproximada.
+### Corregido
+- Los nombres junto al borde del plano ya no salen cortados.
+### Interno
+- Motor común para todos los municipios, con validación de datos y pruebas automáticas.
+
+## [1.0.0] - 2026-12-22
+### Añadido
+- Versión original de noentiendox: un pueblo en 3D generado a partir de datos abiertos del Catastro, el IGN y OpenStreetMap.
+- Paseo a pie con teclado y ratón o con controles táctiles, y opción de ir más rápido.
+- Vista aérea y plano con los lugares del pueblo.

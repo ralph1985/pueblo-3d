@@ -35,4 +35,6 @@ La comprobación `quality` valida los datos una vez según la rama del push o el
 
 Las funcionalidades genéricas empiezan en una rama temporal desde `common`. Las específicas empiezan en una rama temporal desde el municipio. Si una mejora municipal resulta reutilizable, extrae el parche mínimo a una rama temporal desde `common`. Las integraciones permanentes preservan los padres con merge commits. No uses squash, rebase, force push ni fusiones una rama municipal completa en otra rama.
 
+Las novedades y la versión se anotan en `common` según la [guía de versiones](versiones.md); las ramas municipales las heredan sin editarlas.
+
 Antes de fusionar, revisa el diff, la base, los datos, las licencias y el resultado de CI. Los cambios de datos van acompañados de un registro municipal actualizado. Los cambios visuales incluyen evidencia de escritorio y móvil. [Auditoría de la migración inicial](migration-audit.md)
