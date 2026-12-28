@@ -38,7 +38,7 @@ test('el ensamblaje completo conserva geometrías, colisiones y el índice perez
     const cuadro = (x, z, l) => [x, z, x, z + l, x + l, z + l, x + l, z];
     const base = { ...datos.edificios[0], h0: 0, h1: 3, huecos: [], fachada: undefined };
     const contacto = (mas, x, z) => {
-      const { image } = montarMundo({ ...datos, casco, zonas: [], arboles: [], calles: [], edificios: [], tapias: [], ...mas }).oclusion.plano;
+      const { image } = montarMundo({ ...datos, casco, zonas: [], arboles: [], calles: [], edificios: [], tapias: [], ...mas }).oclusion().plano;
       return image.data[2 * (Math.floor(((z + 50) / 100) * image.height) * image.width + Math.floor(((x + 50) / 100) * image.width))] / 255;
     };
     const macizo = { ...base, p: cuadro(0, 0, 20) };
@@ -49,7 +49,8 @@ test('el ensamblaje completo conserva geometrías, colisiones y el índice perez
     const cierre = (tipo) => contacto({ tapias: [[-20, 0.5, 20, 0.5]], tapiaTipos: [{ tipo }] }, 0.5, 0.5);
     assert.ok(cierre('piedra') > 0.1);
     assert.equal(cierre('malla'), 0);
-    assert.equal(montarMundo(datos, undefined, false).oclusion, null);
+    const sinCalcular = montarMundo(datos, undefined, false).oclusion;
+    assert.equal(sinCalcular(), sinCalcular(), 'al activarla se calcula una sola vez');
 
     // Cada bombilla queda en su lámpara: hay cristal a ambos lados en planta y a menos de 20 cm en altura.
     const casa = { ...datos.edificios[0], id: 'larga', p: [0, 4, 0, 10, 60, 10, 60, 4], huecos: [] };

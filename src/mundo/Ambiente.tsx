@@ -4,24 +4,26 @@ import {
   BackSide, DataTexture, Fog, LessEqualDepth, LinearFilter, LinearMipmapLinearFilter, RedFormat, RepeatWrapping,
   type DirectionalLight, type HemisphereLight, type Mesh, ShaderMaterial,
 } from 'three';
-import { CALIDAD_BAJA, SIN, TACTIL, URL_ } from '../entrada';
-import { actualizarAmbiente, crearAmbiente, instante, leerHora, type Ambiente as Estado } from './hora';
+import { getAjustes, useEfecto } from '../ajustes';
+import { TACTIL } from '../parametros';
+import { actualizarAmbiente, crearAmbiente, instante, type Ambiente as Estado } from './hora';
 import { LADO, ruidoNubes } from './nubes';
 import { sombrasDe } from './sombras';
 import { quieto } from './vegetacion';
 
 const { alcance, mapa } = sombrasDe(TACTIL);
-const HORA = leerHora(URL_.get('hora'));
 
-/** Cielo y luz del pueblo a su hora, o a la de `?hora=`. */
+/** Cielo y luz del pueblo a su hora, o a la fija de los ajustes. */
 export function useAmbiente({ lat, lon }: { lat: number; lon: number }): Estado {
-  const estado = useMemo(() => actualizarAmbiente(crearAmbiente(), instante(Date.now(), HORA), lat, lon), [lat, lon]);
-  const reloj = useRef(0);
+  const estado = useMemo(() => actualizarAmbiente(crearAmbiente(), instante(Date.now(), getAjustes().hora), lat, lon), [lat, lon]);
+  const reloj = useRef(0), puesta = useRef(getAjustes().hora);
   useFrame((_, dt) => {
     reloj.current += dt;
-    if (HORA !== null || reloj.current < 1) return;
+    const { hora } = getAjustes();
+    if (hora === puesta.current && (hora !== null || reloj.current < 1)) return;
     reloj.current = 0;
-    actualizarAmbiente(estado, Date.now(), lat, lon);
+    puesta.current = hora;
+    actualizarAmbiente(estado, instante(Date.now(), hora), lat, lon);
   });
   return estado;
 }
@@ -37,7 +39,8 @@ function texturaNubes() {
 }
 
 function Cielo({ estado }: { estado: Estado }) {
-  const ruido = useMemo(() => CALIDAD_BAJA || SIN.has('nubes') ? null : texturaNubes(), []);
+  const nubes = useEfecto('nubes');
+  const ruido = useMemo(() => nubes ? texturaNubes() : null, [nubes]);
   useEffect(() => () => ruido?.dispose(), [ruido]);
   const mat = useMemo(() => new ShaderMaterial({
     defines: ruido ? { NUBES: '' } : {},

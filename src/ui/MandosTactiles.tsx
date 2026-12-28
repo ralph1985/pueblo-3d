@@ -1,13 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { entrada, getUi, girarDedo, setUi, useUi } from '../entrada';
+import { recordarMira, sabeMirar } from '../preferencias';
 import { ANDAR, palanca } from './joystick';
 
 /** Botones que siguen funcionando con un toque, pero desde los que también se puede empezar a arrastrar. */
-const BOTONES = '.aereo, .mapa:not(.grande), .creditos:not(.abierto)';
-const UMBRAL = 9, MARGEN = 64, MIRA = 'pueblo-mira';
+const BOTONES = '.boton-mando, .mapa:not(.grande), .creditos:not(.abierto)';
+const UMBRAL = 9, MARGEN = 64;
 type Dedo = { id: number; x: number; y: number };
-
-const recordar = () => { try { localStorage.setItem(MIRA, '1'); } catch { /* navegación privada */ } };
 
 /**
  * Adaptado de la versión 2 de Pueblo 3D, © noentiendox.
@@ -25,7 +24,7 @@ export default function MandosTactiles() {
     if (!dentro || tapado) return;
     let mueve: Dedo | null = null, mira: Dedo | null = null, mirado = 0;
     const espera = new Map<number, Dedo>();
-    try { entrada.sabeMirar ||= localStorage.getItem(MIRA) === '1'; } catch { /* navegación privada */ }
+    entrada.sabeMirar ||= sabeMirar();
 
     const pintar = (aro: HTMLDivElement | null, d: Dedo | null, dx = 0, dy = 0, corre = false) => {
       if (!aro) return;
@@ -54,7 +53,7 @@ export default function MandosTactiles() {
       }
       girarDedo(x - d.x, y - d.y);
       // Quien mira con el otro dedo no necesita la ayuda de un solo pulgar.
-      if (!entrada.sabeMirar && (mirado += Math.hypot(x - d.x, y - d.y)) > 60) { entrada.sabeMirar = true; recordar(); }
+      if (!entrada.sabeMirar && (mirado += Math.hypot(x - d.x, y - d.y)) > 60) { entrada.sabeMirar = true; mirado = 0; recordarMira(); }
       d.x = x; d.y = y;
     };
     const coger = (id: number, x: number, y: number) => {
@@ -124,7 +123,7 @@ export default function MandosTactiles() {
     if (!history.state?.paseo) history.pushState({ paseo: true }, '');
     const atras = () => {
       const u = getUi();
-      if (u.mapa || u.nota) { setUi({ mapa: false, nota: false }); history.pushState({ paseo: true }, ''); }
+      if (u.mapa || u.nota || u.panel) { setUi({ mapa: false, nota: false, panel: false }); history.pushState({ paseo: true }, ''); }
       else setUi({ dentro: false });
     };
     addEventListener('popstate', atras);

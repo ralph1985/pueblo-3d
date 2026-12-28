@@ -32,15 +32,18 @@ La rama por defecto, `common`, contiene el motor sin ningún escenario: al arran
 | Andar | WASD o flechas | Arrastrar en la mitad izquierda. El mando sigue al dedo |
 | Mirar | Clic y mover el ratón (Esc lo libera) | Arrastrar en la mitad derecha |
 | Correr | Mayús | Llevar el mando hasta el borde |
-| Vista aérea | V | Botón en pantalla |
-| Ir rápido | R | Botón en pantalla |
+| Vista aérea y volver a la calle | V | Botón en pantalla |
+| Ajustes | O | Botón en pantalla |
+| Correr siempre, más rápido | R | En Ajustes |
 | Plano | M | Tocar el minimapa |
-| Modo dron | F | Botón en pantalla |
-| Modo GPS | G | Botón en pantalla |
-| Brújula | — | Botón en pantalla |
+| Modo dron | F | En Ajustes |
+| Modo GPS | G | En Ajustes («Mi ubicación») |
+| Brújula | — | En Ajustes |
 | Nota de corrección (con `?notas`) | N | Botón en pantalla |
 
-Si en el móvil andas un rato sin mirar con el otro dedo, el mando también gira la vista. Esa ayuda desaparece en cuanto arrastras con el segundo dedo. «Atrás» cierra el plano o vuelve a la portada.
+Si en el móvil andas un rato sin mirar con el otro dedo, el mando también gira la vista. Esa ayuda desaparece en cuanto arrastras con el segundo dedo. «Atrás» cierra el plano o los ajustes, o vuelve a la portada.
+
+En pantalla quedan «Vista aérea» («Bajar a la calle» en aérea y en dron), «Ajustes» y, volando, «Reiniciar». El panel de Ajustes reúne el modo de moverse, las opciones del dron, la hora y la imagen (calidad y efectos). La calidad y los efectos se recuerdan en el navegador; la hora no.
 
 ### Modo GPS
 
@@ -62,8 +65,8 @@ Vuelo en primera persona como con un dron de carreras (FPV), con gravedad, inerc
 | Guiñada | A / D | Stick izquierdo, horizontal | Palanca izquierda, horizontal |
 | Cabeceo y alabeo | Flechas o ratón | Stick derecho | Palanca derecha |
 | A fondo | Mayús | Recorrido completo | Recorrido completo |
-| Acro / Nivelado | T | Y | Botón |
-| Inclinación de cámara | C | — | Botón |
+| Acro / Nivelado | T | Y | En Ajustes |
+| Inclinación de cámara | C | — | En Ajustes |
 | Reiniciar | R | A | Botón |
 
 En **Acro** (por defecto con teclado) el dron no se endereza solo: mantiene la inclinación que le des, como en las carreras. En **Nivelado** (por defecto en táctil) vuelve a la horizontal al soltar, y el ratón controla la guiñada.

@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, type PerspectiveCamera, type Points, ShaderMaterial } from 'three';
-import { CALIDAD_BAJA, TACTIL } from '../entrada';
+import { useCalidadBaja } from '../ajustes';
+import { TACTIL } from '../parametros';
 import type { Ambiente } from './hora';
 import { encendido, MAX_LUCES, prepararFarolas, type Farol } from './luces';
-
-/** Farolas que alumbran a la vez. Las demás solo muestran el halo. */
-const LUCES = CALIDAD_BAJA ? 2 : TACTIL ? 4 : MAX_LUCES;
 
 /** Halo de todas las farolas, en una sola llamada de dibujo, y luz de las más cercanas. */
 export function Farolas({ faroles, estado }: { faroles: Farol[]; estado: Ambiente }) {
   const scene = useThree((s) => s.scene);
+  // Farolas que alumbran a la vez. Las demás solo muestran el halo.
+  const luces = useCalidadBaja() ? 2 : TACTIL ? 4 : MAX_LUCES;
   const ref = useRef<Points>(null);
   const geo = useMemo(() => {
     const g = new BufferGeometry();
@@ -31,9 +31,9 @@ export function Farolas({ faroles, estado }: { faroles: Farol[]; estado: Ambient
   // Justo antes de dibujar, con la cámara ya colocada por el jugador o el dron.
   useEffect(() => {
     const antes = scene.onBeforeRender;
-    scene.onBeforeRender = (_r, _s, camara) => prepararFarolas(camara, faroles, LUCES, encendido(estado.noche));
+    scene.onBeforeRender = (_r, _s, camara) => prepararFarolas(camara, faroles, luces, encendido(estado.noche));
     return () => { scene.onBeforeRender = antes; };
-  }, [scene, faroles, estado]);
+  }, [scene, faroles, estado, luces]);
   useFrame(({ camera, size, viewport }) => {
     const luz = encendido(estado.noche);
     if (ref.current) ref.current.visible = luz > 0;

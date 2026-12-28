@@ -1,15 +1,18 @@
 import { useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { AjusteCalidad, pasosDeRecorte } from '../calidad';
-import { RECORTE_INICIAL, TACTIL, getUi, setUi } from '../entrada';
+import { recortar, useAjustes } from '../ajustes';
+import { getUi } from '../entrada';
+import { TACTIL } from '../parametros';
 
 /** Recorta resolución, hierba, sombras u oclusión si el dispositivo va justo y eso lo alivia. */
 export function CalidadAutomatica() {
-  const ajuste = useMemo(() => new AjusteCalidad(RECORTE_INICIAL, pasosDeRecorte(TACTIL, { ...RECORTE_INICIAL, dpr: Math.min(devicePixelRatio, RECORTE_INICIAL.dpr) })), []);
+  const base = useAjustes((a) => a.base);
+  const ajuste = useMemo(() => new AjusteCalidad(base, pasosDeRecorte(TACTIL, { ...base, dpr: Math.min(devicePixelRatio, base.dpr) })), [base]);
   useFrame((_, dt) => {
     if (!getUi().dentro) return;
     const recorte = ajuste.fotograma(dt);
-    if (recorte) setUi({ recorte });
+    if (recorte) recortar(recorte);
   });
   return null;
 }
