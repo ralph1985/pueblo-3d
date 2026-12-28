@@ -36,6 +36,19 @@ Palomares en producción, con un iPhone (GPU de Apple, lienzo de 585×1000) y ca
 
 El fotograma de 79 ms puede deberse al índice de colisiones, que se construye al activar el dron por primera vez. No se ha comprobado. Reabrir la optimización si se repite en vuelo o si otro dispositivo baja de 30 FPS de forma sostenida.
 
+### Pendiente de la versión 2 del original
+
+Lo que la versión 2 de `noentiendox/pueblo-3d` (`23eff20`) tiene y `common` no. No corre prisa: casi todo necesita antes datos reales de cada municipio.
+
+| Mejora | Qué hace falta para retomarla |
+| --- | --- |
+| Más detalle en fachadas anotadas: color propio de persianas, puertas, portones, planta baja y faja entre pisos | Fachadas anotadas con fotos. Valorar llevarlo al [enriquecimiento](enriquecimiento-edificios.md) en vez de a las fichas del original |
+| Reparto de una fachada entre varias partes catastrales y archivo de retoques manuales (`retoques.json`) | Un edificio anotado que lo necesite |
+| Coches, porterías y más tipos de farola, contenedor y señal | Mobiliario con posición comprobada |
+| Cables, canalones, contadores, antenas y salidas de humos | Observarlos en cada edificio: el original los reparte al azar |
+| Ventanas encendidas de noche | Decidir si se acepta como ambientación, porque no procede de ningún dato |
+| Descarga y montaje de un pueblo con un solo comando | Adaptarlo para que no borre los datos de otro municipio ni salte la [guía](municipios.md) |
+
 ### Otros hallazgos abiertos
 
 - A08. Python y TypeScript comprueban los mismos casos de proyección, cambio de origen y altura del terreno. [Pruebas](pruebas.md#paridad-entre-python-y-typescript). `build.py` interpola las cotas de forma bilineal y el visor sigue los triángulos de la malla, con la mitad de nodos en el entorno. La diferencia queda caracterizada y corregirla exige regenerar ambos municipios. La orientación de los rásteres está caracterizada y la proyección local medida ([#74](https://github.com/ralph1985/pueblo-3d/pull/74)). Los GeoTIFF girados o invertidos se rechazan. Queda decidir sobre el NoData positivo de los GeoTIFF y la cabecera `NODATA_value` y la cobertura de los ASC.
