@@ -1,9 +1,10 @@
 import { Color } from 'three';
 import { azar, type Edificio, type Fachada } from '../datos.ts';
+import { CRISTAL } from './cristal.ts';
 import { Malla } from './malla.ts';
 import { Pared } from './pared.ts';
 
-const SILLAR = '#bfa172', SILLAR_CLARO = '#cdb791', FORJA = '#27231f', CRISTAL = '#2a2724';
+const SILLAR = '#bfa172', SILLAR_CLARO = '#cdb791', FORJA = '#27231f';
 const MADERA = '#5a3d2b', LOSA = '#bdb3a2', ENCALADO = '#f1ede6';
 
 export type ContextoFachada = {
