@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { BackSide, Fog, type DirectionalLight, type HemisphereLight, type Mesh, ShaderMaterial } from 'three';
+import { BackSide, Fog, LessEqualDepth, type DirectionalLight, type HemisphereLight, type Mesh, ShaderMaterial } from 'three';
 import { TACTIL, URL_ } from '../entrada';
 import { actualizarAmbiente, crearAmbiente, instante, leerHora, type Ambiente as Estado } from './hora';
 import { sombrasDe } from './sombras';
@@ -23,7 +23,7 @@ export function useAmbiente({ lat, lon }: { lat: number; lon: number }): Estado 
 
 function Cielo({ estado }: { estado: Estado }) {
   const mat = useMemo(() => new ShaderMaterial({
-    side: BackSide, depthWrite: false, fog: false,
+    side: BackSide, depthWrite: false, depthFunc: LessEqualDepth, fog: false,
     uniforms: {
       arriba: { value: estado.cenit }, medio: { value: estado.medio }, abajo: { value: estado.horizonte },
       resplandor: { value: estado.resplandor }, sol: { value: estado.haciaSol }, noche: { value: 0 },
@@ -47,7 +47,9 @@ function Cielo({ estado }: { estado: Estado }) {
     ref.current?.position.copy(camera.position);
     mat.uniforms.noche.value = estado.noche;
   });
-  return <mesh ref={ref} material={mat} renderOrder={-1} frustumCulled={false}><sphereGeometry args={[5000, 24, 12]} /></mesh>;
+  // El último de lo opaco y al fondo: donde tapan casas o terreno no se calcula el cielo. Lo
+  // transparente (halos) va después y, como el cielo no escribe profundidad, no lo tapa.
+  return <mesh name="cielo" ref={ref} material={mat} renderOrder={1000} frustumCulled={false}><sphereGeometry args={[5000, 24, 12]} /></mesh>;
 }
 
 /** Cielo, niebla y luces. `Jugador` coloca la luz directa alrededor de la cámara. */
