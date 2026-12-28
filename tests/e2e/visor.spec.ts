@@ -142,6 +142,9 @@ test('WebGL 2, ratón, teclado, plano, vista aérea y colisión en escritorio', 
 
 // Prueba aparte: con una escena municipal y SwiftShader no cabe en el plazo de la de escritorio.
 test('modo dron: despega, avanza y vuelve a la calle', async ({page}) => {
+  // El dron avanza por fotograma: dibujando por software hay uno o dos por segundo.
+  test.setTimeout(200_000);
+  const plazo = { timeout: 60_000 };
   const errores = await iniciar(page,'go');
   await expect.poll(() => position(page)).toBeTruthy();
   const despegue = await position(page);
@@ -149,17 +152,17 @@ test('modo dron: despega, avanza y vuelve a la calle', async ({page}) => {
   await expect(page.getByRole('button',{name:/Salir del dron/})).toBeVisible();
   await page.keyboard.down('w');
   try {
-    await expect.poll(async () => (await position(page)).v).toBeGreaterThan(3);
+    await expect.poll(async () => (await position(page)).v, plazo).toBeGreaterThan(3);
   } finally { await page.keyboard.up('w'); }
   await page.keyboard.press('t');
   await expect(page.getByRole('button',{name:/Modo: Nivelado/})).toBeVisible();
   await page.keyboard.down('ArrowUp');
   try {
-    await expect.poll(async () => dist(await position(page),despegue)).toBeGreaterThan(2);
+    await expect.poll(async () => dist(await position(page),despegue), plazo).toBeGreaterThan(2);
   } finally { await page.keyboard.up('ArrowUp'); }
   await page.keyboard.press('f');
   await expect(page.getByRole('button',{name:/Modo dron/})).toBeVisible();
-  await expect.poll(async () => (await position(page)).v).toBeLessThan(1);
+  await expect.poll(async () => (await position(page)).v, plazo).toBeLessThan(1);
   expect(errores).toEqual([]);
 });
 

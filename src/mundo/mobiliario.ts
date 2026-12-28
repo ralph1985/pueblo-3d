@@ -3,13 +3,14 @@ import { Malla, matiz } from './malla';
 import { Pared } from './pared';
 import { bola, poste, prisma, type Suelo } from './piezas';
 import type { Segmento } from './colision';
+import type { Farol } from './luces';
 
 const FORJA = '#1f1d1b', MADERA = '#7a5a3c', TIERRA = '#b0603c', HOJA = '#56783a', GRIS = '#8f969a';
 
 export const FAROLAS = new Set(['farola_pared', 'farola_pie', 'farola_pie_muro']);
 
 export function mallaMobiliario(d: Datos, suelo: Suelo) {
-  const m = new Malla(), segmentos: Segmento[] = [];
+  const m = new Malla(), segmentos: Segmento[] = [], faroles: Farol[] = [];
   const tramos: [number, number, number, number][] = [];
   for (const c of d.calles) for (let k = 0; k + 3 < c.p.length; k += 3) tramos.push([c.p[k], c.p[k + 2], c.p[k + 3], c.p[k + 5]]);
   const haciaCalle = (x: number, z: number) => {
@@ -46,6 +47,7 @@ export function mallaMobiliario(d: Datos, suelo: Suelo) {
         P.caja(m, -0.11, 0.11, y - 0.5, y - 0.12, 0.49, 0.71, '#efe2b4');
         for (const [a, b] of [[-0.12, -0.1], [0.1, 0.12]]) P.caja(m, a, b, y - 0.52, y - 0.1, 0.48, 0.72, FORJA, false);
         P.caja(m, -0.15, 0.15, y - 0.12, y - 0.04, 0.45, 0.75, FORJA);
+        faroles.push(P.en(0, y - 0.31, 0.6));
         break;
       }
       case 'farola_pie':
@@ -55,6 +57,7 @@ export function mallaMobiliario(d: Datos, suelo: Suelo) {
         P.caja(m, -0.04, 0.04, g + alto - 0.1, g + alto, 0, 1.4, GRIS);
         P.caja(m, -0.16, 0.16, g + alto - 0.16, g + alto - 0.02, 1.1, 1.75, '#6d7478');
         P.caja(m, -0.12, 0.12, g + alto - 0.2, g + alto - 0.16, 1.15, 1.7, '#f3ecd2');
+        faroles.push(P.en(0, g + alto - 0.25, 1.42));
         segmentos.push([p.x - 0.1, p.z, p.x + 0.1, p.z], [p.x, p.z - 0.1, p.x, p.z + 0.1]);
         break;
       }
@@ -192,5 +195,5 @@ export function mallaMobiliario(d: Datos, suelo: Suelo) {
       }
     }
   });
-  return { malla: m, segmentos };
+  return { malla: m, segmentos, faroles };
 }

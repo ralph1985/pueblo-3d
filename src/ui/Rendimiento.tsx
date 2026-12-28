@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { CALIDAD_BAJA, TACTIL, entrada, getUi } from '../entrada';
+import { describirRecorte } from '../calidad';
+import { CALIDAD_AUTOMATICA, CALIDAD_BAJA, RECORTE_INICIAL, TACTIL, entrada, getUi } from '../entrada';
 import { resumirFrames } from '../rendimiento';
 
 const SEGUNDOS = 20;
@@ -47,7 +48,8 @@ export default function Rendimiento() {
       const { montaje, llamadas, triangulos, geometrias, texturas } =
         (window as unknown as { __perf?: Record<string, unknown> }).__perf ?? {};
       setInforme(JSON.stringify({
-        escena: document.title, calidad: CALIDAD_BAJA ? 'baja' : 'normal', tactil: TACTIL, interrumpida,
+        escena: document.title, calidad: CALIDAD_AUTOMATICA ? 'automática' : CALIDAD_BAJA ? 'baja' : 'normal',
+        recortes: describirRecorte(RECORTE_INICIAL, getUi().recorte), tactil: TACTIL, interrumpida,
         inicio, fin: { modo: modo(), x: Math.round(entrada.x), z: Math.round(entrada.z) },
         ...resumirFrames(duraciones), montaje, llamadas, triangulos, geometrias, texturas, ...equipo(),
       }, null, 1));
