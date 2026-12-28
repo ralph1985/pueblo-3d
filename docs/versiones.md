@@ -4,13 +4,22 @@
 
 ## Qué número subir
 
+La numeración sigue [SemVer 2.0.0](https://semver.org/lang/es/). Como el visor es una aplicación, su API pública es esto:
+
+- Los campos de `config.json`.
+- El formato de los archivos de `public/data/` y del catálogo de enriquecimiento.
+- Los parámetros de la dirección, como `?hora` o `?calidad`, y sus valores.
+- El contrato de `src/modelos/` que usan las ramas municipales.
+
 | Parte | Cuándo |
 | --- | --- |
-| Mayor (`3.0.0`) | Cambia algo que rompe el uso, los enlaces o el contrato de datos o de `config.json` de un municipio, o se rediseña el visor por completo |
-| Menor (`2.1.0`) | Novedad que el visitante nota |
-| Parche (`2.0.1`) | Corrección de algo que ya existía |
+| Mayor (`3.0.0`) | Un cambio incompatible: algo de esa lista que funcionaba deja de hacerlo sin adaptarlo |
+| Menor (`2.9.0`) | Una novedad compatible |
+| Parche (`2.8.1`) | Correcciones compatibles, sin novedades |
 
-Manda el cambio de mayor peso de los acumulados. Un cambio solo interno (CI, dependencias, documentación o refactor) no sube versión por sí mismo.
+Manda el cambio de mayor peso de los acumulados. El tamaño de un cambio no cuenta: un rediseño completo que no rompe esa lista es una versión menor. Al subir una parte, las de su derecha vuelven a cero. Una versión publicada no se modifica: cualquier arreglo va en otra nueva.
+
+Un cambio incompatible se anota en `Interno` empezando por «Cambio incompatible:» y explica cómo adaptar un municipio. Un cambio solo interno (CI, dependencias, documentación o refactor) no exige publicar versión.
 
 ## Cómo anotar
 

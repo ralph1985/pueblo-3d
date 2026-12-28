@@ -4,10 +4,13 @@ import { readFileSync } from 'node:fs';
 
 const leer = (ruta) => readFileSync(new URL(`../../${ruta}`, import.meta.url), 'utf8');
 const SECCIONES = ['Añadido', 'Cambiado', 'Corregido', 'Eliminado', 'Interno'];
-const VERSION = /^## \[(\d+)\.(\d+)\.(\d+)\] - (\d{4}-\d{2}-\d{2})$/;
+const VERSION = /^## \[(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\] - (\d{4}-\d{2}-\d{2})$/;
 
 const fechaReal = (f) => { const d = new Date(`${f}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(f); };
 const posterior = (a, b) => { for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
+
+/** En SemVer sube una sola parte, de uno en uno, y las de su derecha vuelven a cero. */
+const saltoSemver = ([a, b, c], [x, y, z]) => (a === x + 1 && !b && !c) || (a === x && b === y + 1 && !c) || (a === x && b === y && c === z + 1);
 
 /** Devuelve los incumplimientos del formato y las versiones publicadas, de arriba abajo. */
 function revisar(texto) {
@@ -33,6 +36,7 @@ function revisar(texto) {
         const anterior = versiones.at(-1);
         if (!fechaReal(v.fecha)) errores.push(`${donde}: fecha imposible`);
         if (anterior && !posterior(anterior.numero, v.numero)) errores.push(`${donde}: versiones desordenadas`);
+        else if (anterior && !saltoSemver(anterior.numero, v.numero)) errores.push(`${donde}: salto no válido en SemVer`);
         if (anterior && anterior.fecha < v.fecha) errores.push(`${donde}: fechas desordenadas`);
         versiones.push(v);
       } else errores.push(`${donde}: encabezado no válido`);
@@ -94,6 +98,7 @@ Introducción con [enlace](https://example.org).
     'encabezado no válido': ['[1.1.0] - 2026-02-02', '1.1.0 (2026-02-02)'],
     'fecha imposible': ['2026-02-02', '2026-02-30'],
     'versiones desordenadas': ['[1.1.0]', '[0.9.0]'],
+    'salto no válido en SemVer': ['[1.1.0]', '[1.2.0]'],
     'fechas desordenadas': ['2026-01-01', '2026-03-03'],
     'sección no permitida': ['### Añadido', '### Mejorado'],
     'sección repetida': ['- Algo', '- Uno.\n### Añadido\n- Algo'],
