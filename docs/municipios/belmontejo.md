@@ -43,9 +43,9 @@ La aparición se sitúa en la parte abierta de la Plaza de la Fuente, en `39.821
 
 ## Escudo municipal
 
-Los iconos de la web (`favicon.ico`, `favicon.png` y `apple-touch-icon.png`) salen del escudo que publica la [web del Ayuntamiento](https://belmontejo.dipucuenca.es/images/ESCUDO.png), consultada el 28 de diciembre de 2026. Se recortó el rótulo y se cambió el tamaño. El original mide 68 × 94 px, por lo que el icono grande pierde nitidez.
+Los iconos de la web (`favicon.ico`, `favicon.png` y `apple-touch-icon.png`) salen del [escudo](https://belmontejo.conquense.dev/assets/images/escudo.png) de belmontejo.conquense.dev, consultado el 28 de diciembre de 2026. Rafa confirmó que es el correcto. Sustituye al de belmontejo.dipucuenca.es, publicado antes por error. El original mide 512 × 512 px. Se quitó el fondo blanco exterior, se recortó y se cambió el tamaño.
 
-La web no publica licencia ni aviso legal para esa imagen. Rafa decidió usarla como símbolo del municipio. No está cubierta por la licencia del código, y su uso no indica respaldo del Ayuntamiento. Si el Ayuntamiento lo pide, se retira y se vuelve al icono genérico.
+No constan la autoría ni la licencia de esa imagen. Rafa decidió usarla como símbolo del municipio. No está cubierta por la licencia del código, y su uso no indica respaldo del Ayuntamiento. Si el Ayuntamiento lo pide, se retira y se vuelve al icono genérico.
 
 La autoría se añadió a mano en `pueblo.json`, igual que en `creditos` de `config.json`. La geometría no cambia.
 
@@ -58,7 +58,7 @@ La autoría se añadió a mano en `pueblo.json`, igual que en `creditos` de `con
 
 | Archivo | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `pueblo.json` | 218 016 | `af092afa850dabafd1cae959b885788e048c47348c2262868aec486333f7d092` |
+| `pueblo.json` | 218 006 | `93b0a4f20d62a1224ec41f28302f18ce956b30f881b79e340c807ec590950889` |
 | `terreno.bin` | 351 844 | `0adbfb072f95873d709443f948b015511e69e46b51a6bb2ad6ca3d0ddf29308f` |
 
 ## Limitaciones
