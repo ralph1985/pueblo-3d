@@ -93,6 +93,9 @@ test('la rama pendiente muestra su estado y no solicita datos', async ({page}) =
 });
 
 test('WebGL 2, ratón, teclado, plano, vista aérea y colisión en escritorio', async ({page}) => {
+  // Con una escena municipal y dibujando por software carga tres veces y anda a uno o dos fotogramas por segundo.
+  test.setTimeout(240_000);
+  const plazo = { timeout: 60_000 };
   const errores = await iniciar(page);
   await expect(page).toHaveTitle(`${pending ? 'Escena de prueba' : municipio.nombre} en 3D`);
   await page.getByRole('button',{name:'Entrar',exact:true}).click();
@@ -119,11 +122,11 @@ test('WebGL 2, ratón, teclado, plano, vista aérea y colisión en escritorio', 
   const spawn = await position(page);
   await page.keyboard.down('w');
   try {
-    await expect.poll(async () => dist(await position(page),spawn)).toBeGreaterThan(1);
+    await expect.poll(async () => dist(await position(page),spawn), plazo).toBeGreaterThan(1);
   } finally { await page.keyboard.up('w'); }
   await page.keyboard.press('v');
   await expect(page.getByRole('button',{name:/Bajar a la calle/})).toBeVisible();
-  await expect.poll(async () => (await position(page)).v).toBeGreaterThan(40);
+  await expect.poll(async () => (await position(page)).v, plazo).toBeGreaterThan(40);
   await page.keyboard.press('v');
 
   const {start,hit,edificios} = colision();
@@ -131,7 +134,7 @@ test('WebGL 2, ratón, teclado, plano, vista aérea y colisión en escritorio', 
   await cargar(page,`go&pos=${start.x},${start.z}&yaw=${yaw}`);
   await page.keyboard.down('w');
   try {
-    await expect.poll(async () => dist(await position(page),hit)).toBeLessThan(.61);
+    await expect.poll(async () => dist(await position(page),hit), plazo).toBeLessThan(.61);
     await page.waitForTimeout(1000);
   } finally { await page.keyboard.up('w'); }
   const final = await position(page);

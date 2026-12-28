@@ -34,12 +34,12 @@ test('los materiales encadenan farolas, oclusión, aparejo y terreno; en calidad
 }));
 
 test('los cristales reflejan el cielo de esa hora y son lo único que lleva su color', () => cargar(async (modulo) => {
-  const { CRISTAL, conReflejo } = await modulo('/src/mundo/cristal.ts');
+  const { CRISTAL, colorCristal, conCristal } = await modulo('/src/mundo/cristal.ts');
   const { iluminar } = await modulo('/src/mundo/iluminar.ts');
   const { Malla } = await modulo('/src/mundo/malla.ts');
   const { crearAmbiente } = await modulo('/src/mundo/hora.ts');
   const base = () => Object.assign(new MeshStandardMaterial(), { onBeforeCompile: iluminar });
-  const cielo = crearAmbiente(), m = conReflejo(base(), cielo), s = compilar(m);
+  const cielo = crearAmbiente(), m = conCristal(base(), cielo), s = compilar(m);
   assert.ok('farolaPos' in s.uniforms, 'conserva las farolas');
   assert.equal(s.uniforms.uCenit.value, cielo.cenit); // el mismo objeto: sigue a la hora sin copiarlo
   for (const trozo of ['roughnessFactor = 0.15', 'inverseTransformDirection(reflect(']) assert.ok(s.fragmentShader.includes(trozo), trozo);
@@ -47,14 +47,25 @@ test('los cristales reflejan el cielo de esa hora y son lo único que lleva su c
   assert.notEqual(m.customProgramCacheKey(), base().customProgramCacheKey());
 
   // El color compactado a 16 bits se reconoce, y el de la forja, el más parecido, no.
-  const distancia = (color) => {
+  const compactado = (color) => {
     const malla = new Malla();
     malla.tri([0, 0, 0], [1, 0, 0], [0, 1, 0], color);
-    const c = malla.geometria().getAttribute('color'), k = s.uniforms.uCristal.value;
+    return malla.geometria().getAttribute('color');
+  };
+  const distancia = (color) => {
+    const c = compactado(color), k = s.uniforms.uCristal.value;
     return Math.hypot(c.getX(0) - k.r, c.getY(0) - k.g, c.getZ(0) - k.b);
   };
   assert.ok(distancia(CRISTAL) < 0.0001);
   assert.ok(distancia('#27231f') > 0.003);
+
+  // El turno de cada ventana sobrevive a los 16 bits, y sin turno no se enciende.
+  const turno = (color) => (compactado(color).getZ(0) - s.uniforms.uCristal.value.b - 0.0001) / 0.0008;
+  for (const v of [0, 0.3, 0.6, 1]) {
+    assert.ok(Math.abs(turno(colorCristal(v)) - v) < 0.02, `turno ${v}`);
+    assert.ok(distancia(colorCristal(v)) < 0.00095);
+  }
+  assert.ok(turno(colorCristal(null)) < -0.1);
 }));
 
 test('la geometría se compacta sin cambiar lo que se dibuja y conserva el aspecto por vértice', () => cargar(async (modulo) => {

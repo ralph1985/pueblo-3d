@@ -70,7 +70,7 @@ En **Acro** (por defecto con teclado) el dron no se endereza solo: mantiene la i
 
 ### Día y noche
 
-El sol sigue la fecha, la hora peninsular y las coordenadas del pueblo, y con él cambian el cielo, la niebla y la luz. De noche queda una claridad suave para poder pasear. Las farolas se encienden tras la puesta de sol: todas muestran su halo y las más cercanas iluminan su alrededor (cuatro en pantallas táctiles, dos en calidad baja y ocho en el resto). Esa luz no proyecta sombras, así que puede atravesar paredes. La luna sale donde le toca, con su fase, y aclara algo la noche. Las nubes son decorativas: cambian cada día, pero no reflejan el tiempo real. Si el sistema pide reducir el movimiento, las nubes y la vegetación se quedan quietas. Añade `?hora=21:30` a la dirección para fijar una hora del día actual.
+El sol sigue la fecha, la hora peninsular y las coordenadas del pueblo, y con él cambian el cielo, la niebla y la luz. De noche queda una claridad suave para poder pasear. Las farolas se encienden tras la puesta de sol: todas muestran su halo y las más cercanas iluminan su alrededor (cuatro en pantallas táctiles, dos en calidad baja y ocho en el resto). Esa luz no proyecta sombras, así que puede atravesar paredes. La luna sale donde le toca, con su fase, y aclara algo la noche. Algunas ventanas de las viviendas se encienden de noche: muchas a la hora de cenar y casi ninguna de madrugada. Cuáles lo hacen es ambientación y no indica qué casas están habitadas. Las nubes son decorativas: cambian cada día, pero no reflejan el tiempo real. Si el sistema pide reducir el movimiento, las nubes y la vegetación se quedan quietas. Añade `?hora=21:30` a la dirección para fijar una hora del día actual.
 
 ### Calidad
 
