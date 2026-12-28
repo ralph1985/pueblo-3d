@@ -23,15 +23,30 @@ export function planoSuelo(d: Datos): Plano {
   const r = d.casco, nx = Math.ceil(((r.nx - 1) * r.paso) / CELDA), nz = Math.ceil(((r.nz - 1) * r.paso) / CELDA);
   const lienzo = { v: new Float32Array(nx * nz), nx, nz, x0: r.x0, z0: r.z0, celda: CELDA };
   const poner = (p: number[], tipo: number) => rellenar(lienzo, [p], tipo, true);
-  /** Franja de medio ancho `w` a lo largo de una línea de puntos de `salto` números (x primero, z al final). */
+  /**
+   * Franja de medio ancho `w` a lo largo de una línea de puntos de `salto` números (x primero, z al
+   * final). Fila a fila y sin reservar memoria: hay miles de tramos.
+   */
   const franja = (p: number[], salto: number, w: number, tipo: number) => {
     const n = salto - 1;
     for (let k = 0; k + salto + n < p.length; k += salto) {
-      const ax = p[k], az = p[k + n], bx = p[k + salto], bz = p[k + salto + n], l = Math.hypot(bx - ax, bz - az);
-      if (!l) continue;
-      // Se alarga `w` por los extremos, para tapar los codos.
-      const ex = ((bx - ax) / l) * w, ez = ((bz - az) / l) * w;
-      poner([ax - ex - ez, az - ez + ex, bx + ex - ez, bz + ez + ex, bx + ex + ez, bz + ez - ex, ax - ex + ez, az - ez - ex], tipo);
+      const ax = p[k], az = p[k + n], dx = p[k + salto] - ax, dz = p[k + salto + n] - az, l2 = dx * dx + dz * dz;
+      if (!l2) continue;
+      const j0 = Math.max(0, Math.floor((Math.min(az, az + dz) - w - r.z0) / CELDA));
+      const j1 = Math.min(nz - 1, Math.floor((Math.max(az, az + dz) + w - r.z0) / CELDA));
+      // Cuánto se ensancha cada fila según la inclinación del tramo.
+      const ancho = dz ? (w * Math.sqrt(l2)) / Math.abs(dz) : 0;
+      for (let j = j0; j <= j1; j++) {
+        const z = r.z0 + (j + 0.5) * CELDA - az;
+        let x0 = Math.min(0, dx) - w, x1 = Math.max(0, dx) + w;
+        if (dz) { const x = (z / dz) * dx; x0 = Math.max(x0, x - ancho); x1 = Math.min(x1, x + ancho); }
+        const i0 = Math.max(0, Math.ceil((ax + x0 - r.x0) / CELDA - 0.5)), i1 = Math.min(nx - 1, Math.floor((ax + x1 - r.x0) / CELDA - 0.5));
+        for (let i = i0; i <= i1; i++) {
+          const x = r.x0 + (i + 0.5) * CELDA - ax, t = Math.max(0, Math.min(1, (x * dx + z * dz) / l2));
+          const ex = x - dx * t, ez = z - dz * t;
+          if (ex * ex + ez * ez <= w * w) lienzo.v[j * nx + i] = tipo;
+        }
+      }
     }
   };
   const cerrada = (p: number[]) => [...p, p[0], p[1]];
@@ -51,7 +66,7 @@ export function planoSuelo(d: Datos): Plano {
     franja(cerrada(e.p), 2, e.uso === 'industrial' || e.uso === 'agricola' ? 0.6 : 3, NADA);
   }
   for (const t of d.tapias ?? []) franja(t, 2, 0.4, NADA);
-  const plano = { v: Uint8Array.from(lienzo.v), nx, nz, x0: r.x0, z0: r.z0 };
+  const plano = { v: new Uint8Array(lienzo.v), nx, nz, x0: r.x0, z0: r.z0 };
   PLANOS.set(d, plano);
   return plano;
 }
