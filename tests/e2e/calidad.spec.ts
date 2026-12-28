@@ -9,11 +9,12 @@ for (const [calidad, final] of [['', 375], ['&calidad=normal', 600]] as const) {
     test.skip(!pending, 'necesita la escena mínima para que el coste dependa de la resolución');
     await instalarFixture(page);
     // GPU simulada: a resolución completa cada fotograma tarda bastante más.
+    // Pasa siempre por el navegador, que espera al fotograma anterior: si no, se acumulan y se bloquea.
     await page.addInitScript(() => {
       const original = requestAnimationFrame.bind(window);
       window.requestAnimationFrame = (f) => {
         const ancho = document.querySelector<HTMLCanvasElement>('canvas[data-engine]')?.width ?? 0;
-        return ancho > 375 ? setTimeout(() => f(performance.now()), 100) as unknown as number : original(f);
+        return ancho > 375 ? setTimeout(() => original(f), 100) as unknown as number : original(f);
       };
     });
     await page.goto(`${scene}/?go${calidad}`);
