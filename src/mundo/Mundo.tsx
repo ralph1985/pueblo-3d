@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { BufferGeometry, DoubleSide, type DirectionalLight, type Material, type Mesh, MeshStandardMaterial, type MeshStandardMaterialParameters } from 'three';
 import { type Datos } from '../datos';
 import { setAjustes, useAjustes, useCalidadBaja, useEfecto } from '../ajustes';
-import { setUi } from '../entrada';
+import { setUi, useUi } from '../entrada';
 import { CAMPO, MEDIR, NOTAS, TACTIL } from '../parametros';
 import { Ambiente, useAmbiente } from './Ambiente';
 import { conAparejo, conTerreno, materialMuros } from './aparejo';
@@ -130,6 +130,7 @@ export function Mundo({ datos, pueblo, alCompilar }: { datos: Datos; pueblo: Pue
   const sol = useRef<DirectionalLight>(null);
   const { casco, entorno, edificios, detalles, tapias, urbano, mobiliario, cables, faroles, oclusion, calles, paredes, libre, obstaculos, suelo, montaje, tiempos } = pueblo;
   const calidad = useAjustes((a) => a.calidad), relieve = useEfecto('relieve');
+  const excluir = useUi((u) => u.excluir);
   const materiales = useMemo(() => materialesPueblo(!relieve), [relieve]);
   useEffect(() => () => { for (const m of Object.values(materiales)) m.dispose(); }, [materiales]);
   const { sombras, oclusion: conOclusion, hierba: conHierba } = useAjustes((a) => a.recorte);
@@ -141,7 +142,7 @@ export function Mundo({ datos, pueblo, alCompilar }: { datos: Datos; pueblo: Pue
       <Ambiente estado={ambiente} sol={sol} sombras={sombras} />
       <Farolas faroles={faroles} estado={ambiente} />
       {calidad === 'automatica' && <CalidadAutomatica />}
-      {(NOTAS || CAMPO) && <Mirada datos={datos} />}
+      {(NOTAS || CAMPO || excluir) && <Mirada datos={datos} />}
       <Contexto />
       <Arranque alCompilar={alCompilar} />
       {MEDIR && <Medidor montaje={montaje} tiempos={tiempos} />}

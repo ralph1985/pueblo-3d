@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { EFECTOS, getAjustes, setAjustes, useAjustes, type Calidad, type Efecto } from '../ajustes';
-import { INCLINACIONES, alternarAereo, alternarBrujula, alternarDron, alternarGps, alternarModoVuelo, alternarRapido, cerrarPanel, setUi, useUi, verTutorial, volverALaCalle } from '../entrada';
+import { INCLINACIONES, abrirExcluir, alternarAereo, alternarBrujula, alternarDron, alternarGps, alternarModoVuelo, alternarRapido, cerrarPanel, setUi, useUi, verTutorial, volverALaCalle } from '../entrada';
 import { cieloDelDia, horaLocal } from '../mundo/hora';
 import { CAMPO, TACTIL } from '../parametros';
 import type { Datos } from '../datos';
@@ -87,6 +87,7 @@ function Panel({ atribucion, ...lugar }: Props) {
         <Imagen />
         <button type="button" className="ajustes-enlace" onClick={verTutorial}><Icono nombre="ayuda" />Ver tutorial</button>
         <Fotografiar />
+        <button type="button" className="ajustes-enlace ajustes-hoja ajustes-fuera" onClick={abrirExcluir}>No quiero que salga mi casa<Icono nombre="siguiente" /></button>
         <Privacidad />
         {(Object.keys(HOJAS) as Hoja[]).map((h) => (
           <button key={h} type="button" className="ajustes-enlace ajustes-hoja" data-hoja={h} onClick={() => setHoja(h)}>{HOJAS[h]}<Icono nombre="siguiente" /></button>

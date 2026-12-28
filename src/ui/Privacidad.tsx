@@ -32,6 +32,7 @@ export default function Privacidad() {
       <p>Fotografiar casas: las fotos, dónde y cuándo se hicieron y las notas se guardan en este navegador. La web no las sube a ningún sitio; solo salen si tú las envías por correo o las guardas fuera.</p>
       <p>Si las envías a {CONTACTO}, autorizas a usarlas para mejorar la maqueta. No se publican. Pueden analizarse con herramientas de inteligencia artificial de terceros. El correo llega con tu dirección. Para retirarlas, escribe a esa dirección.</p>
       <p>El alojamiento recibe los datos técnicos de cada visita, como la IP.</p>
+      <p>Si no quieres que salga tu casa, usa «No quiero que salga mi casa» o escribe a {CONTACTO}. Cuando se publique la siguiente versión quedará como un volumen genérico, con la forma básica de los datos públicos del Catastro, y se borrarán las fotos recibidas de ella. Lo publicado antes puede seguir en el historial del proyecto. No se publica ninguna lista de quién lo ha pedido.</p>
       {hayNotas() && <p>Las notas de corrección se quedan en este navegador con el punto donde se toman, que es tu ubicación si la estás siguiendo. El botón de abajo no las borra.</p>}
       <p>Responsable: {RESPONSABLE}. Contacto: <a href={`mailto:${CONTACTO}`}>{CONTACTO}</a></p>
       {hayFotos && <p>El botón de abajo no borra las fotos que hayas hecho: se borran en «Fotos», dentro de «Fotografiar casas».</p>}

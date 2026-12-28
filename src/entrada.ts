@@ -31,6 +31,8 @@ export const entrada = {
   corregir: null as ((gps: [number, number], dt: number) => [number, number]) | null,
   /** Huellas que el plano marca como ya fotografiadas. */
   marcadas: null as number[][] | null,
+  /** Mientras se señala una casa, tocar el plano grande la elige en vez de solo cerrarlo. */
+  alTocarPlano: null as ((x: number, z: number) => void) | null,
   alCambiarModo: () => alternarModoVuelo(),
 };
 
@@ -40,8 +42,8 @@ export type EstadoGps = Situacion | { estado: 'buscando' | ErrorGps };
 
 export type EstadoBrujula = 'buscando' | 'activa' | 'sin-norte' | ErrorBrujula;
 
-type Ui = { dentro: boolean; lugar: string; cargado: boolean; error: string | null; aereo: boolean; mapa: boolean; rapido: boolean; raton: boolean; dron: boolean; modoVuelo: 'acro' | 'nivelado'; camara: number; gps: EstadoGps | null; guiado: boolean; brujula: EstadoBrujula | null; nota: boolean; panel: boolean; tutorial: boolean; perdido: boolean; avance: number };
-const almacen = crearAlmacen<Ui>({ dentro: URL_.has('go'), lugar: '', cargado: false, error: null, aereo: false, mapa: false, rapido: false, raton: false, dron: false, modoVuelo: TACTIL ? 'nivelado' : 'acro', camara: 25, gps: null, guiado: false, brujula: null, nota: false, panel: false, tutorial: false, perdido: false, avance: 0 });
+type Ui = { dentro: boolean; lugar: string; cargado: boolean; error: string | null; aereo: boolean; mapa: boolean; rapido: boolean; raton: boolean; dron: boolean; modoVuelo: 'acro' | 'nivelado'; camara: number; gps: EstadoGps | null; guiado: boolean; brujula: EstadoBrujula | null; nota: boolean; panel: boolean; excluir: boolean; tutorial: boolean; perdido: boolean; avance: number };
+const almacen = crearAlmacen<Ui>({ dentro: URL_.has('go'), lugar: '', cargado: false, error: null, aereo: false, mapa: false, rapido: false, raton: false, dron: false, modoVuelo: TACTIL ? 'nivelado' : 'acro', camara: 25, gps: null, guiado: false, brujula: null, nota: false, panel: false, excluir: false, tutorial: false, perdido: false, avance: 0 });
 export const getUi = almacen.leer, setUi = almacen.poner, useUi = almacen.usar;
 
 const MOVIMIENTO = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
@@ -71,7 +73,7 @@ export function capturarRaton() {
   } catch { }
 }
 /** Con una nota o los ajustes abiertos, el ratón se suelta a propósito y no se vuelve a la portada. */
-export const ventanaAbierta = () => getUi().nota || getUi().panel;
+export const ventanaAbierta = () => getUi().nota || getUi().panel || getUi().excluir;
 /** Punto y edificio que se están mirando. Lo pone la escena. */
 export const mirada: { leer: ((x?: number, y?: number) => Mirada) | null } = { leer: null };
 export function abrirNota() {
@@ -82,17 +84,22 @@ export function abrirNota() {
 
 export function abrirPanel() {
   entrada.teclas.clear();
-  setUi({ panel: true, mapa: false });
+  setUi({ panel: true, mapa: false, excluir: false });
   if (document.pointerLockElement) document.exitPointerLock();
 }
 export const cerrarPanel = () => setUi({ panel: false });
+/** Abre «No quiero que salga mi casa», con la maqueta a la vista para señalarla. */
+export function abrirExcluir() {
+  entrada.teclas.clear();
+  setUi({ panel: false, mapa: false, excluir: true });
+}
 
 /** Repite el tutorial, que se explica andando: el dron, el GPS y la brújula moverían la vista por su cuenta. */
 export function verTutorial() {
   volverALaCalle();
   apagarGps();
   apagarBrujula();
-  setUi({ panel: false, tutorial: true });
+  setUi({ panel: false, excluir: false, tutorial: true });
 }
 /** Al terminarlo o saltarlo no vuelve a salir solo. */
 export function cerrarTutorial() {

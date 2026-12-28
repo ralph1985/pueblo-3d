@@ -51,6 +51,7 @@ export default function CampoEnvio(props: Props) {
           <li className="paso">Las fotos no se publican.</li>
           <li className="paso">Pueden analizarse con herramientas de inteligencia artificial de terceros.</li>
           <li className="paso">Para retirarlas, escribe a {CONTACTO}.</li>
+          <li className="paso">Respetamos a quien no quiere que salga su casa: puede pedirlo en los ajustes.</li>
         </ul>
         <button type="button" className="principal" onClick={() => { aceptarEnvio(); setAceptado(true); }}>Acepto, continuar</button>
       </>}

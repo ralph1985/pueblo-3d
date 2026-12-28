@@ -1,0 +1,24 @@
+/* «No quiero que salga mi casa»: una hoja que deja la maqueta a la vista, abajo en vertical y al lado en el resto. */
+.excluir { position: fixed; z-index: 22; left: 8px; top: 8px; bottom: calc(env(safe-area-inset-bottom) + 34px); width: min(340px, 46vw); overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radio); background: var(--cal); border-top: 6px solid var(--anil); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); }
+.excluir[hidden] { display: none; }
+@media (orientation: portrait) and (max-width: 600px) { .excluir { top: auto; right: 8px; width: auto; max-height: 48vh; max-height: 48dvh; } }
+.excluir > * { flex: none; }
+.excluir header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.excluir h2 { margin: 0; font-size: 18px; color: var(--anil); }
+.excluir h2:focus { outline: none; }
+.excluir p, .excluir ul, .excluir label { margin: 0; font-size: 14px; line-height: 1.4; }
+.excluir ul { padding-left: 18px; }
+.excluir p:empty { display: none; }
+.excluir button, .excluir a { font: inherit; font-size: 14px; font-weight: 700; min-height: 44px; padding: 4px 12px; border: 0; border-radius: var(--radio); background: var(--control); color: var(--tinta); cursor: pointer; touch-action: manipulation; }
+.excluir a.principal, .excluir button.principal { display: flex; align-items: center; justify-content: center; background: var(--anil); color: var(--cal); text-decoration: none; }
+.excluir button:focus-visible, .excluir a:focus-visible, .excluir svg:focus-visible, .excluir textarea:focus-visible { outline: 3px solid var(--tinta); outline-offset: 1px; }
+.excluir-botones { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 6px; }
+.excluir .excluir-botones button { padding: 4px; }
+.excluir-direccion { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.excluir-direccion strong, .excluir textarea { -webkit-user-select: text; user-select: text; }
+.excluir strong { overflow-wrap: anywhere; }
+.excluir textarea { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 16px; padding: 6px; border: 1px solid var(--tenue); border-radius: var(--radio); resize: vertical; }
+.excluir-croquis { width: 100%; height: auto; max-height: 260px; aspect-ratio: 1; align-self: center; border-radius: var(--radio); background: #e6edf8; touch-action: manipulation; }
+.excluir-croquis polygon { fill: #5b7cc0; stroke: #fff; stroke-width: 0.6; cursor: pointer; }
+.excluir-croquis polygon.elegida { fill: #e8890c; stroke: var(--tinta); stroke-width: 1.2; }

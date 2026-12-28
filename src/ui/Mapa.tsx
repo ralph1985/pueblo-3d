@@ -116,7 +116,15 @@ export function Mapa({ datos }: { datos: Datos }) {
     <>
       <div className={grande ? 'mapa grande' : 'mapa'} role="button" tabIndex={panel ? -1 : 0}
         aria-label={grande ? 'Cerrar plano' : 'Abrir plano'} aria-expanded={grande}
-        onPointerDown={parar} onClick={() => setUi({ mapa: !grande })}
+        onPointerDown={parar} onClick={(e) => {
+          // `detail` es 0 con el teclado, que solo abre y cierra.
+          if (grande && e.detail && entrada.alTocarPlano) {
+            const r = ref.current!.getBoundingClientRect(), esc = Math.min(r.width / plano.width, r.height / plano.height);
+            entrada.alTocarPlano((e.clientX - r.left - (r.width - plano.width * esc) / 2) / esc + datos.casco.x0,
+              (e.clientY - r.top - (r.height - plano.height * esc) / 2) / esc + datos.casco.z0);
+          }
+          setUi({ mapa: !grande });
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setUi({ mapa: !grande }); }
         }}>

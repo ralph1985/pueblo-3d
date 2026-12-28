@@ -24,6 +24,7 @@ const Notas = lazy(() => import('./ui/Notas'));
 const Rendimiento = lazy(() => import('./ui/Rendimiento'));
 const Campo = lazy(() => import('./ui/Campo'));
 const CampoResalte = lazy(() => import('./ui/CampoResalte'));
+const Excluir = lazy(() => import('./ui/Excluir'));
 
 declare const __MUNICIPIO__: ConfiguracionEscena;
 
@@ -33,6 +34,7 @@ export default function App() {
   const alCompilar = useCallback(() => setCompilado(true), []);
   const inspeccionar = URL_.get('inspector') === '1';
   const datos = escena?.datos;
+  const excluir = useUi((u) => u.excluir && u.dentro);
   const dpr = useAjustes((a) => a.recorte.dpr), sombras = useEfecto('sombras');
   useEffect(() => {
     if (__MUNICIPIO__.estado === 'listo') {
@@ -62,7 +64,7 @@ export default function App() {
           // El suavizado de bordes se decide al crear el lienzo: cambiar la calidad después no lo toca.
           gl={{ antialias: getAjustes().calidad !== 'baja', powerPreference: 'high-performance', toneMapping: TONO }}>
           <Mundo datos={escena.datos} pueblo={escena.pueblo} alCompilar={alCompilar} />
-          {CAMPO && <Suspense fallback={null}><CampoResalte datos={escena.datos} /></Suspense>}
+          {(CAMPO || excluir) && <Suspense fallback={null}><CampoResalte datos={escena.datos} /></Suspense>}
         </Canvas>
       </Vista>}
       {TACTIL || CAMPO ? <MandosTactiles /> : <RatonEscritorio />}
@@ -71,6 +73,7 @@ export default function App() {
       {datos && <Vuelo />}
       {datos && <Ajustes lat={datos.origen.lat} lon={datos.origen.lon} atribucion={datos.attribution} />}
       {datos && <Tutorial />}
+      {datos && excluir && <Suspense fallback={null}><Excluir datos={datos} municipio={__MUNICIPIO__.nombre!} /></Suspense>}
       {datos && <Avisos />}
       {inspeccionar && escena && <Suspense fallback={null}>
         <Inspector datos={escena.datos} inventario={escena.inventario} fichas={escena.fichas} aplicados={escena.aplicados} />

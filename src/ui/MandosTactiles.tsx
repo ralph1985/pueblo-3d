@@ -125,7 +125,7 @@ export default function MandosTactiles() {
     if (!history.state?.paseo) history.pushState({ paseo: true }, '');
     const atras = () => {
       const u = getUi();
-      if (u.mapa || u.nota || u.panel) { setUi({ mapa: false, nota: false, panel: false }); history.pushState({ paseo: true }, ''); }
+      if (u.mapa || u.nota || u.panel || u.excluir) { setUi({ mapa: false, nota: false, panel: false, excluir: false }); history.pushState({ paseo: true }, ''); }
       else setUi({ dentro: false });
     };
     addEventListener('popstate', atras);
