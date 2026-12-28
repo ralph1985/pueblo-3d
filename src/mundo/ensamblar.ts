@@ -11,6 +11,10 @@ import { mallaCalles } from './calles';
 import { copas } from './arboles-geometria.ts';
 import { mallaCasco, mallaEntorno } from './terreno';
 import { Paredes } from './colision';
+import { planoOclusion } from './oclusion';
+
+/** Cierres que dejan pasar la luz. */
+const CALADAS = new Set(['malla', 'verja', 'barandilla']);
 
 function lineas(v: number[]) {
   const g = new BufferGeometry();
@@ -18,7 +22,7 @@ function lineas(v: number[]) {
   return g;
 }
 
-export function montarMundo(datos: Datos, modelo?: ModeloMunicipal) {
+export function montarMundo(datos: Datos, modelo?: ModeloMunicipal, conOclusion = true) {
   const t0 = performance.now(), tiempos: Record<string, number> = {};
   let tt = t0;
   const marca = (k: string) => { const n = performance.now(); tiempos[k] = Math.round(n - tt); tt = n; };
@@ -49,6 +53,13 @@ export function montarMundo(datos: Datos, modelo?: ModeloMunicipal) {
     }
     return [x, z];
   };
+  const oclusion = conOclusion ? planoOclusion(datos.casco, {
+    plantas: [...datos.edificios.map((e) => [e.p, ...(e.huecos ?? [])]), ...ed.plantasExtra.map((p) => [p])],
+    salas: ed.salas.map((s) => s.p),
+    tapias: (datos.tapias ?? []).filter((_, i) => !CALADAS.has(datos.tapiaTipos?.[i]?.tipo ?? '')),
+    copas: copas(datos.arboles ?? [], suelo),
+  }) : null;
+  marca('oclusion');
   // El índice 3D solo se construye la primera vez que se saca el dron.
   let indice: ((centro: Vector3, radio: number) => Vector3 | null) | undefined;
   const obstaculos = () => indice ??= (() => {
@@ -74,7 +85,7 @@ export function montarMundo(datos: Datos, modelo?: ModeloMunicipal) {
     mobiliario: mob.malla.geometria(),
     cables: lineas(urb.cables),
     faroles: [...urb.faroles, ...mob.faroles],
-    paredes, libre, obstaculos, suelo,
+    oclusion, paredes, libre, obstaculos, suelo,
     montaje: performance.now() - t0, tiempos,
   };
 }

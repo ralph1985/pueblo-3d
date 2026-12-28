@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BufferGeometry, DoubleSide, type DirectionalLight, type Mesh, MeshStandardMaterial } from 'three';
 import { type Datos } from '../datos';
@@ -8,9 +8,10 @@ import { Ambiente, useAmbiente } from './Ambiente';
 import { Arboles } from './Arboles';
 import { TROZO } from './edificios';
 import { montarMundo } from './ensamblar';
-import { alumbrar } from './luces';
+import { iluminar } from './iluminar';
 import { Farolas } from './Farolas';
 import { Jugador } from './Jugador';
+import { aplicarOclusion } from './oclusion';
 import { Matas } from './Matas';
 
 const CERCA = CALIDAD_BAJA ? 70 : 150;
@@ -20,7 +21,7 @@ function Detalles({ trozos, sombras }: { trozos: { x: number; z: number; g: Buff
   const mat = useMemo(() => Object.assign(new MeshStandardMaterial({
     vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0, side: DoubleSide,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-  }), { onBeforeCompile: alumbrar }), []);
+  }), { onBeforeCompile: iluminar }), []);
   useFrame(({ camera }) => {
     const lim = CERCA + TROZO * 0.71;
     trozos.forEach((t, i) => {
@@ -65,7 +66,8 @@ function Medidor({ montaje, tiempos }: { montaje: number; tiempos: Record<string
 
 export function Mundo({ datos, modelo }: { datos: Datos; modelo?: ModeloMunicipal }) {
   const sol = useRef<DirectionalLight>(null);
-  const { casco, entorno, edificios, detalles, tapias, urbano, mobiliario, cables, faroles, calles, paredes, libre, obstaculos, suelo, muros, montaje, tiempos } = useMemo(() => montarMundo(datos, modelo), [datos, modelo]);
+  const { casco, entorno, edificios, detalles, tapias, urbano, mobiliario, cables, faroles, oclusion, calles, paredes, libre, obstaculos, suelo, muros, montaje, tiempos } = useMemo(() => montarMundo(datos, modelo, !CALIDAD_BAJA), [datos, modelo]);
+  useLayoutEffect(() => oclusion ? aplicarOclusion(oclusion) : undefined, [oclusion]);
   const sombras = SOMBRAS;
   const ambiente = useAmbiente(datos.origen);
 
@@ -75,22 +77,22 @@ export function Mundo({ datos, modelo }: { datos: Datos; modelo?: ModeloMunicipa
       <Farolas faroles={faroles} estado={ambiente} />
       {MEDIR && <Medidor montaje={montaje} tiempos={tiempos} />}
       <mesh name="casco" geometry={casco} receiveShadow>
-        <meshStandardMaterial onBeforeCompile={alumbrar} vertexColors flatShading roughness={1} metalness={0} />
+        <meshStandardMaterial onBeforeCompile={iluminar} vertexColors flatShading roughness={1} metalness={0} />
       </mesh>
       <mesh name="entorno" geometry={entorno}>
-        <meshStandardMaterial onBeforeCompile={alumbrar} vertexColors flatShading roughness={1} metalness={0} />
+        <meshStandardMaterial onBeforeCompile={iluminar} vertexColors flatShading roughness={1} metalness={0} />
       </mesh>
       <mesh name="calles" geometry={calles} receiveShadow>
-        <meshStandardMaterial onBeforeCompile={alumbrar} vertexColors flatShading roughness={1} metalness={0} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+        <meshStandardMaterial onBeforeCompile={iluminar} vertexColors flatShading roughness={1} metalness={0} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
       </mesh>
       <mesh name="edificios" geometry={edificios} material={muros} castShadow receiveShadow />
       <Detalles trozos={detalles} sombras={sombras} />
       <mesh name="tapias" geometry={tapias} material={muros} castShadow receiveShadow />
       <mesh name="urbano" geometry={urbano} castShadow={sombras} receiveShadow>
-        <meshStandardMaterial onBeforeCompile={alumbrar} vertexColors flatShading roughness={0.9} metalness={0} side={DoubleSide} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3} />
+        <meshStandardMaterial onBeforeCompile={iluminar} vertexColors flatShading roughness={0.9} metalness={0} side={DoubleSide} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3} />
       </mesh>
       <mesh name="mobiliario" geometry={mobiliario} castShadow={sombras} receiveShadow>
-        <meshStandardMaterial onBeforeCompile={alumbrar} vertexColors flatShading roughness={0.9} metalness={0} side={DoubleSide} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3} />
+        <meshStandardMaterial onBeforeCompile={iluminar} vertexColors flatShading roughness={0.9} metalness={0} side={DoubleSide} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3} />
       </mesh>
       <lineSegments geometry={cables}>
         <lineBasicMaterial color="#2a2623" />

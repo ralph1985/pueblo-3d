@@ -23,11 +23,29 @@ test('el ensamblaje completo conserva geometrías, colisiones y el índice perez
     assert.equal(mundo.edificios.attributes.position.count, 156);
     assert.equal(mundo.calles.attributes.position.count, 48);
     assert.deepEqual(mundo.detalles.map(({ x, z, g }) => [x, z, g.attributes.position.count]), [[32, 32, 1380]]);
-    assert.deepEqual(Object.keys(mundo.tiempos), ['edificios', 'tapias', 'urbano', 'mobiliario']);
+    assert.deepEqual(Object.keys(mundo.tiempos), ['edificios', 'tapias', 'urbano', 'mobiliario', 'oclusion']);
     assert.deepEqual(mundo.libre(2, 2), [4, 2]);
     assert.equal(mundo.obstaculos(), obstaculos);
     assert.ok(colision);
     assert.ok(Math.hypot(colision.x - 2, colision.z - 2) > 0.5);
+
+    // El plano de oclusión respeta patios, salas abiertas y cierres calados. En un casco mayor caben todos.
+    const casco = { ...datos.casco, x0: -50, z0: -50, nx: 21, nz: 21, v: new Int16Array(441) };
+    const cuadro = (x, z, l) => [x, z, x, z + l, x + l, z + l, x + l, z];
+    const base = { ...datos.edificios[0], h0: 0, h1: 3, huecos: [], fachada: undefined };
+    const contacto = (mas, x, z) => {
+      const { image } = montarMundo({ ...datos, casco, zonas: [], arboles: [], calles: [], edificios: [], tapias: [], ...mas }).oclusion.plano;
+      return image.data[2 * (Math.floor(((z + 50) / 100) * image.height) * image.width + Math.floor(((x + 50) / 100) * image.width))] / 255;
+    };
+    const macizo = { ...base, p: cuadro(0, 0, 20) };
+    assert.equal(contacto({ edificios: [macizo] }, 10, 10), 1);
+    assert.equal(contacto({ edificios: [{ ...macizo, huecos: [cuadro(4, 4, 12)] }] }, 10, 10), 0);
+    const abierta = { ...base, p: cuadro(0, 0, 12), fachada: { m: 'r', c: '#eeeeee', k: '#222222', frente: [0, 0, 12, 0], h: 'O' } };
+    assert.ok(Math.abs(contacto({ edificios: [abierta] }, 6, 6) - 0.4) < 0.01);
+    const cierre = (tipo) => contacto({ tapias: [[-20, 0.5, 20, 0.5]], tapiaTipos: [{ tipo }] }, 0.5, 0.5);
+    assert.ok(cierre('piedra') > 0.1);
+    assert.equal(cierre('malla'), 0);
+    assert.equal(montarMundo(datos, undefined, false).oclusion, null);
 
     // Cada bombilla queda en su lámpara: hay cristal a ambos lados en planta y a menos de 20 cm en altura.
     const casa = { ...datos.edificios[0], id: 'larga', p: [0, 4, 0, 10, 60, 10, 60, 4], huecos: [] };
