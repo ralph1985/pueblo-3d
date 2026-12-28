@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { alternarBrujula, alternarGps, ajusteBrujula, centrarBrujula, entrada, getUi, mirada, setUi, useUi } from '../entrada';
 import type { Datos } from '../datos';
 import type { Pueblo } from '../mundo/ensamblar';
 import { crearCorrector } from '../campo/desvio';
 import { getCasa, setCasa, useCasa } from '../campo/estado';
+import { cargarAvance, estadosDe, referencias, type Referencia } from '../campo/estados';
+import { EQUIPO } from '../parametros';
+import CampoPlano, { ASPECTO, useCapaPlano, type AvanceCargado } from './CampoPlano';
 import { MAXIMO_FOTOS, porEnviar } from '../campo/envio';
 import { borrarFotos, guardarFoto, leerImagen, listarFotos, marcarCompartidas } from '../campo/fotos';
 import { archivoDe, crearFicha, documentoLote, referenciaDe, type Ficha } from '../campo/lote';
@@ -182,13 +185,36 @@ function Palanca({ mando }: { mando: React.RefObject<{ tocando: boolean }> }) {
   );
 }
 
-function Casa() {
+/** El avance publicado. Opcional: si falta o no vale, se dice y no se inventan cifras. */
+function useAvance(archivo: string | undefined, escena: Escena | undefined, municipio: string) {
+  const [avance, setAvance] = useState<AvanceCargado>(archivo ? undefined : 'sin-datos');
+  useEffect(() => {
+    if (!escena || !archivo) return;
+    cargarAvance(import.meta.env.BASE_URL, archivo, escena.datos, municipio).then(setAvance, (e) => {
+      console.warn('Avance del pueblo omitido', e);
+      setAvance('fallo');
+    });
+  }, [archivo, escena, municipio]);
+  return avance;
+}
+
+/** «Ya está» o «faltan fotos»; para el equipo, el estado exacto. Solo de las casas, salvo lo ya terminado. */
+function estadoDe(id: string, refs: Map<string, Referencia> | null, avance: AvanceCargado) {
+  if (!refs || typeof avance !== 'object') return '';
+  const ref = referenciaDe(id), e = estadosDe(avance).get(ref) ?? 'sinDatos';
+  if (!refs.get(ref)?.casa && e !== 'terminada') return '';
+  return EQUIPO ? ASPECTO[e].detalle : ASPECTO[e].vecino;
+}
+
+function Casa({ refs, avance }: { refs: Map<string, Referencia> | null; avance: AvanceCargado }) {
   const tocada = useCasa((c) => c.tocada), delante = useCasa((c) => c.delante);
   const id = tocada ?? delante;
+  const estado = id ? estadoDe(id, refs, avance) : '';
   return (
     <div className="campo-casa">
       <p aria-live="polite">
         <strong>{id ? referenciaDe(id) : 'Sin casa delante'}</strong>
+        {estado && <b>{estado}</b>}
         <span>{id ? `${id.includes('_part') ? `${id.slice(id.indexOf('_part') + 1)} · ` : ''}${tocada ? 'elegida' : 'automática'}` : 'Mira a una o tócala'}</span>
       </p>
       {tocada && <button type="button" onClick={() => setCasa({ tocada: undefined })}>Volver a automática</button>}
@@ -228,7 +254,7 @@ function Permisos() {
   );
 }
 
-export default function Campo({ municipio, pueblo, escena }: { municipio: string; pueblo: string; escena?: Escena }) {
+export default function Campo({ municipio, pueblo, escena, avance: archivo }: { municipio: string; pueblo: string; escena?: Escena; avance?: string }) {
   const dentro = useUi((u) => u.dentro), cargado = useUi((u) => u.cargado), avance = useUi((u) => u.avance);
   const error = useUi((u) => u.error), tapado = useUi((u) => u.mapa || u.panel), guiado = useUi((u) => u.guiado);
   const [iniciado, setIniciado] = useState(false);
@@ -249,11 +275,11 @@ export default function Campo({ municipio, pueblo, escena }: { municipio: string
   useEffect(() => {
     listarFotos(municipio).then(setFotos, () => setAviso('Este navegador no deja guardar fotos.'));
   }, [municipio]);
-  useEffect(() => {
-    const ids = new Set(fotos.map((f) => f.parte));
-    entrada.marcadas = escena?.datos.edificios.filter((e) => ids.has(e.id)).map((e) => e.p) ?? null;
-    return () => { entrada.marcadas = null; };
-  }, [fotos, escena]);
+  const publicado = useAvance(archivo, escena, municipio);
+  const refs = useMemo(() => escena ? referencias(escena.datos.edificios) : null, [escena]);
+  const propias = useMemo(() => new Set(fotos.flatMap((f) => f.referencia ?? [])), [fotos]);
+  useCapaPlano(refs, publicado, propias, EQUIPO);
+  const enPlano = useUi((u) => u.mapa && !u.panel);
 
   const empezar = () => {
     if (!cargado) return;
@@ -336,7 +362,7 @@ export default function Campo({ municipio, pueblo, escena }: { municipio: string
         <div className="campo-mandos">
           <div className="campo-mira" aria-hidden="true" />
           <div className="campo-arriba">
-            <Casa />
+            <Casa refs={refs} avance={publicado} />
             <Permisos />
           </div>
           {nota !== null && (
@@ -355,6 +381,7 @@ export default function Campo({ municipio, pueblo, escena }: { municipio: string
           </div>
         </div>
       )}
+      {enPlano && refs && <CampoPlano refs={refs} avance={publicado} equipo={EQUIPO} locales={{ muros: 0, puntos: 0 }} />}
       {pendiente && (
         <div className="campo-fondo">
           <div className="campo-hoja" role="alertdialog" aria-label="Foto sin guardar">

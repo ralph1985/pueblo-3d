@@ -59,16 +59,17 @@ export function Mapa({ datos }: { datos: Datos }) {
       g.clearRect(0, 0, w, h);
       const px = entrada.x - c.x0, pz = entrada.z - c.z0;
       let esc: number, ox: number, oz: number;
-      if (grande) {
+      const entero = grande && !entrada.planoAncho;
+      if (entero) {
         esc = Math.min(w / plano.width, h / plano.height);
         ox = (w - plano.width * esc) / 2; oz = (h - plano.height * esc) / 2;
       } else {
-        esc = w / 220;
+        esc = w / (grande ? entrada.planoAncho! : 220);
         ox = w / 2 - px * esc; oz = h / 2 - pz * esc;
       }
       g.imageSmoothingEnabled = true;
       g.drawImage(plano, ox, oz, plano.width * esc, plano.height * esc);
-      if (grande && w > 8) {
+      if (entero && w > 8) {
         g.font = '600 13px system-ui, sans-serif'; g.textAlign = 'center';
         const anchoMaximo = w - 8;
         const puntos = pois.map((p) => ({ x: ox + (p.x - c.x0) * esc, y: oz + (p.z - c.z0) * esc }));
@@ -85,16 +86,7 @@ export function Mapa({ datos }: { datos: Datos }) {
           g.fillText(pois[i].nombre, r.x, r.y, anchoMaximo);
         });
       }
-      if (entrada.marcadas) {
-        g.fillStyle = '#e8890c'; g.strokeStyle = '#14264f'; g.lineWidth = 1;
-        for (const p of entrada.marcadas) {
-          g.beginPath();
-          for (let k = 0; k < p.length; k += 2) g[k ? 'lineTo' : 'moveTo'](ox + (p[k] - c.x0) * esc, oz + (p[k + 1] - c.z0) * esc);
-          g.closePath(); g.fill(); g.stroke();
-          // Con el pueblo entero en pantalla una casa mide dos píxeles: se le añade un punto.
-          if (grande) { g.beginPath(); g.arc(ox + (p[0] - c.x0) * esc, oz + (p[1] - c.z0) * esc, 4, 0, 7); g.fill(); g.stroke(); }
-        }
-      }
+      entrada.capa?.(g, esc, ox - c.x0 * esc, oz - c.z0 * esc);
       const x = ox + px * esc, y = oz + pz * esc;
       g.save(); g.translate(x, y); g.rotate(-entrada.yaw);
       g.fillStyle = '#d2452f'; g.strokeStyle = '#fff'; g.lineWidth = 2;

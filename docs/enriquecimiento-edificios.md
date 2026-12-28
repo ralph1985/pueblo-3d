@@ -76,3 +76,18 @@ El modo campo (`?campo`, «Fotografiar casas» en los ajustes) exporta las fotos
 Cada envío es un solo correo, con 15 fotos como mucho y menos de 18 MB. Las fotos viajan reducidas a 2500 px de lado mayor: en esos casos `ancho` y `alto` son los de la copia y `original` guarda las medidas y los bytes de la que sigue en el móvil. «Guardar o compartir el ZIP», en las opciones avanzadas, lleva todas las originales.
 
 Guarda los originales fuera de Git. Quien envía autoriza a usar las fotos para mejorar la maqueta, no a publicarlas, y puede retirarlas escribiendo a la dirección de contacto.
+
+## Avance del pueblo
+
+`public/data/<avance>.json`, declarado como `estadoCampo` en `config.json`, es opcional y apunta referencias catastrales en tres listas: `terminadas`, `propuestas` y `conFotos`. El resto está sin datos. Terminada significa aprobada a mano: ni los datos del inventario ni su confianza bastan. Los edificios con modelo propio ya validado se apuntan igual, uno a uno.
+
+```sh
+node scripts/estado-campo.mjs public/data/pueblo.json config.json public/data/estado-campo.json
+node scripts/estado-campo.mjs public/data/pueblo.json config.json public/data/estado-campo.json terminada REF1 REF2
+node scripts/estado-campo.mjs public/data/pueblo.json config.json public/data/estado-campo.json quitar REF1
+npm run validate:models
+```
+
+El contador llama casa a la referencia con uso residencial en el Catastro; naves, almacenes y demás van aparte. En `?campo` los vecinos ven «Ya está» o «Faltan fotos»; `?campo=equipo` enseña los cuatro estados. El archivo es público.
+
+Quien pide no salir no tiene estado propio ni lista: su referencia se quita con `quitar` y queda como cualquier casa sin datos. No la marques como terminada.

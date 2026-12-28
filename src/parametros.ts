@@ -6,5 +6,7 @@ export const TACTIL = typeof matchMedia === 'function' && matchMedia('(hover: no
 export const NOTAS = URL_.has('notas');
 /** Modo campo, para fotografiar fachadas, solo con `?campo`. */
 export const CAMPO = URL_.has('campo');
+/** `?campo=equipo`: los cuatro estados, para quien aprueba las casas. */
+export const EQUIPO = URL_.get('campo') === 'equipo';
 /** Mediciones para `?perf`. */
 export const MEDIR = URL_.has('perf');

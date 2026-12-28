@@ -29,8 +29,10 @@ export const entrada = {
   orientacion: null as Quaternion | null,
   /** Corrección a mano sobre el destino del GPS, en el modo campo. */
   corregir: null as ((gps: [number, number], dt: number) => [number, number]) | null,
-  /** Huellas que el plano marca como ya fotografiadas. */
-  marcadas: null as number[][] | null,
+  /** Capa que pinta el plano encima de los edificios: recibe la escala y el origen en pantalla, en metros de escena. */
+  capa: null as ((g: CanvasRenderingContext2D, esc: number, ox: number, oz: number) => void) | null,
+  /** Metros de ancho del plano grande cuando no enseña el pueblo entero. */
+  planoAncho: null as number | null,
   /** Mientras se señala una casa, tocar el plano grande la elige en vez de solo cerrarlo. */
   alTocarPlano: null as ((x: number, z: number) => void) | null,
   alCambiarModo: () => alternarModoVuelo(),
