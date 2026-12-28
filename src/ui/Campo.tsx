@@ -11,6 +11,8 @@ import { palanca, R } from './joystick';
 import './campo.css';
 
 const OJOS = 1.65;
+/** Al alejarse estos metros, la casa elegida a mano se suelta: si no, las fotos siguientes llevarían su referencia. */
+const SOLTAR = 12;
 const PRIVACIDAD = 'Las fotos se quedan en este móvil y solo salen si las exportas. Expórtalas al terminar: el navegador puede borrar lo guardado.';
 
 type Escena = { datos: Datos; pueblo: Pueblo };
@@ -98,7 +100,9 @@ function useMaqueta(escena: Escena | undefined, activo: boolean) {
   }, [escena]);
   useEffect(() => {
     if (!activo) return;
+    let elegidaEn = { x: 0, z: 0 };
     const mirar = () => {
+      if (getCasa().tocada && Math.hypot(entrada.x - elegidaEn.x, entrada.z - elegidaEn.z) > SOLTAR) setCasa({ tocada: undefined });
       if (!document.hidden && !getCasa().tocada) setCasa({ delante: mirada.leer?.().edificio });
     };
     const reloj = setInterval(mirar, 400);
@@ -115,7 +119,7 @@ function useMaqueta(escena: Escena | undefined, activo: boolean) {
       const r = document.querySelector('.campo-maqueta')?.getBoundingClientRect();
       if (!r || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
       const id = mirada.leer?.(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2).edificio;
-      if (id) setCasa({ tocada: id });
+      if (id) { elegidaEn = { x: entrada.x, z: entrada.z }; setCasa({ tocada: id }); }
     };
     addEventListener('pointerdown', abajo, true);
     addEventListener('pointerup', arriba, true);

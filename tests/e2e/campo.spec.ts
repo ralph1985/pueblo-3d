@@ -180,3 +180,18 @@ test('sin cámara o sin espacio se avisa y la maqueta sigue', async ({ browser }
     expect(errores).toEqual([]);
   } finally { await context.close(); }
 });
+
+test('la casa elegida a mano se suelta al alejarse', async ({ browser }) => {
+  const { context, page } = await movil(browser);
+  try {
+    await page.goto(`${scene}/?campo&go&calidad=baja`);
+    await page.getByRole('button', { name: 'Empezar' }).tap();
+    await expect(casa(page)).toContainText('automática');
+    const c = (await page.locator('.campo-maqueta').boundingBox())!;
+    await page.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2 - 5);
+    await expect(casa(page)).toContainText('elegida');
+    // Unos 25 m más allá ya es otra casa.
+    await context.setGeolocation({ latitude: 40, longitude: -1.9997, accuracy: 8 });
+    await expect(casa(page)).not.toContainText('elegida', { timeout: 30_000 });
+  } finally { await context.close(); }
+});
