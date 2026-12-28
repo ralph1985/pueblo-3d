@@ -65,6 +65,12 @@ Vuelo en primera persona como con un dron de carreras (FPV), con gravedad, inerc
 
 En **Acro** (por defecto con teclado) el dron no se endereza solo: mantiene la inclinación que le des, como en las carreras. En **Nivelado** (por defecto en táctil) vuelve a la horizontal al soltar, y el ratón controla la guiñada.
 
+### Día y noche
+
+El sol sigue la fecha, la hora peninsular y las coordenadas del pueblo, y con él cambian el cielo, la niebla y la luz. De noche queda una claridad suave para poder pasear. No representa la meteorología ni la luna, y las farolas todavía no alumbran. Añade `?hora=21:30` a la dirección para fijar una hora del día actual.
+
+### Calidad
+
 Añade `?calidad=baja` a la dirección para reducir sombras, suavizado y detalle.
 
 ## Comprobar cambios

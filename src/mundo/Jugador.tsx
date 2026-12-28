@@ -73,9 +73,10 @@ function lugar(d: Datos, x: number, z: number): string {
   return mejor;
 }
 
-export function Jugador({ datos, suelo, paredes, libre, sol, obstaculos }: {
+export function Jugador({ datos, suelo, paredes, libre, sol, haciaLuz, obstaculos }: {
   datos: Datos; suelo: (x: number, z: number) => number; paredes: Paredes; libre: (x: number, z: number) => [number, number];
   sol: React.RefObject<DirectionalLight | null>;
+  haciaLuz: Vector3;
   obstaculos: () => (centro: Vector3, radio: number) => Vector3 | null;
 }) {
   const { camera } = useThree();
@@ -183,7 +184,7 @@ export function Jugador({ datos, suelo, paredes, libre, sol, obstaculos }: {
     const l = sol.current;
     if (l) {
       const gx = Math.round(p.x / 4) * 4, gz = Math.round(p.z / 4) * 4, gy = Math.round(p.y);
-      l.position.set(gx - 120, gy + 160, gz + 90);
+      l.position.set(gx, gy, gz).addScaledVector(haciaLuz, 220);
       l.target.position.set(gx, gy, gz);
       l.target.updateMatrixWorld();
     }
