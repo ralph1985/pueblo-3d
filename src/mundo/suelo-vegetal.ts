@@ -96,7 +96,7 @@ export function sembrarHierba(
     const k = vertice(d, x, z), R = foto[k], G = foto[k + 1], B = foto[k + 2];
     const verdor = G - (R + B) / 2;
     // Los grises, azules y blancos de la foto son pavimento, tejado o agua.
-    if (verdor <= 2 && R - B < 14) continue;
+    if (verdor <= 2 && R - B < 18) continue;
     // A corros, no repartida por igual.
     const corro = dado(Math.floor(x / 1.7), Math.floor(z / 1.7), 9);
     const cuanta = (tipo === CUNETA ? 0.6 : tipo === RIBERA ? 0.75 : tipo === CAMPO ? 0.3 : tipo === VERDE ? 0.8
@@ -135,7 +135,7 @@ export function puestosMatas(d: Datos, densidad = 1): [number, number, number][]
     const a = Math.round(x * 2), b = Math.round(z * 2);
     const jx = x + (dado(a, b, 11) - 0.5) * paso, jz = z + (dado(a, b, 12) - 0.5) * paso;
     const k = vertice(d, jx, jz), verde = foto[k + 1] - (foto[k] + foto[k + 2]) / 2;
-    if (verde <= 2 && foto[k] - foto[k + 2] < 14) continue;
+    if (verde <= 2 && foto[k] - foto[k + 2] < 18) continue;
     const p = verde > 6 ? 0.55 : verde > 1 ? 0.25 : 0.06;
     if (dado(a, b, 13) > p * densidad || !libre(jx, jz)) continue;
     out.push([jx, jz, verde > 6 ? 1 : 0]);
