@@ -4,7 +4,6 @@
  */
 import type { OrigenEscena } from '../geografia.ts';
 import { conPlazoOpcional } from '../recursos-opcionales.ts';
-import { referenciaDe } from './lote.ts';
 
 export const LISTAS = { terminada: 'terminadas', propuesta: 'propuestas', conFotos: 'conFotos' } as const;
 export type EstadoCasa = keyof typeof LISTAS | 'sinDatos';
@@ -24,7 +23,7 @@ export type Referencia<T extends Parte = Parte> = { casa: boolean; partes: T[] }
 export function referencias<T extends Parte>(edificios: T[]) {
   const r = new Map<string, Referencia<T>>();
   for (const e of edificios) {
-    const id = referenciaDe(e.id), x = r.get(id) ?? { casa: false, partes: [] };
+    const id = e.id.split('_part')[0], x = r.get(id) ?? { casa: false, partes: [] };
     x.casa ||= e.uso === 'residencial';
     x.partes.push(e);
     r.set(id, x);
