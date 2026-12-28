@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { type BufferGeometry, Color, IcosahedronGeometry, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import { azar, caja, dentro, type Datos } from '../datos';
-import { alumbrar } from './luces';
+import { iluminar } from './iluminar';
 
 const FUERA = new Set(['cultivo', 'plaza', 'deporte', 'piscina', 'cementerio', 'aparcamiento', 'agua']);
 
@@ -49,7 +49,7 @@ const TROZO_M = 60, LEJOS = 280;
 export function Matas({ datos, suelo }: { datos: Datos; suelo: (x: number, z: number) => number }) {
   const lista = useMemo(() => puestos(datos), [datos]);
   const geo = useMemo(() => new IcosahedronGeometry(1, 0), []);
-  const mat = useMemo(() => Object.assign(new MeshStandardMaterial({ flatShading: true, roughness: 1 }), { onBeforeCompile: alumbrar }), []);
+  const mat = useMemo(() => Object.assign(new MeshStandardMaterial({ flatShading: true, roughness: 1 }), { onBeforeCompile: iluminar }), []);
   const trozos = useMemo(() => {
     const r = new Map<string, number[][]>();
     for (const q of lista) {

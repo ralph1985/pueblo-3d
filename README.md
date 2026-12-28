@@ -71,7 +71,7 @@ El sol sigue la fecha, la hora peninsular y las coordenadas del pueblo, y con é
 
 ### Calidad
 
-Añade `?calidad=baja` a la dirección para reducir sombras, suavizado y detalle.
+Añade `?calidad=baja` a la dirección para reducir sombras, suavizado y detalle, y para quitar la oclusión ambiental, que oscurece el pie de los muros y las calles estrechas.
 
 ## Comprobar cambios
 

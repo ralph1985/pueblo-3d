@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, IcosahedronGeometry, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
 import { azar, type Datos } from '../datos';
-import { alumbrar } from './luces';
+import { iluminar } from './iluminar';
 import { FORMAS, type Forma } from './arboles-geometria';
 
 function geometria(f: Forma): BufferGeometry {
@@ -52,7 +52,7 @@ function Tipo({ geo, escala, lista, suelo, sombras }: { geo: BufferGeometry; esc
   if (!lista.length) return null;
   return (
     <instancedMesh name="arboles" ref={ref} args={[geo, undefined, lista.length]} castShadow={sombras} receiveShadow>
-      <meshStandardMaterial onBeforeCompile={alumbrar} vertexColors flatShading roughness={1} metalness={0} />
+      <meshStandardMaterial onBeforeCompile={iluminar} vertexColors flatShading roughness={1} metalness={0} />
     </instancedMesh>
   );
 }
