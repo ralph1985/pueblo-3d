@@ -2,11 +2,18 @@ import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
 
 export type V3 = [number, number, number];
 
+// Aspecto de las superficies (ver aparejo.ts): muros del 1 al 6 (+10/+20 con esquinas de sillar),
+// cubierta orientada de `marcoCubierta`, tejados y suelos desde el 101.
+export const CUBIERTA = 7, TEJA_T = 101, CHAPA = 102, HORMIGON = 103, ASFALTO = 104, TIERRA = 105,
+  BALDOSA = 106, LOSAS = 107, TABLAS = 108, LISO = 109;
+
 export class Malla {
   pos: number[] = [];
   col: number[] = [];
   asp: number[] = [];
   marco: { ox: number; oz: number; ux: number; uz: number; tipo: number; L: number; enPlanta?: boolean } | null = null;
+  /** Aspecto calculado vértice a vértice (calles, aceras, remates); manda sobre `marco`. */
+  aspecto: ((v: V3) => [number, number, number, number]) | null = null;
   private c = new Color();
 
   tri(a: V3, b: V3, c: V3, color: Color | string, hacia?: V3) {
@@ -21,7 +28,8 @@ export class Malla {
     for (let i = 0; i < 3; i++) this.col.push(k.r, k.g, k.b);
     const f = this.marco;
     for (const v of [a, b, c]) {
-      if (f) {
+      if (this.aspecto) this.asp.push(...this.aspecto(v));
+      else if (f) {
         const x = v[0] - f.ox, z = v[2] - f.oz;
         this.asp.push(x * f.ux + z * f.uz, f.enPlanta ? z * f.ux - x * f.uz : v[1], f.tipo, f.L);
       } else this.asp.push(0, 0, 0, 0);
@@ -61,7 +69,7 @@ export function marcoPared(m: Malla, p: V3, q: V3, tipo: number) {
 export function marcoCubierta(m: Malla, x: number, z: number, gx: number, gz: number, ux = 1, uz = 0) {
   const pendiente = Math.hypot(gx, gz);
   m.marco = { ox: x, oz: z, ux: pendiente ? gz / pendiente : ux, uz: pendiente ? -gx / pendiente : uz,
-    tipo: 7, L: 0, enPlanta: true };
+    tipo: CUBIERTA, L: 0, enPlanta: true };
 }
 
 export function matiz(base: string, t: number, f = 0.06, out = new Color()): Color {

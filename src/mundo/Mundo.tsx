@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { BufferGeometry, DoubleSide, type DirectionalLight, type Material, type Mesh, MeshStandardMaterial } from 'three';
+import { BufferGeometry, DoubleSide, type DirectionalLight, type Material, type Mesh, MeshStandardMaterial, type MeshStandardMaterialParameters } from 'three';
 import { type Datos } from '../datos';
 import type { ModeloMunicipal } from '../modelos/contrato';
-import { CALIDAD_AUTOMATICA, CALIDAD_BAJA, NOTAS, TACTIL, setUi, useUi } from '../entrada';
+import { CALIDAD_AUTOMATICA, CALIDAD_BAJA, NOTAS, SIN, TACTIL, setUi, useUi } from '../entrada';
 import { Ambiente, useAmbiente } from './Ambiente';
+import { conAparejo, conTerreno, materialMuros } from './aparejo';
 import { Arboles } from './Arboles';
 import { CalidadAutomatica } from './CalidadAutomatica';
 import { TROZO } from './edificios';
@@ -17,6 +18,23 @@ import { Matas } from './Matas';
 import { Mirada } from './Mirada';
 
 const CERCA = CALIDAD_BAJA ? 70 : 150;
+/** Sin relieve ni ruido en los materiales. */
+const LISO = CALIDAD_BAJA || SIN.has('relieve');
+
+/** Materiales del pueblo: farolas y oclusión, y sobre ellas el aspecto de cada superficie. */
+function materialesPueblo() {
+  const base = (p: MeshStandardMaterialParameters) => Object.assign(
+    new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0, ...p }), { onBeforeCompile: iluminar });
+  const encima = (n: number) => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n });
+  return {
+    muros: materialMuros(LISO),
+    entorno: base({}),
+    mobiliario: base({ roughness: 0.9, side: DoubleSide, ...encima(3) }),
+    casco: conTerreno(base({}), LISO),
+    calles: conAparejo(base(encima(2)), LISO),
+    urbano: conAparejo(base({ roughness: 0.9, side: DoubleSide, ...encima(3) }), LISO),
+  };
+}
 
 function Detalles({ trozos, sombras }: { trozos: { x: number; z: number; g: BufferGeometry }[]; sombras: boolean }) {
   const refs = useRef<(Mesh | null)[]>([]);
@@ -39,16 +57,6 @@ function Detalles({ trozos, sombras }: { trozos: { x: number; z: number; g: Buff
 /** Una malla del pueblo partida en cuadros. */
 function Trozos({ trozos, ...resto }: { trozos: BufferGeometry[]; name: string; material: Material; castShadow?: boolean; receiveShadow?: boolean }) {
   return <>{trozos.map((g, i) => <mesh key={i} geometry={g} {...resto} />)}</>;
-}
-
-function crearMateriales() {
-  const comun = { vertexColors: true, flatShading: true, metalness: 0 };
-  const con = (m: MeshStandardMaterial) => Object.assign(m, { onBeforeCompile: iluminar });
-  return {
-    casco: con(new MeshStandardMaterial({ ...comun, roughness: 1 })),
-    calles: con(new MeshStandardMaterial({ ...comun, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
-    urbano: con(new MeshStandardMaterial({ ...comun, roughness: 0.9, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })),
-  };
 }
 
 const MEDIR = new URLSearchParams(location.search).has('perf');
@@ -99,10 +107,10 @@ function Contexto() {
 
 export function Mundo({ datos, modelo }: { datos: Datos; modelo?: ModeloMunicipal }) {
   const sol = useRef<DirectionalLight>(null);
-  const { casco, entorno, edificios, detalles, tapias, urbano, mobiliario, cables, faroles, oclusion, calles, paredes, libre, obstaculos, suelo, muros, montaje, tiempos } = useMemo(() => montarMundo(datos, modelo, !CALIDAD_BAJA), [datos, modelo]);
+  const { casco, entorno, edificios, detalles, tapias, urbano, mobiliario, cables, faroles, oclusion, calles, paredes, libre, obstaculos, suelo, montaje, tiempos } = useMemo(() => montarMundo(datos, modelo, !CALIDAD_BAJA), [datos, modelo]);
+  const materiales = useMemo(materialesPueblo, []);
   const sombras = useUi((u) => u.recorte.sombras), conOclusion = useUi((u) => u.recorte.oclusion);
   useLayoutEffect(() => oclusion && conOclusion ? aplicarOclusion(oclusion) : undefined, [oclusion, conOclusion]);
-  const mats = useMemo(crearMateriales, []);
   const ambiente = useAmbiente(datos.origen);
 
   return (
@@ -113,14 +121,14 @@ export function Mundo({ datos, modelo }: { datos: Datos; modelo?: ModeloMunicipa
       {NOTAS && <Mirada datos={datos} />}
       <Contexto />
       {MEDIR && <Medidor montaje={montaje} tiempos={tiempos} />}
-      <Trozos name="casco" trozos={casco} material={mats.casco} receiveShadow />
-      <mesh name="entorno" geometry={entorno} material={mats.casco} />
-      <Trozos name="calles" trozos={calles} material={mats.calles} receiveShadow />
-      <Trozos name="edificios" trozos={edificios} material={muros} castShadow receiveShadow />
+      <Trozos name="casco" trozos={casco} material={materiales.casco} receiveShadow />
+      <mesh name="entorno" geometry={entorno} material={materiales.entorno} />
+      <Trozos name="calles" trozos={calles} material={materiales.calles} receiveShadow />
+      <Trozos name="edificios" trozos={edificios} material={materiales.muros} castShadow receiveShadow />
       <Detalles trozos={detalles} sombras={sombras && !TACTIL} />
-      <Trozos name="tapias" trozos={tapias} material={muros} castShadow receiveShadow />
-      <Trozos name="urbano" trozos={urbano} material={mats.urbano} castShadow={sombras && !TACTIL} receiveShadow />
-      <Trozos name="mobiliario" trozos={mobiliario} material={mats.urbano} castShadow={sombras && !TACTIL} receiveShadow />
+      <Trozos name="tapias" trozos={tapias} material={materiales.muros} castShadow receiveShadow />
+      <Trozos name="urbano" trozos={urbano} material={materiales.urbano} castShadow={sombras && !TACTIL} receiveShadow />
+      <Trozos name="mobiliario" trozos={mobiliario} material={materiales.mobiliario} castShadow={sombras && !TACTIL} receiveShadow />
       <lineSegments geometry={cables}>
         <lineBasicMaterial color="#2a2623" />
       </lineSegments>

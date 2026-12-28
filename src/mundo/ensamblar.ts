@@ -2,7 +2,6 @@ import { BufferGeometry, Float32BufferAttribute, type Vector3 } from 'three';
 import { caja, dentro, type Datos } from '../datos';
 import type { ModeloMunicipal } from '../modelos/contrato';
 import { Obstaculos, expulsarCopa } from '../dron/choques';
-import { materialMuros } from './aparejo';
 import { mallaEdificios } from './edificios';
 import { mallaTapias } from './tapias';
 import { mallaUrbano } from './urbano';
@@ -79,7 +78,6 @@ export function montarMundo(datos: Datos, modelo?: ModeloMunicipal, conOclusion 
     entorno: mallaEntorno(datos).geometria(),
     edificios: trocear(ed.malla.geometria()),
     detalles: ed.detalles.map((d) => ({ x: d.x, z: d.z, g: d.malla.geometria() })),
-    muros: materialMuros(),
     calles: trocear(mallaCalles(datos, suelo).geometria()),
     tapias: trocear(tap.malla.geometria()),
     urbano: trocear(urb.malla.geometria()),
