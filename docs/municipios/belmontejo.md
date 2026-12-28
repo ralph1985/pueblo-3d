@@ -58,7 +58,7 @@ La autoría se añadió a mano en `pueblo.json`, igual que en `creditos` de `con
 
 | Archivo | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `pueblo.json` | 217 871 | `af092afa850dabafd1cae959b885788e048c47348c2262868aec486333f7d092` |
+| `pueblo.json` | 218 016 | `af092afa850dabafd1cae959b885788e048c47348c2262868aec486333f7d092` |
 | `terreno.bin` | 351 844 | `0adbfb072f95873d709443f948b015511e69e46b51a6bb2ad6ca3d0ddf29308f` |
 
 ## Limitaciones
