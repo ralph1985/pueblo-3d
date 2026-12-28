@@ -38,12 +38,27 @@
 .ajustes [aria-checked='true'] i { background: var(--anil); }
 .ajustes [aria-checked='true'] i::before { transform: translateX(16px); }
 .ajustes summary { min-height: 44px; display: list-item; align-content: center; font-size: 14px; font-weight: 500; cursor: pointer; }
-.ajustes-tutorial { display: flex; align-items: center; gap: 8px; width: 100%; }
-.ajustes .ajustes-tutorial { border-top: 1px solid var(--control); border-radius: 0; padding: 0; min-height: 52px; font-size: 14px; }
-.ajustes-tutorial .icono { width: 20px; height: 20px; }
+.ajustes-enlace { display: flex; align-items: center; gap: 8px; width: 100%; }
+.ajustes .ajustes-enlace { border-top: 1px solid var(--control); border-radius: 0; padding: 0; min-height: 52px; font-size: 14px; }
+.ajustes-enlace .icono { width: 20px; height: 20px; }
+.ajustes .ajustes-hoja { justify-content: space-between; }
+.ajustes .ajustes-version { margin: 6px 0 0; font-size: 12px; text-align: center; }
+/* Apartados a panel completo: novedades y créditos. */
+.ajustes header h2 { margin-right: auto; }
+.ajustes-volver { width: 44px; margin: 0 4px 0 -10px; }
+.ajustes-volver .icono { transform: scaleX(-1); }
+.ajustes.en-hoja .ajustes-cuerpo { font-size: 13px; line-height: 1.4; -webkit-user-select: text; user-select: text; }
+.novedades summary strong { font-size: 14px; }
+.novedades time { color: var(--tenue); font-size: 12px; }
+.ajustes .novedades section { margin-bottom: 12px; }
+.ajustes .novedades h3 { margin: 4px 0; color: var(--anil); }
+.novedades ul { margin: 0; padding-left: 18px; }
+.novedades li { margin-bottom: 4px; overflow-wrap: anywhere; }
 /* Móvil en vertical: hoja inferior de media pantalla como mucho. */
 @media (orientation: portrait) and (max-width: 600px) {
   .ajustes { top: auto; left: 0; width: auto; max-height: 50vh; max-height: 50dvh; border-left: 0; border-top: 6px solid var(--anil); }
+  /* Para leer hace falta más alto que para ajustar mirando la escena. */
+  .ajustes.en-hoja { max-height: 80vh; max-height: 80dvh; height: 80dvh; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ajustes details i, .ajustes details i::before { transition: none; }

@@ -17,7 +17,7 @@ import Avisos from './ui/Avisos';
 import RatonEscritorio from './ui/RatonEscritorio';
 import MandosTactiles from './ui/MandosTactiles';
 import Tutorial from './ui/Tutorial';
-import avisoLicencia from '../NOTICE?raw';
+import Creditos from './ui/Creditos';
 
 const Inspector = lazy(() => import('./ui/Inspector'));
 const Notas = lazy(() => import('./ui/Notas'));
@@ -66,7 +66,7 @@ export default function App() {
       <Rotulo />
       {datos && <Mapa datos={datos} />}
       {datos && <Vuelo />}
-      {datos && <Ajustes lat={datos.origen.lat} lon={datos.origen.lon} />}
+      {datos && <Ajustes lat={datos.origen.lat} lon={datos.origen.lon} atribucion={datos.attribution} />}
       {datos && <Tutorial />}
       {datos && <Avisos />}
       {inspeccionar && escena && <Suspense fallback={null}>
@@ -74,7 +74,7 @@ export default function App() {
       </Suspense>}
       {datos && URL_.get('perf') === 'panel' && <Suspense fallback={null}><Rendimiento /></Suspense>}
       {datos && NOTAS && <Suspense fallback={null}><Notas municipio={__MUNICIPIO__.id} /></Suspense>}
-      {datos && <Creditos atribucion={datos.attribution} />}
+      {datos && <Atribucion atribucion={datos.attribution} />}
       <Entrada nombre={datos?.origen.nombre} />
       <Perdido />
     </>
@@ -129,23 +129,15 @@ function Rotulo() {
   return <div className="rotulo placa">{lugar}</div>;
 }
 
-function Creditos({ atribucion }: { atribucion: Datos['attribution'] }) {
+/** La atribución breve, siempre a la vista; al pulsarla salen los créditos completos. */
+function Atribucion({ atribucion }: { atribucion: Datos['attribution'] }) {
   const [abierto, setAbierto] = useState(false);
   return (
     <div className={`creditos${abierto ? ' abierto' : ''}`}>
       <button type="button" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
         © Catastro · IGN (CC BY 4.0) · OpenStreetMap (ODbL)
       </button>
-      {abierto && (
-        <div>
-          <p>{atribucion.texto}</p>
-          <ul>
-            {atribucion.fuentes.map(({ nombre, url }) => <li key={url}><a href={url}>{nombre}</a></li>)}
-          </ul>
-          <p>{avisoLicencia.trim()} · <a href="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial 1.0.0</a></p>
-          <p>Iconos: <a href="./licencias/phosphor-icons.txt">Phosphor</a> (MIT) · Letra: <a href="./licencias/alegreya-sc.txt">Alegreya SC</a> (OFL)</p>
-        </div>
-      )}
+      {abierto && <Creditos atribucion={atribucion} />}
     </div>
   );
 }
