@@ -24,10 +24,14 @@ La consulta del casco se repartió en cuatro teselas por capa de edificación y 
 
 | Archivo | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `pueblo.json` | 497 500 | `9042ceae1bf641481fa40401299339846bde9e65edea113a7caa5f9c38c90b91` |
+| `pueblo.json` | 497 683 | `150e5f84045d76ddd3a684a7b74f61e44d80cbe1a2618b02f5ca9085143dd277` |
 | `terreno.bin` | 437 970 | `6463278fa7e2c8c98a9855b762f12f4813759b841a56963d2499347f204afb0d` |
 
 Se comprobaron los límites del casco, las coordenadas de los puntos de interés, la continuidad de los desplazamientos del binario y la longitud de sus rejillas de altura y color. Las alturas se codifican como enteros de 16 bits en little-endian y en decímetros respecto a la altitud del origen. La ortofoto y los archivos GML descargados se usan para la generación y quedan fuera de Git.
+
+## Escudo municipal
+
+Los iconos de la web (`favicon.ico`, `favicon.png` y `apple-touch-icon.png`) son versiones reducidas a PNG del [escudo de Palomares del Campo](https://commons.wikimedia.org/wiki/File:Escudo_de_Palomares_del_Campo.svg), de Asqueladd, en Wikimedia Commons, con licencia [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0). Los iconos conservan esa licencia. Según la ficha de la imagen, el escudo se aprobó por orden de 17 de noviembre de 1998 (DOCM núm. 57). El uso del escudo no indica respaldo del Ayuntamiento.
 
 ## Cobertura y ajustes
 
@@ -43,6 +47,8 @@ La grafía de Nuestra Señora de la Asunción se corrige en la configuración si
 La generación original usó Node.js 22.23.4, npm 10.9.9, Vite 8.4.4, Python 3.14.4 y Pillow 12.1.1. Las primeras pruebas se ejecutaron con Playwright 1.65.1 y Chromium 159.0.8154.6. La migración inicial conservó exactamente el JSON y el binario de la PR #1.
 
 El 27 de diciembre de 2026 se regeneró la escena con las mismas descargas, Python 3.14.4 y Pillow 13.0.0. El código de la migración inicial reproduce byte a byte sus dos archivos. Con la configuración actual, el binario no cambia y `pueblo.json` solo difiere del publicado antes en los puntos de interés: su orden y la altura del frontón, que pasa de 10,7 a 10,5 m. El manifiesto local de descargas era anterior a las huellas SHA-256 obligatorias, así que se calcularon sobre una copia de los archivos tras comprobar que sus tamaños coincidían con la tabla inicial.
+
+El 28 de diciembre de 2026 se añadió a mano en `pueblo.json` la autoría del escudo, igual que en `creditos` de `config.json`. La geometría no cambia.
 
 La cartografía sigue siendo una aproximación y queda vinculada al [procedimiento GIS común](../municipios.md).
 
