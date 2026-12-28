@@ -24,7 +24,7 @@ La consulta del casco se repartió en cuatro teselas por capa de edificación y 
 
 | Archivo | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `pueblo.json` | 497 683 | `150e5f84045d76ddd3a684a7b74f61e44d80cbe1a2618b02f5ca9085143dd277` |
+| `pueblo.json` | 497 668 | `414069a7314ad28df24fdeafb37837be24c5ff5c066b05bc48ce767b017ddc22` |
 | `terreno.bin` | 437 970 | `6463278fa7e2c8c98a9855b762f12f4813759b841a56963d2499347f204afb0d` |
 
 Se comprobaron los límites del casco, las coordenadas de los puntos de interés, la continuidad de los desplazamientos del binario y la longitud de sus rejillas de altura y color. Las alturas se codifican como enteros de 16 bits en little-endian y en decímetros respecto a la altitud del origen. La ortofoto y los archivos GML descargados se usan para la generación y quedan fuera de Git.
