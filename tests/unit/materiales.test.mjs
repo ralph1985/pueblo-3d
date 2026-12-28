@@ -33,10 +33,11 @@ test('los materiales encadenan farolas, oclusión, aparejo y terreno; en calidad
   assert.ok(!('uRuido' in compilar(conTerreno(base(), true)).uniforms));
 }));
 
-test('tejados y calles llevan su aspecto', () => cargar(async (modulo) => {
+test('tejados, calles y aceras llevan su aspecto', () => cargar(async (modulo) => {
   const { decodificarTerreno } = await modulo('/src/datos.ts');
-  const { ASFALTO, HORMIGON, LISO, LOSAS, TEJA_T, TIERRA } = await modulo('/src/mundo/malla.ts');
+  const { ASFALTO, BALDOSA, HORMIGON, LISO, LOSAS, TEJA_T, TIERRA } = await modulo('/src/mundo/malla.ts');
   const { mallaCalles } = await modulo('/src/mundo/calles.ts');
+  const { mallaUrbano } = await modulo('/src/mundo/urbano.ts');
   const { mallaEdificios } = await modulo('/src/mundo/edificios.ts');
   const { escena, terrenoHex } = JSON.parse(readFileSync(new URL('../fixtures/escena-v1.json', import.meta.url), 'utf8'));
   const datos = { ...escena, ...decodificarTerreno(escena.terreno, new ArrayBuffer(terrenoHex.length / 2)) };
@@ -50,5 +51,9 @@ test('tejados y calles llevan su aspecto', () => cargar(async (modulo) => {
   assert.deepEqual(firmes({ firme: 'paving_stones' }), [LOSAS]);
 
   const casa = { ...datos.edificios[0], id: 'larga', p: [0, 4, 0, 10, 60, 10, 60, 4], huecos: [] };
+  const urbano = mallaUrbano({ ...datos, edificios: [casa], calles: [calle], zonas: [] }, suelo).malla;
+  assert.ok(tipos(urbano).has(BALDOSA));
+  // Hay tapas sobre el firme, no flotando a la altura de la acera.
+  assert.ok(urbano.pos.some((y, i) => i % 3 === 1 && Math.abs(y - 0.142) < 1e-9));
   assert.ok(tipos(mallaEdificios({ ...datos, edificios: [casa] }).malla).has(TEJA_T));
 }));
