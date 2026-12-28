@@ -9,7 +9,7 @@ const PASOS: { titulo: string; icono: NombreIcono; tactil: string; raton: string
   { titulo: 'Mirar', icono: TACTIL ? 'mirar' : 'raton', tactil: 'Mira arrastrando con el pulgar derecho', raton: 'Haz clic y mueve el ratón para mirar' },
   { titulo: 'Andar', icono: 'andar', tactil: 'Anda arrastrando con el izquierdo', raton: 'Anda con [W] [A] [S] [D]' },
   { titulo: 'Plano', icono: 'plano', tactil: 'Toca el plano para ampliarlo', raton: 'Abre el plano con [M]' },
-  { titulo: 'Ajustes', icono: 'ajustes', tactil: 'Cambia la hora o vuela un dron', raton: 'Cambia la hora o vuela un dron con [O]' },
+  { titulo: 'Ajustes', icono: 'ajustes', tactil: 'Cambia la hora o vuela un dron', raton: 'Abre los ajustes con [O]: hora, dron e imagen' },
 ];
 const ULTIMO = PASOS.length - 1;
 /** Radianes de giro y metros andados que dan un paso por hecho. */

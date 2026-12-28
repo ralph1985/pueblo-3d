@@ -14,7 +14,7 @@
 .ajustes button:disabled { opacity: 0.4; cursor: default; }
 .ajustes button:focus-visible, .ajustes input:focus-visible, .ajustes summary:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
 .ajustes [aria-pressed='true'], .ajustes-fila [aria-checked='true'] { background: var(--anil); color: var(--cal); }
-.ajustes kbd { font: inherit; opacity: 0.6; }
+.ajustes kbd { font: inherit; opacity: 0.8; }
 .ajustes-cerrar { width: 44px; }
 /* Con icono: lo elegido o encendido se ve por el fondo. */
 .ajustes-fila { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
@@ -33,7 +33,7 @@
 .ajustes-hora input::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; margin-top: -7px; border: 3px solid var(--anil); border-radius: 50%; background: var(--cal); }
 .ajustes-hora input::-moz-range-thumb { width: 24px; height: 24px; border: 3px solid var(--anil); border-radius: 50%; background: var(--cal); }
 .ajustes details button[role='switch'] { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 0; font-size: 14px; font-weight: 400; }
-.ajustes details i { width: 40px; height: 24px; padding: 3px; border-radius: 12px; background: #9aa8c8; transition: background 0.15s; }
+.ajustes details i { width: 40px; height: 24px; padding: 3px; border-radius: 12px; background: #6d7da6; transition: background 0.15s; }
 .ajustes details i::before { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--cal); transition: transform 0.15s; }
 .ajustes [aria-checked='true'] i { background: var(--anil); }
 .ajustes [aria-checked='true'] i::before { transform: translateX(16px); }

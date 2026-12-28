@@ -118,6 +118,8 @@ export function Jugador({ datos, suelo, paredes, libre, sol, haciaLuz, obstaculo
     const dt = Math.min(dtReal, 0.05);
     const p = pos.current, t = entrada.teclas;
     aplicarGiro(dt);
+    // El dron y la brújula mandan sobre la cámara: la bajada se da por hecha.
+    if (getUi().dron || entrada.orientacion) portada.current = null;
     if (getUi().dron) {
       gps.current = { lectura: null, destino: null };
       vuelo.current ??= crearVuelo(camera as PerspectiveCamera, {

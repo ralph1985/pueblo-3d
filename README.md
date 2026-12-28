@@ -34,7 +34,7 @@ La rama por defecto, `common`, contiene el motor sin ningún escenario: al arran
 | Correr | Mayús | Llevar el mando hasta el borde |
 | Vista aérea y volver a la calle | V | Botón en pantalla |
 | Ajustes | O | Botón en pantalla |
-| Correr | R | En Ajustes |
+| Correr siempre, más rápido | R | En Ajustes |
 | Plano | M | Tocar el minimapa |
 | Modo dron | F | En Ajustes |
 | Modo GPS | G | En Ajustes («Mi ubicación») |

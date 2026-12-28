@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { cargarDatos, type Datos } from './datos';
 import { conEfecto, getAjustes, useAjustes, useEfecto } from './ajustes';
@@ -83,12 +83,14 @@ export default function App() {
 
 function Entrada({ nombre }: { nombre?: string }) {
   const dentro = useUi((u) => u.dentro), cargado = useUi((u) => u.cargado), error = useUi((u) => u.error), avance = useUi((u) => u.avance);
+  const visitado = useRef(false);
   if (dentro) return null;
   const porcentaje = Math.round((cargado ? 1 : avance) * 100);
   const alEntrar = () => {
     if (!cargado) return;
     if (!TACTIL) capturarRaton();
     else document.documentElement.requestFullscreen?.().catch(() => {});
+    visitado.current = true;
     entrar();
   };
   return (
@@ -96,7 +98,7 @@ function Entrada({ nombre }: { nombre?: string }) {
       <h1 className="placa">{nombre ?? document.title}</h1>
       <div className="zocalo">
         <p>Recorre sus calles a pie o sobrevuela los tejados.</p>
-        <button disabled={!cargado} style={{ '--avance': `${porcentaje}%` } as React.CSSProperties}>{error ? 'No se ha podido cargar el pueblo' : cargado ? 'Bajar a la calle' : `Cargando ${porcentaje} %`}</button>
+        <button disabled={!cargado} style={{ '--avance': `${porcentaje}%` } as React.CSSProperties}>{error ? 'No se ha podido cargar el pueblo' : cargado ? visitado.current ? 'Continuar' : 'Bajar a la calle' : `Cargando ${porcentaje} %`}</button>
         <p className="nota">Maqueta aproximada y no comercial, hecha con datos abiertos.</p>
       </div>
     </div>
@@ -109,7 +111,7 @@ function Perdido() {
   return (
     <div className="entrada" role="alert">
       <div className="tarjeta">
-        <p>El navegador se ha quedado sin memoria y ha parado el dibujo.</p>
+        <p>El navegador ha parado el dibujo, normalmente por falta de memoria.</p>
         <button type="button" onClick={() => location.reload()}>Recargar</button>
       </div>
     </div>
@@ -141,6 +143,7 @@ function Creditos({ atribucion }: { atribucion: Datos['attribution'] }) {
             {atribucion.fuentes.map(({ nombre, url }) => <li key={url}><a href={url}>{nombre}</a></li>)}
           </ul>
           <p>{avisoLicencia.trim()} · <a href="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial 1.0.0</a></p>
+          <p>Iconos: <a href="./licencias/phosphor-icons.txt">Phosphor</a> (MIT) · Letra: <a href="./licencias/alegreya-sc.txt">Alegreya SC</a> (OFL)</p>
         </div>
       )}
     </div>
