@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
-import { BufferGeometry, DoubleSide, Float32BufferAttribute } from 'three';
+import { useThree } from '@react-three/fiber';
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, type PerspectiveCamera } from 'three';
 import type { Datos } from '../datos';
 import { useCasa } from '../campo/estado';
 import { lineaDe } from '../campo/muros';
@@ -42,6 +43,8 @@ export default function CampoResalte({ datos, suelo }: { datos: Datos; suelo: (x
 
 const COLORES = { sel: '#ffb020', 'no-existe': '#e0301e', distinto: '#7c4dd6', bien: '#1a8a4a', falta: '#1668c7' } as const;
 const ALTO = 2.4, ANCHO = 0.34;
+/** Parte de la altura de la maqueta que sube la imagen con el panel del muro abierto. */
+const SUBIR = 0.26;
 
 /** Un velo a cada lado del trozo y su contorno; «no existe» va además tachado. Sin línea, un poste. */
 function velo(linea: number[], tachado: boolean, suelo: (x: number, z: number) => number) {
@@ -82,6 +85,14 @@ function Muros({ datos, suelo }: { datos: Datos; suelo: (x: number, z: number) =
     ...(sel ? [{ id: 'sel', color: COLORES.sel, opacidad: 0.4, ...velo(lineaDe(datos.tapias ?? [], sel), false, suelo) }] : []),
   ], [respuestas, sel, punto, datos, suelo]);
   useEffect(() => () => { for (const v of velos) { v.caras.dispose(); v.lineas.dispose(); } }, [velos]);
+  // El panel del muro tapa la parte baja: se sube la imagen para que lo tocado siga a la vista.
+  const camara = useThree((s) => s.camera) as PerspectiveCamera, { width, height } = useThree((s) => s.size);
+  const hayPanel = !!sel;
+  useEffect(() => {
+    if (!hayPanel) return;
+    camara.setViewOffset(width, height, 0, height * SUBIR, width, height);
+    return () => camara.clearViewOffset();
+  }, [camara, width, height, hayPanel]);
   return <>{velos.map((v) => (
     <group key={v.id}>
       <mesh geometry={v.caras} renderOrder={4}>

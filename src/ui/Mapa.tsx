@@ -69,7 +69,7 @@ export function Mapa({ datos }: { datos: Datos }) {
       }
       g.imageSmoothingEnabled = true;
       g.drawImage(plano, ox, oz, plano.width * esc, plano.height * esc);
-      if (entero && w > 8) {
+      if (entero && !entrada.planoSinNombres && w > 8) {
         g.font = '600 13px system-ui, sans-serif'; g.textAlign = 'center';
         const anchoMaximo = w - 8;
         const puntos = pois.map((p) => ({ x: ox + (p.x - c.x0) * esc, y: oz + (p.z - c.z0) * esc }));

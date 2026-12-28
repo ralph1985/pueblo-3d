@@ -427,7 +427,7 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
           <div className="campo-arriba">
             <div className="campo-segmentos campo-modos" role="group" aria-label="Qué vas a anotar">
               {(Object.keys(MODOS) as (keyof typeof MODOS)[]).map((m) => (
-                <button type="button" key={m} aria-pressed={modo === m} onClick={() => setCasa({ modo: m, muro: undefined, punto: undefined })}>{MODOS[m]}</button>
+                <button type="button" key={m} aria-pressed={modo === m} onClick={() => { setCasa({ modo: m, muro: undefined, punto: undefined }); setAviso(''); }}>{MODOS[m]}</button>
               ))}
             </div>
             {modo === 'casa' && <Casa refs={refs} avance={publicado} />}

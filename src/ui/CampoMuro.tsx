@@ -53,7 +53,7 @@ export default function CampoMuro({ seleccion, respuesta, tapias, conCamara, alR
       ) : <>
         {sel && !respuesta && (
           <div className="campo-segmentos" role="group" aria-label="Cuánto muro">
-            {LARGOS.map((l) => <button type="button" key={l ?? 0} aria-pressed={sel.largo === l} onClick={() => setCasa({ muro: { ...sel, largo: l } })}>
+            {LARGOS.filter((l) => l === null || l < total).map((l) => <button type="button" key={l ?? 0} aria-pressed={sel.largo === l || l === null && sel.largo! >= total} onClick={() => setCasa({ muro: { ...sel, largo: l } })}>
               {l === null ? `Todo (${total} m)` : `${l} m`}
             </button>)}
           </div>

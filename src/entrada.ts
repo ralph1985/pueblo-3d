@@ -33,6 +33,8 @@ export const entrada = {
   capa: null as ((g: CanvasRenderingContext2D, esc: number, ox: number, oz: number) => void) | null,
   /** Metros de ancho del plano grande cuando no enseña el pueblo entero. */
   planoAncho: null as number | null,
+  /** Sin nombres de sitios en el plano grande, para que no tapen la capa. */
+  planoSinNombres: false,
   /** Mientras se señala una casa, tocar el plano grande la elige en vez de solo cerrarlo. */
   alTocarPlano: null as ((x: number, z: number) => void) | null,
   alCambiarModo: () => alternarModoVuelo(),

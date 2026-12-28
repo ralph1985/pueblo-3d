@@ -75,7 +75,8 @@ export function useCapaPlano(refs: Refs | null, avance: AvanceCargado, propias: 
       g.fillStyle = '#1668c7'; g.strokeStyle = '#ffffff'; g.lineWidth = 1.5;
       for (const [x, z] of mios) { g.beginPath(); g.arc(ox + x * esc, oz + z * esc, 4, 0, 7); g.fill(); g.stroke(); }
     };
-    return () => { entrada.capa = null; };
+    entrada.planoSinNombres = true;
+    return () => { entrada.capa = null; entrada.planoSinNombres = false; };
   }, [refs, grupos, propias]);
 }
 
@@ -90,7 +91,7 @@ export default function CampoPlano({ refs, avance, equipo, locales }: {
   /** Anotado en este móvil. */
   locales: { muros: number; puntos: number };
 }) {
-  const [cerca, setCerca] = useState(false);
+  const [cerca, setCerca] = useState(true);
   useEffect(() => {
     entrada.planoAncho = cerca ? CERCA : null;
     return () => { entrada.planoAncho = null; };
