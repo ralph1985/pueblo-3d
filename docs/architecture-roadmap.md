@@ -46,7 +46,6 @@ Lo que la versión 2 de `noentiendox/pueblo-3d` (`23eff20`) tiene y `common` no.
 | Reparto de una fachada entre varias partes catastrales y archivo de retoques manuales (`retoques.json`) | Un edificio anotado que lo necesite |
 | Coches, porterías y más tipos de farola, contenedor y señal | Mobiliario con posición comprobada |
 | Cables, canalones, contadores, antenas y salidas de humos | Observarlos en cada edificio: el original los reparte al azar |
-| Ventanas encendidas de noche | Decidir si se acepta como ambientación, porque no procede de ningún dato |
 | Descarga y montaje de un pueblo con un solo comando | Adaptarlo para que no borre los datos de otro municipio ni salte la [guía](municipios.md) |
 
 ### Otros hallazgos abiertos

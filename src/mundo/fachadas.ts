@@ -1,6 +1,6 @@
 import { Color } from 'three';
 import { azar, type Edificio, type Fachada } from '../datos.ts';
-import { CRISTAL } from './cristal.ts';
+import { colorCristal, CRISTAL } from './cristal.ts';
 import { Malla } from './malla.ts';
 import { Pared } from './pared.ts';
 
@@ -11,6 +11,8 @@ export type ContextoFachada = {
   baja: number; planta: number;
   e: Edificio; f: Fachada; ale: number; vuelo: number; rnd: (k: string) => number;
   suelo: (x: number, z: number) => number; carp: Color; puerta: Color; piedra: boolean; alfeizar: string;
+  /** Vivienda con gente: algunas ventanas se encienden de noche. */
+  habitada: boolean;
   hueco: { s0: number; s1: number; y: number; y0?: number } | null;
 };
 
@@ -143,7 +145,7 @@ function ventana(m: Malla, P: Pared, s: number, y0: number, y1: number, w: numbe
   if (c.f.rc) P.plano(m, a - 0.15, b + 0.15, y0 - 0.15, y1 + 0.15, 0.03, c.f.rc === 'piedra' ? SILLAR_CLARO : c.f.rc);
   else if (c.piedra) P.caja(m, a - 0.18, b + 0.18, y1, y1 + 0.24, 0, 0.035, SILLAR_CLARO);
   P.plano(m, a, b, y0, y1, 0.05, c.carp);
-  P.plano(m, a + 0.07, b - 0.07, y0 + 0.07, y1 - 0.07, 0.06, CRISTAL);
+  P.plano(m, a + 0.07, b - 0.07, y0 + 0.07, y1 - 0.07, 0.06, colorCristal(c.habitada ? c.rnd('luz' + [P.x, P.z, s, y0].map((v) => v.toFixed(1))) : null));
   if (o.persiana) {
     const h = (y1 - y0 - 0.1) * (0.2 + c.rnd('ps' + s.toFixed(1) + y0.toFixed(1)) * 0.5);
     P.plano(m, a + 0.03, b - 0.03, y1 - 0.05 - h, y1 - 0.05, 0.07, c.carp);

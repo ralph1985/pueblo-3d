@@ -1,4 +1,4 @@
-import { Color, Vector3 } from 'three';
+import { Color, Vector2, Vector3 } from 'three';
 import { coberturaDia } from './nubes.ts';
 import { ecuatoriales, horizontales, longitudSol, posicionLuna } from './luna.ts';
 
@@ -78,6 +78,8 @@ export type Ambiente = Record<(typeof COLORES)[number], Color> & Record<(typeof 
   luna: number;
   /** Cuánto cielo tapan las nubes (0–1). */
   nubes: number;
+  /** Ventanas de las casas habitadas: parte con luz (x) y cuánto se nota (y). */
+  dentro: { value: Vector2 };
 };
 
 export const crearAmbiente = (): Ambiente => ({
@@ -85,7 +87,15 @@ export const crearAmbiente = (): Ambiente => ({
   luz: new Color(), cielo: new Color(), suelo: new Color(), nubeLuz: new Color(), nubeSombra: new Color(),
   intensidad: 0, ambiente: 0, noche: 0, haciaSol: new Vector3(), haciaLuz: new Vector3(),
   haciaLuna: new Vector3(), fraccionLuna: 0, luna: 0, nubes: 0,
+  dentro: { value: new Vector2() },
 });
+
+/** Parte de las ventanas con luz a cada hora: muchas a la de cenar y casi ninguna de madrugada. Es ambientación, sin datos detrás. */
+const VELA: [number, number][] = [[0, 0.22], [1.5, 0.07], [4, 0.03], [6.5, 0.15], [8.5, 0.3], [17, 0.4], [21, 0.6], [23, 0.4], [24, 0.22]];
+export function ventanasConLuz(hora: number) {
+  const i = Math.max(1, VELA.findIndex(([h]) => h >= hora)), [h0, v0] = VELA[i - 1], [h1, v1] = VELA[i];
+  return v0 + (v1 - v0) * (hora - h0) / (h1 - h0);
+}
 
 /** Escribe en `a` el cielo y la luz de un instante y un lugar. */
 export function actualizarAmbiente(a: Ambiente, t: number, lat: number, lon: number) {
@@ -97,6 +107,7 @@ export function actualizarAmbiente(a: Ambiente, t: number, lat: number, lon: num
   COLORES.forEach((k, j) => a[k].copy(p.colores[j]).lerp(q.colores[j], f));
   for (const k of CIFRAS) a[k] = p.cifras[k] + (q.cifras[k] - p.cifras[k]) * f;
   a.nubes = coberturaDia(t);
+  a.dentro.value.set(ventanasConLuz(horaLocal(t)), a.noche);
   direccion(a.haciaSol, elevacion, acimut);
   const luna = posicionLuna(t, lat, lon), alta = luna.elevacion / RAD;
   direccion(a.haciaLuna, luna.elevacion, luna.acimut);
