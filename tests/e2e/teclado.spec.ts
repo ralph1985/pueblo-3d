@@ -16,12 +16,11 @@ async function abrir(page: Page, params = 'go') {
 
 const hud = (page: Page) => ({
   plano: page.locator('.mapa'),
-  aerea: page.getByRole('button', { name: /Vista aérea|Bajar a la calle/ }),
-  rapido: page.getByRole('button', { name: /Ir rápido|Ir andando/ }),
-  dron: page.getByRole('button', { name: /Modo dron/ }),
-  gps: page.getByRole('button', { name: /Modo GPS/ }),
+  aerea: page.getByRole('button', { name: /Vista aérea \(V\)|Volver a la calle/ }).and(page.locator('.boton-mando')),
+  ajustes: page.getByRole('button', { name: 'Ajustes (O)' }),
   creditos: page.getByRole('button', { name: /Catastro · IGN/ }),
 });
+const panel = (page: Page) => page.getByRole('dialog', { name: 'Ajustes' });
 
 /** Tabula desde el elemento actual y exige el orden y un indicador de foco dibujado. */
 async function recorrer(page: Page, controles: Locator[], tecla = 'Tab') {
@@ -55,7 +54,7 @@ test('el recorrido sigue el orden visual y el foco se ve', async ({ page }) => {
   await abrir(page);
   const h = hud(page);
   await expect(h.plano).toBeVisible();
-  const orden = [h.plano, h.aerea, h.rapido, h.dron, h.gps, h.creditos];
+  const orden = [h.plano, h.aerea, h.ajustes, h.creditos];
   await recorrer(page, orden);
   await recorrer(page, orden.slice(0, -1).reverse(), 'Shift+Tab');
 });
@@ -64,51 +63,62 @@ for (const tecla of ['Enter', 'Space']) {
   test(`${tecla} acciona cada control una sola vez y conserva el foco`, async ({ page }) => {
     await abrir(page);
     const h = hud(page);
-    for (const [control, antes, despues] of [
-      [h.aerea, /Vista aérea/, /Bajar a la calle/],
-      [h.rapido, /Ir rápido/, /Ir andando/],
-    ] as const) {
-      await expect(control).toHaveText(antes);
-      await control.focus();
-      await contarClics(control);
-      await page.keyboard.press(tecla);
-      await expect(control).toHaveText(despues);
-      await expect(control).toHaveAttribute('data-clics', '1');
-      await expect(control).toBeFocused();
-    }
-
-    await h.gps.focus();
-    await contarClics(h.gps);
+    await expect(h.aerea).toHaveText(/Vista aérea/);
+    await h.aerea.focus();
+    await contarClics(h.aerea);
     await page.keyboard.press(tecla);
-    await expect(h.gps).toHaveAttribute('aria-pressed', 'true');
-    await expect(h.gps).toHaveAttribute('data-clics', '1');
-    await expect(h.gps).toBeFocused();
+    await expect(h.aerea).toHaveText(/Volver a la calle/);
+    await expect(h.aerea).toHaveAttribute('data-clics', '1');
+    await expect(h.aerea).toBeFocused();
+    await page.keyboard.press(tecla);
+    await expect(h.aerea).toHaveText(/Vista aérea/);
 
     await h.creditos.focus();
     await page.keyboard.press(tecla);
     await expect(h.creditos).toHaveAttribute('aria-expanded', 'true');
     await expect(h.creditos).toBeFocused();
 
-    await h.dron.focus();
+    /** Acciona un control del panel y comprueba que recibe un solo clic sin perder el foco. */
+    const accionar = async (control: Locator) => {
+      await control.focus();
+      await contarClics(control);
+      await page.keyboard.press(tecla);
+      await expect(control).toHaveAttribute('data-clics', '1');
+      await expect(control).toBeFocused();
+    };
+    const abrirAjustes = async () => {
+      await h.ajustes.focus();
+      await page.keyboard.press(tecla);
+      await expect(panel(page)).toBeFocused();
+    };
+    await abrirAjustes();
+    for (const nombre of [/Ir rápido/, /Seguir mi ubicación/]) {
+      const interruptor = panel(page).getByRole('switch', { name: nombre });
+      await accionar(interruptor);
+      await expect(interruptor).toHaveAttribute('aria-checked', 'true');
+    }
+    await panel(page).getByRole('button', { name: /^Dron/ }).focus();
     await page.keyboard.press(tecla);
-    const salir = page.getByRole('button', { name: /Salir del dron/ });
-    await expect(salir).toBeVisible();
-    const modo = page.getByRole('button', { name: /^Modo: / });
-    const previo = await modo.textContent();
-    await modo.focus();
-    await contarClics(modo);
+    await expect(panel(page)).toHaveCount(0);
+    await expect(h.ajustes).toBeFocused();
+    await expect(h.aerea).toHaveText(/Volver a la calle/);
+
+    const reiniciar = page.getByRole('button', { name: 'Reiniciar (R)' });
+    await accionar(reiniciar);
+    await abrirAjustes();
+    const acro = panel(page).getByRole('button', { name: 'Acro' });
+    await expect(acro).toHaveAttribute('aria-pressed', 'true');
+    const nivelado = panel(page).getByRole('button', { name: 'Nivelado' });
+    await accionar(nivelado);
+    await expect(nivelado).toHaveAttribute('aria-pressed', 'true');
+    const camara = panel(page).getByRole('button', { name: '35°' });
+    await accionar(camara);
+    await expect(camara).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await h.aerea.focus();
     await page.keyboard.press(tecla);
-    await expect(modo).not.toHaveText(previo!);
-    await expect(modo).toHaveAttribute('data-clics', '1');
-    await expect(modo).toBeFocused();
-    const camara = page.getByRole('button', { name: /^Cámara: / });
-    await camara.focus();
-    await page.keyboard.press(tecla);
-    await expect(camara).toHaveText(/35°/);
-    await expect(camara).toBeFocused();
-    await salir.focus();
-    await page.keyboard.press(tecla);
-    await expect(h.dron).toBeVisible();
+    await expect(h.aerea).toHaveText(/Vista aérea/);
+    await expect(reiniciar).toHaveCount(0);
   });
 
   test(`${tecla} abre y cierra el plano sin perder el foco`, async ({ page }) => {
@@ -125,12 +135,12 @@ for (const tecla of ['Enter', 'Space']) {
   });
 }
 
-test('el clic de ratón no deja el foco en los botones que lo sueltan', async ({ page }) => {
+test('el clic de ratón no deja el foco en el botón que lo suelta', async ({ page }) => {
   await abrir(page);
-  const { gps } = hud(page);
-  await gps.click();
-  await expect(gps).toHaveAttribute('aria-pressed', 'true');
-  await expect(gps).not.toBeFocused();
+  await page.keyboard.press('f');
+  const reiniciar = page.getByRole('button', { name: 'Reiniciar (R)' });
+  await reiniciar.click();
+  await expect(reiniciar).not.toBeFocused();
 });
 
 test('lo tapado por el plano o deshabilitado queda fuera del recorrido', async ({ page }) => {
@@ -145,7 +155,7 @@ test('lo tapado por el plano o deshabilitado queda fuera del recorrido', async (
 
   // En vuelo, los botones del dron quedan igualmente bajo el plano.
   await page.keyboard.press('f');
-  await expect(page.getByRole('button', { name: /Salir del dron/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reiniciar (R)' })).toBeVisible();
   await h.plano.focus();
   await page.keyboard.press('Enter');
   await recorrer(page, [h.creditos]);
@@ -155,9 +165,11 @@ test('lo tapado por el plano o deshabilitado queda fuera del recorrido', async (
 
   // Con GPS guiando, «Ir rápido» está deshabilitado.
   await page.keyboard.press('g');
-  await expect(h.rapido).toBeDisabled();
-  await h.aerea.focus();
-  await recorrer(page, [h.dron]);
+  await page.keyboard.press('o');
+  const rapido = panel(page).getByRole('switch', { name: /Ir rápido/ });
+  await expect(rapido).toBeDisabled();
+  await panel(page).getByRole('button', { name: /^Dron/ }).focus();
+  await recorrer(page, [panel(page).getByRole('switch', { name: /Seguir mi ubicación/ })]);
 });
 
 test('las teclas del selector del inspector no mueven ni accionan el visor', async ({ page }) => {

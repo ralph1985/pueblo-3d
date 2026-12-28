@@ -30,7 +30,7 @@ export const entrada = {
   alCambiarModo: () => alternarModoVuelo(),
 };
 
-const INCLINACIONES = [0, 15, 25, 35, 45];
+export const INCLINACIONES = [0, 15, 25, 35, 45];
 
 export type EstadoGps = Situacion | { estado: 'buscando' | ErrorGps };
 

@@ -29,3 +29,13 @@ test('cambiar un ajuste descarta el recorte automático y parte de lo pedido', (
   assert.deepEqual(getAjustes().recorte, { ...base, hierba: false });
   assert.equal(getAjustes().recorte, getAjustes().base);
 });
+
+test('cambiar la hora no deshace los recortes de la calidad automática', () => {
+  const recorte = { ...getAjustes().recorte, hierba: false };
+  recortar(recorte);
+  const { base } = getAjustes();
+  setAjustes({ hora: 21 });
+  assert.equal(getAjustes().hora, 21);
+  assert.equal(getAjustes().recorte, recorte);
+  assert.equal(getAjustes().base, base);
+});

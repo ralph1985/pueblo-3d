@@ -4,7 +4,7 @@ import { recordarMira, sabeMirar } from '../preferencias';
 import { ANDAR, palanca } from './joystick';
 
 /** Botones que siguen funcionando con un toque, pero desde los que también se puede empezar a arrastrar. */
-const BOTONES = '.aereo, .mapa:not(.grande), .creditos:not(.abierto)';
+const BOTONES = '.boton-mando, .mapa:not(.grande), .creditos:not(.abierto)';
 const UMBRAL = 9, MARGEN = 64;
 type Dedo = { id: number; x: number; y: number };
 

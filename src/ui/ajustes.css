@@ -1,0 +1,35 @@
+/* Lateral en apaisado y escritorio; la escena queda a la vista. */
+.ajustes { position: fixed; top: 0; right: 0; bottom: 0; z-index: 21; width: min(320px, 55vw); display: flex; flex-direction: column;
+  background: #f6efe2; border-radius: 18px 0 0 18px; box-shadow: 0 0 30px rgba(40, 25, 10, 0.3); padding-right: env(safe-area-inset-right); }
+.ajustes:focus-visible { outline: 3px solid #8a4b32; outline-offset: -3px; }
+.ajustes header { display: flex; align-items: center; justify-content: space-between; padding: max(8px, env(safe-area-inset-top)) 12px 4px 16px; }
+.ajustes h2 { margin: 0; font-size: 18px; color: #8a4b32; }
+.ajustes h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #6f604c; }
+.ajustes p { margin: 8px 0 6px; font-size: 13px; line-height: 1.4; }
+.ajustes-cuerpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px calc(16px + env(safe-area-inset-bottom)); }
+.ajustes-cuerpo > * { margin: 0 0 18px; }
+.ajustes button { font: inherit; font-size: 14px; font-weight: 600; border: 0; color: #2e261d; cursor: pointer; }
+.ajustes button:disabled { opacity: 0.45; cursor: default; }
+.ajustes .ajustes-cerrar { width: 44px; height: 44px; border-radius: 50%; background: #e2d5be; font-size: 24px; line-height: 1; }
+.ajustes-grupo { display: flex; flex-wrap: wrap; gap: 6px; }
+.ajustes-grupo .ajustes-opcion { flex: 1 0 auto; }
+.ajustes .ajustes-opcion { min-height: 44px; border-radius: 999px; padding: 8px 12px; background: #e2d5be; }
+.ajustes .ajustes-opcion[aria-pressed='true'] { background: #8a4b32; color: #fff; }
+.ajustes .ajustes-interruptor { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 6px 0; background: none; text-align: left; }
+.ajustes-interruptor small { display: block; font-size: 12px; font-weight: 400; }
+.ajustes-interruptor i { flex: none; width: 42px; height: 24px; border-radius: 999px; padding: 3px; background: #b9ab98; transition: background 0.15s; }
+.ajustes-interruptor i::before { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.ajustes-interruptor[aria-checked='true'] i { background: #8a4b32; }
+.ajustes-interruptor[aria-checked='true'] i::before { transform: translateX(18px); }
+.ajustes-deslizador { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.ajustes-deslizador output { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ajustes-deslizador input { flex: 1; min-width: 0; height: 44px; accent-color: #8a4b32; }
+.ajustes summary { min-height: 44px; display: list-item; align-content: center; font-size: 14px; font-weight: 600; cursor: pointer; }
+/* Móvil en vertical: hoja inferior de media pantalla como mucho. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .ajustes { top: auto; left: 0; width: auto; max-height: 50vh; max-height: 50dvh; border-radius: 18px 18px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ajustes-interruptor i, .ajustes-interruptor i::before { transition: none; }
+}

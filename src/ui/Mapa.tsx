@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { Datos } from '../datos';
-import { alternarAereo, alternarBrujula, alternarDron, alternarGps, alternarRapido, entrada, setUi, useUi } from '../entrada';
+import { abrirPanel, alternarAereo, cerrarPanel, entrada, getUi, setUi, volverALaCalle, useUi } from '../entrada';
 import { TACTIL } from '../parametros';
 import { colocarRotulos, type Rotulo } from './rotulos';
 
@@ -36,11 +36,7 @@ function dibujarPlano(d: Datos) {
 }
 
 export function Mapa({ datos }: { datos: Datos }) {
-  const grande = useUi((u) => u.mapa), dentro = useUi((u) => u.dentro), aereo = useUi((u) => u.aereo), rapido = useUi((u) => u.rapido), dron = useUi((u) => u.dron);
-  const brujula = useUi((u) => u.brujula);
-  const conBrujula = brujula === 'buscando' || brujula === 'activa' || brujula === 'sin-norte';
-  const gps = useUi((u) => u.gps?.estado), guiado = useUi((u) => u.guiado);
-  const conGps = gps === 'buscando' || gps === 'activo' || gps === 'debil' || gps === 'fuera';
+  const grande = useUi((u) => u.mapa), dentro = useUi((u) => u.dentro), aereo = useUi((u) => u.aereo), dron = useUi((u) => u.dron);
   const plano = useMemo(() => dibujarPlano(datos), [datos]);
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -97,6 +93,12 @@ export function Mapa({ datos }: { datos: Datos }) {
   }, [datos, plano, grande, dentro]);
   if (!dentro) return null;
   const parar = (e: React.PointerEvent) => e.stopPropagation();
+  const atajo = (tecla: string) => TACTIL ? '' : ` (${tecla})`;
+  const boton = (texto: string, accion: (e: React.MouseEvent<HTMLButtonElement>) => void, clase = '') => (
+    <button type="button" className={`boton-mando ${clase}`.trim()} onPointerDown={parar} onClick={(e) => { e.stopPropagation(); accion(e); }}>
+      {texto}
+    </button>
+  );
   return (
     <>
       <div className={grande ? 'mapa grande' : 'mapa'} role="button" tabIndex={0}
@@ -109,27 +111,12 @@ export function Mapa({ datos }: { datos: Datos }) {
         {!grande && <span className="norte">N</span>}
         {grande && <span className="cerrar">{TACTIL ? 'Toca para cerrar' : 'M o clic para cerrar'}</span>}
       </div>
-      {!dron && (
-        <>
-          <button className="aereo" onPointerDown={parar} onClick={(e) => { e.stopPropagation(); alternarAereo(); }}>
-            {aereo ? 'Bajar a la calle' : 'Vista aérea'}{TACTIL ? '' : ' (V)'}
-          </button>
-          <button className={rapido ? 'aereo rapido activo' : 'aereo rapido'} disabled={guiado} onPointerDown={parar} onClick={(e) => { e.stopPropagation(); alternarRapido(); }}>
-            {rapido ? 'Ir andando' : 'Ir rápido'}{TACTIL ? '' : ' (R)'}
-          </button>
-          <button className="aereo vuelo-dron" onPointerDown={parar} onClick={(e) => { e.stopPropagation(); alternarDron(); if (e.detail) e.currentTarget.blur(); }}>
-            Modo dron{TACTIL ? '' : ' (F)'}
-          </button>
-          <button className={conGps ? 'aereo modo-gps activo' : 'aereo modo-gps'} aria-pressed={conGps} onPointerDown={parar} onClick={(e) => { e.stopPropagation(); alternarGps(); if (e.detail) e.currentTarget.blur(); }}>
-            Modo GPS{TACTIL ? '' : ' (G)'}
-          </button>
-          {TACTIL && (
-            <button className={conBrujula ? 'aereo brujula activo' : 'aereo brujula'} aria-pressed={conBrujula} onPointerDown={parar} onClick={(e) => { e.stopPropagation(); alternarBrujula(); }}>
-              Brújula
-            </button>
-          )}
-        </>
-      )}
+      <div className={dron ? 'botones en-dron' : 'botones'}>
+        {boton(aereo || dron ? `Volver a la calle${atajo(dron ? 'F' : 'V')}` : `Vista aérea${atajo('V')}`,
+          () => { if (aereo || dron) volverALaCalle(); else alternarAereo(); })}
+        {boton(`Ajustes${atajo('O')}`, () => { if (getUi().panel) cerrarPanel(); else abrirPanel(); }, 'boton-ajustes')}
+        {dron && boton(`Reiniciar${atajo('R')}`, (e) => { entrada.reiniciar = true; if (e.detail) e.currentTarget.blur(); })}
+      </div>
     </>
   );
 }

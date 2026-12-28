@@ -45,6 +45,8 @@ const almacen = crearAlmacen({ ...iniciales, base, recorte: base });
 export const getAjustes = almacen.leer, useAjustes = almacen.usar;
 
 function aplicar(p: Partial<Ajustes>) {
+  // Cambiar solo la hora no deshace lo que haya recortado la calidad automática ni rehace la escena.
+  if (!p.calidad && !p.efectos) { almacen.poner(p); return; }
   const base = recorteBase({ ...getAjustes(), ...p }, TACTIL);
   almacen.poner({ ...p, base, recorte: base });
 }
