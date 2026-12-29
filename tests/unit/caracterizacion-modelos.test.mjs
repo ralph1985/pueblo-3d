@@ -51,8 +51,22 @@ test('la caracterización detecta cambios en un modelo sintético', async (t) =>
     assert.deepEqual([a.huellaCambiada.estado, a.huellaCambiada.dibujado.fuente], ['rechaza', 'procedural']);
     assert.deepEqual(inicial.sinTapias.afectadas.map(x => x.tapia), [0]);
     assert.equal(inicial.origenDesplazado.edificios.a.desviacionCajaM, 0);
-    // Comportamiento actual (M02): los polígonos de `sinTapias` no siguen al origen.
+    // Los polígonos sueltos, sin origen declarado, siguen en coordenadas de escena.
     assert.deepEqual(inicial.origenDesplazado.tapiasAfectadas, []);
+  });
+
+  await t.test('separa los elementos con nombre y mueve las zonas con origen', async () => {
+    const triangulo = m => { m.tri([0, 0, 0], [1, 0, 0], [0, 1, 0], '#ffffff'); };
+    const salida = await caracterizarModelo(motor, { municipio, datos, modelo: {
+      elementos: { fuente: triangulo, rota: () => { throw new Error('rota'); } },
+      sinTapias: [
+        { poligono: [-1, 7, -1, 9, 7, 9, 7, 7], origen: datos.origen, pieza: 'fuente' },
+        { poligono: [19, 7, 19, 9, 27, 9, 27, 7], origen: datos.origen, pieza: 'rota' },
+      ],
+    } });
+    assert.deepEqual([salida.elementos.fuente.estado, salida.elementos.rota.estado], ['aceptada', 'lanza']);
+    assert.deepEqual(salida.sinTapias.afectadas.map(x => x.tapia), [0]);
+    assert.deepEqual(salida.origenDesplazado.tapiasAfectadas, [0]);
   });
 
   await t.test('es determinista y tolera el ruido en coma flotante', async () => {

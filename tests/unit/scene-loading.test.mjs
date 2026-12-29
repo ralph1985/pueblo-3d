@@ -107,7 +107,7 @@ test('reserva las piezas municipales y LiDAR frente a inventario, y omite solo l
     partes: { [ids[0]]: ficha(edificios[0]), [ids[1]]: ficha(edificios[1]),
       [ids[2]]: ficha(edificios[2]), [ids[3]]: ficha(edificios[3]), [ids[4] ?? 'A0000000000005']: null },
   };
-  const modelo = { edificios: { [ids[0]]: () => undefined } };
+  const modelo = { edificios: { [ids[0]]: m => { m.tri([0, 0, 0], [1, 0, 0], [0, 1, 0], '#ffffff'); } } };
   const { deps } = cargadores({
     datos: async () => escenaBase,
     modelo: async () => modelo,

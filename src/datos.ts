@@ -1,5 +1,6 @@
 import type { RasgosEdificio } from './inventario';
 import type { OrigenEscena } from './geografia';
+import type { PiezasEvaluadas } from './modelos/geometria.ts';
 import { conPlazoOpcional } from './recursos-opcionales.ts';
 import { MAX_BYTES_LIDAR, nombreArchivoLidar, validarModeloLidar, type Fuente, type ParteLidar } from './lidar.ts';
 
@@ -40,7 +41,7 @@ export type TipoTapia = {
   porton?: 'no' | 'madera' | 'verde' | 'gris' | 'arco'; porton_en?: [number, number]; porton_w?: number; porton_h?: number;
  reja_color?: string; reja_h?: number;
 };
-export type Datos = Json & { casco: Rejilla; entorno: Rejilla; colorCasco?: Uint8Array; partesLidar?: ReadonlyMap<string, ParteLidar> };
+export type Datos = Json & { casco: Rejilla; entorno: Rejilla; colorCasco?: Uint8Array; partesLidar?: ReadonlyMap<string, ParteLidar>; piezas?: PiezasEvaluadas };
 
 function validarRejillas(terreno: Json['terreno'] | undefined) {
   if (!terreno || typeof terreno !== 'object') throw new Error('Metadatos de terreno inválidos');

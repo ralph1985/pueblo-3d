@@ -71,7 +71,11 @@ function ejecutarPiezas(motor, modelo, datos) {
       ? ejecutar(motor, id, m => modelo.edificios[id](m, { ...datos }, edificio))
       : { resumen: { estado: 'ausente' }, pos: [] };
   }
-  const elementos = modelo.elementos && ejecutar(motor, 'elementos', m => modelo.elementos(m, { ...datos }));
+  const correr = (nombre, dibujar) => ejecutar(motor, nombre, m => dibujar(m, { ...datos }));
+  // Una función es un único resultado, como siempre; con nombres, uno por elemento.
+  const elementos = typeof modelo.elementos === 'function'
+    ? correr('elementos', modelo.elementos)
+    : modelo.elementos && Object.fromEntries(Object.entries(modelo.elementos).map(([n, d]) => [n, correr(n, d)]));
   return { edificios, elementos };
 }
 
@@ -95,6 +99,15 @@ function dibujado(motor, escena, id, pieza) {
   const fuente = propia ? 'personalizado' : escena.datos.partesLidar?.has(id) ? 'lidar' : 'procedural';
   const { triangulos, caja } = resumirMalla(malla);
   return { fuente, triangulos, caja, inventarioAplicado: escena.aplicados.has(id) };
+}
+
+/** `sinTapias` en coordenadas de `datos`, con las piezas que se aceptan en esa escena. */
+function zonasDe(motor, modelo, datos, piezas) {
+  const aceptada = (nombre) => {
+    const pieza = piezas.edificios[nombre] ?? (typeof modelo.elementos === 'object' ? piezas.elementos?.[nombre] : undefined);
+    return pieza?.resumen.estado === 'aceptada';
+  };
+  return motor.resolverZonas(modelo.sinTapias ?? [], datos.origen, aceptada);
 }
 
 function tapias(motor, datos, zonas = []) {
@@ -164,7 +177,8 @@ export async function caracterizarModelo(motor, { municipio, datos, modelo, inve
       },
       referenciaAusente: {
         dibujado: dibujado(motor, ausente, id),
-        tapiasAfectadas: tapias(motor, sinEdificio(datos, id), modelo.sinTapias).afectadas.length,
+        tapiasAfectadas: tapias(motor, sinEdificio(datos, id), zonasDe(motor, modelo, datos,
+          { ...piezas, edificios: { ...piezas.edificios, [id]: { resumen: { estado: 'ausente' } } } })).afectadas.length,
       },
       huellaCambiada: parte ? { ...breve(trasCambio), dibujado: dibujado(motor, cambiada, id, trasCambio) } : null,
     };
@@ -178,9 +192,11 @@ export async function caracterizarModelo(motor, { municipio, datos, modelo, inve
     estado: resumen.estado, ...(resumen.motivo && { motivo: resumen.motivo }),
     ...(pos.length && { triangulos: resumen.triangulos }), desviacionCajaM: desviacion(motor, antes.pos, pos, datos.origen, movida.datos.origen),
   });
-  const zonas = modelo.sinTapias ?? [];
+  const zonas = zonasDe(motor, modelo, datos, piezas);
   const sinTapias = tapias(motor, datos, zonas);
-  const tapiasMovidas = tapias(motor, movidos, zonas).afectadas.map(a => a.tapia);
+  const tapiasMovidas = tapias(motor, movidos, zonasDe(motor, modelo, movida.datos, trasMover)).afectadas.map(a => a.tapia);
+  const porElemento = (f) => !piezas.elementos ? null : typeof modelo.elementos === 'function' ? f(piezas.elementos, trasMover.elementos)
+    : Object.fromEntries(Object.keys(modelo.elementos).map(n => [n, f(piezas.elementos[n], trasMover.elementos[n])]));
   const { casco, entorno } = datos;
 
   return {
@@ -189,11 +205,11 @@ export async function caracterizarModelo(motor, { municipio, datos, modelo, inve
       terreno: huella([casco, entorno].map(r => [r.x0, r.z0, r.paso, r.nx, r.nz, [...r.v]])),
     },
     edificios,
-    elementos: piezas.elementos?.resumen ?? null,
+    elementos: porElemento(pieza => pieza.resumen),
     sinTapias: { poligonos: zonas.map(z => z.map(redondear)), ...sinTapias },
     origenDesplazado: {
       edificios: Object.fromEntries(ids.map(id => [id, comparar(piezas.edificios[id], trasMover.edificios[id])])),
-      elementos: piezas.elementos ? comparar(piezas.elementos, trasMover.elementos) : null,
+      elementos: porElemento(comparar),
       tapiasAfectadas: tapiasMovidas,
     },
   };

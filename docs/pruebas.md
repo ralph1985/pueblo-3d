@@ -34,7 +34,7 @@ Si un cambio visual es intencionado, regenera las referencias con `npx playwrigh
 
 ## Caracterización de modelos municipales
 
-`tests/caracterizacion/` ejecuta por separado cada pieza de un `ModeloMunicipal` y los `elementos` con el motor real. Anota estado (aceptada, rechaza, vacía, inválida, lanza o ausente), triángulos, caja, huellas, materiales y colisiones; la huella catastral y el origen; las tapias que afecta `sinTapias`; qué se dibuja en los modos original, LiDAR y personalizado, y qué ocurre hoy con la referencia ausente, la huella desplazada 2 m o la escena regenerada con otro origen. Describe el comportamiento, no lo da por bueno. No cubre materiales en pantalla, móvil ni rendimiento. En `common` se prueba con un modelo sintético.
+`tests/caracterizacion/` ejecuta por separado cada pieza de un `ModeloMunicipal` y los `elementos` (cada uno con su nombre, si son un objeto) con el motor real. Anota estado (aceptada, rechaza, vacía, inválida, lanza o ausente), triángulos, caja, huellas, materiales y colisiones; la huella catastral y el origen; las tapias que afecta `sinTapias`; qué se dibuja en los modos original, LiDAR y personalizado, y qué ocurre hoy con la referencia ausente, la huella desplazada 2 m o la escena regenerada con otro origen. Describe el comportamiento, no lo da por bueno. No cubre materiales en pantalla, móvil ni rendimiento. En `common` se prueba con un modelo sintético.
 
 En la rama de un municipio, crea `tests/unit/modelo-<id>.test.mjs`:
 
