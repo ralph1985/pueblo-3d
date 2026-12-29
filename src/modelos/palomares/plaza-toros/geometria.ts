@@ -1,16 +1,16 @@
-import { alturaTerreno, pares, type Datos, type Edificio } from '../../datos';
-import { transformarEscena } from '../../geografia';
-import type { Malla, V3 } from '../../mundo/malla';
+import { alturaTerreno, pares, type Datos, type Edificio } from '../../../datos';
+import { transformarEscena } from '../../../geografia';
+import type { Malla, V3 } from '../../../mundo/malla';
+import { cota, REFERENCIA } from '../primitivas';
+import { ficha } from './ficha';
 
-export const PLAZA_TOROS = '4718001VK3241N_part2';
-
-const REFERENCIA = { lat: 39.945842, lon: -2.598374, alt: 884.5 };
+const { medidas } = ficha;
 // Centro de la huella INSPIRE y radio del borde interior leído en PNOA.
 const CENTRO = [346.07, 237.12];
-const RADIO_RUEDO = 13.55;
-const LIMITE = 899 - REFERENCIA.alt;
-const COTA_RUEDO = 895 - REFERENCIA.alt;
-const GRADAS = 7;
+const RADIO_RUEDO = medidas.radioRuedo.valor;
+const LIMITE = cota(medidas.cotaRemate.valor);
+const COTA_RUEDO = cota(medidas.cotaRuedo.valor);
+const GRADAS = medidas.gradas.valor;
 const BORDE_BARRERA = .025;
 const BORDE_CALLEJON = .16;
 const ROJO_BARRERA = '#9b4036';
@@ -21,7 +21,7 @@ export function plazaToros(m: Malla, datos: Datos, edificio: Edificio) {
   const aEscena = transformarEscena(REFERENCIA, datos.origen);
   const contorno = pares(edificio.p).map(([x, z]) => aReferencia([x, 0, z]));
   if (contorno.length < 20 || edificio.huecos?.length || contorno.some(([x, , z]) =>
-    Math.abs(Math.hypot(x - CENTRO[0], z - CENTRO[1]) - 19.3) > 1.2)) return false as const;
+    Math.abs(Math.hypot(x - CENTRO[0], z - CENTRO[1]) - medidas.radioExterior.valor) > 1.2)) return false as const;
 
   // Subdivide las cuerdas del Catastro. El borde exterior conserva su planta.
   const borde = contorno.flatMap(([x, , z], i) => {
