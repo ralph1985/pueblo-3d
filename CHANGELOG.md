@@ -4,6 +4,15 @@ Historia de Pueblo 3D contada para quien lo visita. La versión 1.0.0 es el proy
 
 ## [Sin publicar]
 
+## [2.9.0] - 2026-12-29
+### Añadido
+- Fotografiar casas: desde el móvil, haz fotos a las fachadas con la maqueta al lado y envíalas por correo para mejorarla.
+- Repaso de muros: señala los que no existen, los que son distintos y los que faltan.
+- Plano con las casas que ya están terminadas y las que quedan.
+- «No quiero que salga mi casa», en Ajustes: pide que se quede como un bloque sencillo.
+### Cambiado
+- El apartado de privacidad explica qué pasa con las fotos que se envían, cuánto se guardan y qué derechos tienes.
+
 ## [2.8.3] - 2026-12-29
 ### Corregido
 - Los pueblos en los que se han quitado muros que no existen ya no gastan de más en dibujar los demás muros.
