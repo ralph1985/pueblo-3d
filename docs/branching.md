@@ -1,13 +1,15 @@
 # Flujo de ramas
 
 ```text
-noentiendox/pueblo-3d:main → main → common ┬→ palomares
-                                          └→ belmontejo
+noentiendox/pueblo-3d:main → main (solo consulta)
+
+common ┬→ palomares
+       └→ belmontejo
 ```
 
 | Rama | Responsabilidad |
 | --- | --- |
-| `main` | Espejo exacto de `upstream/main`, sin commits propios |
+| `main` | Espejo exacto de `upstream/main`, sin commits propios. Solo se consulta: no se fusiona en `common` |
 | `common` | Motor, UI, GIS, CI, pruebas y documentación compartida |
 | `palomares`, `belmontejo` | Configuración, fuentes verificadas, ajustes y datos del municipio |
 | `experiment/*` | Pruebas y respaldo durante la integración. Las mejoras se trasladan mediante PR separadas |
@@ -29,9 +31,26 @@ La comprobación `quality` valida los datos una vez según la rama del push o el
 
 1. Comprueba que el árbol está limpio y ejecuta `git fetch upstream main` y `git fetch origin`.
 2. Avanza `main` con `git switch main` y `git merge --ff-only upstream/main`. Si no puede avanzar en fast-forward, para y revisa la divergencia. Verifica que los SHA coinciden antes de publicar `main` mediante un push normal.
-3. Abre una PR de `main` a `common`. Revisa CI y usa **Create a merge commit**. Si hay conflictos, prepara una rama de integración desde `common`, integra `main` en ella resolviendo el conflicto y abre la PR contra `common`. Conserva `main` intacta.
+3. Revisa lo nuevo del original y sigue [Novedades del original](#novedades-del-original). No abras una PR de `main` a `common`.
 4. Abre una PR de `common` hacia cada municipio y usa **Create a merge commit**. Si hay conflictos, usa una rama temporal desde el municipio, integra `common` y revisa los cambios de configuración, datos y registros antes de abrir la PR. No resuelvas los conflictos sustituyendo un municipio por el escenario de otra rama.
 5. Comprueba la ascendencia con `git merge-base --is-ancestor common <rama-municipal>` tras integrar la versión objetivo y repite las pruebas aplicables de la rama resultante.
+
+## Novedades del original
+
+`common` ya no comparte estructura con el original, así que sus novedades se reimplementan en lugar de fusionarse. Los motivos están en el [ADR 0003](adr/0003-original-como-referencia.md).
+
+1. Mira qué cambia con `git log common..upstream/main` y `git diff <último SHA revisado> upstream/main`.
+2. Resume a Rafa cada novedad: qué aporta, si ya existe aquí y qué costaría. Rafa decide cuáles se adoptan.
+3. Haz las elegidas en ramas temporales desde `common`, con la arquitectura, las pruebas y los nombres de este fork.
+4. Cita en la PR el commit del original en el que se basa. Conserva `LICENSE.md`, `NOTICE` y las atribuciones: reimplementar una idea a partir de su código no elimina la obligación de citarlo.
+5. Actualiza la tabla.
+
+| Commit del original | Fecha | Estado |
+| --- | --- | --- |
+| `8e2face` | 2026-12-22 | Base del fork |
+| `23eff20`, versión 2 | 2026-12-23 | Revisada, sin fusionar. Lo que no se ha adoptado está en la [hoja de ruta](architecture-roadmap.md#pendiente-de-la-versión-2-del-original) |
+
+## Trabajo en ramas
 
 Las funcionalidades genéricas empiezan en una rama temporal desde `common`. Las específicas empiezan en una rama temporal desde el municipio. Si una mejora municipal resulta reutilizable, extrae el parche mínimo a una rama temporal desde `common`. Las integraciones permanentes preservan los padres con merge commits. No uses squash, rebase, force push ni fusiones una rama municipal completa en otra rama.
 
