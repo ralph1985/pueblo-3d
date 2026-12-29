@@ -39,6 +39,7 @@ export default function Creditos({ atribucion }: { atribucion: Datos['attributio
         <li><Enlace url="./licencias/librerias.txt">Textos de estas licencias</Enlace></li>
         <li><Enlace url="./licencias/phosphor-icons.txt" nota="MIT">Iconos Phosphor</Enlace></li>
         <li><Enlace url="./licencias/alegreya-sc.txt" nota="OFL 1.1">Letra Alegreya SC</Enlace></li>
+        <li><Enlace url="./licencias/source-serif-4.txt" nota="OFL 1.1">Letra Source Serif 4</Enlace></li>
       </ul>
     </div>
   );

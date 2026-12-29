@@ -5,6 +5,7 @@ import { cieloDelDia, horaLocal } from '../mundo/hora';
 import { CAMPO, TACTIL } from '../parametros';
 import type { Datos } from '../datos';
 import { BRUJULA, texto } from './Avisos';
+import { TEMA } from './tema';
 import Creditos from './Creditos';
 import Icono, { type NombreIcono } from './Icono';
 import Novedades from './Novedades';
@@ -89,6 +90,7 @@ function Panel({ atribucion, ...lugar }: Props) {
         <Fotografiar />
         <button type="button" className="ajustes-enlace ajustes-hoja ajustes-fuera" onClick={abrirExcluir}>No quiero que salga mi casa<Icono nombre="siguiente" /></button>
         <Privacidad />
+        {TEMA?.web && <a className="ajustes-enlace ajustes-hoja ajustes-fuera" href={TEMA.web.url}>{TEMA.web.nombre}<Icono nombre="siguiente" /></a>}
         {(Object.keys(HOJAS) as Hoja[]).map((h) => (
           <button key={h} type="button" className="ajustes-enlace ajustes-hoja" data-hoja={h} onClick={() => setHoja(h)}>{HOJAS[h]}<Icono nombre="siguiente" /></button>
         ))}

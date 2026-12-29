@@ -18,6 +18,8 @@ import Avisos from './ui/Avisos';
 import RatonEscritorio from './ui/RatonEscritorio';
 import MandosTactiles from './ui/MandosTactiles';
 import Tutorial from './ui/Tutorial';
+import Icono from './ui/Icono';
+import { TEMA } from './ui/tema';
 import Creditos from './ui/Creditos';
 
 const Inspector = lazy(() => import('./ui/Inspector'));
@@ -109,16 +111,31 @@ function Entrada({ nombre }: { nombre?: string }) {
     visitado.current = true;
     entrar();
   };
+  const titular = TEMA?.portada === 'titular' ? TEMA : null;
+  const titulo = <Nombre nombre={nombre ?? (titular?.nombre ?? document.title)} />;
   return (
-    <div className="entrada portada" onClick={alEntrar}>
-      <h1 className="placa">{nombre ?? document.title}</h1>
+    <div className={titular ? 'entrada portada titular' : 'entrada portada'} onClick={alEntrar}>
+      {!titular && <h1 className="placa">{titulo}</h1>}
       <div className="zocalo">
-        <p>Recorre sus calles a pie o sobrevuela los tejados.</p>
+        {titular && <div className="marca">
+          {titular.escudo && <img className="escudo" src={`./${titular.escudo}`} alt="" />}
+          <h1>{titulo}</h1>
+        </div>}
+        <p className="bienvenida">{TEMA?.bienvenida ?? 'Recorre sus calles a pie o sobrevuela los tejados.'}</p>
         <button disabled={!cargado} style={{ '--avance': `${porcentaje}%` } as React.CSSProperties}>{error ? 'No se ha podido cargar el pueblo' : cargado ? visitado.current ? 'Continuar' : 'Bajar a la calle' : `Cargando ${porcentaje} %`}</button>
+        {/* La portada entera entra en el pueblo: el enlace se queda el toque. */}
+        {TEMA?.web && <a className="web" href={TEMA.web.url} onClick={(e) => e.stopPropagation()}>{TEMA.web.nombre}<Icono nombre="siguiente" /></a>}
         <p className="nota">Maqueta aproximada y no comercial, hecha con datos abiertos.</p>
       </div>
     </div>
   );
+}
+
+/** El nombre del pueblo; con `titulo.partir`, su final va en otra línea y en el color de acento. */
+function Nombre({ nombre }: { nombre: string }) {
+  const partir = TEMA?.titulo.partir;
+  if (!partir || !nombre.endsWith(` ${partir}`)) return nombre;
+  return <>{nombre.slice(0, -partir.length)}<span className="acento">{partir}</span></>;
 }
 
 function Perdido() {
