@@ -140,6 +140,10 @@ Modelos experimentales en `src/modelos/belmontejo/casas.ts`, a partir de la huel
 - **Sin evidencia:** las traseras quedan lisas o simplificadas. No se reproducen vehículos, matrículas ni números de portal.
 - **Tapias:** el módulo declara en `sinTapias` las zonas donde las fotografías muestran que no existen las tapias generadas.
 
+## Prueba del modelo
+
+`tests/unit/modelo-belmontejo.test.mjs` compara cada parte y sus colisiones con `tests/fixtures/modelo-belmontejo.json`. Describe el modelo actual, no acredita su fidelidad; dos paños (`6083004WK5068S_part2` y `6183811WK5068S_part1`) cambian de triángulos con solo reordenar cálculos.
+
 ## Tema visual
 
 El bloque `tema` de `config.json` toma sus valores de la [web de Belmontejo](https://belmontejo.conquense.dev/), en concreto de `src/styles/tokens.less` de su repositorio, consultado en diciembre de 2026.
