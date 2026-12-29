@@ -126,9 +126,10 @@ function Contexto() {
   return null;
 }
 
-export function Mundo({ datos, pueblo, alCompilar }: { datos: Datos; pueblo: Pueblo; alCompilar: () => void }) {
+/** `tapias`: los muros que se ven en lugar de los del pueblo. */
+export function Mundo({ datos, pueblo, tapias = pueblo.tapias, alCompilar }: { datos: Datos; pueblo: Pueblo; tapias?: BufferGeometry[]; alCompilar: () => void }) {
   const sol = useRef<DirectionalLight>(null);
-  const { casco, entorno, edificios, detalles, tapias, urbano, mobiliario, cables, faroles, oclusion, calles, paredes, libre, obstaculos, suelo, montaje, tiempos } = pueblo;
+  const { casco, entorno, edificios, detalles, urbano, mobiliario, cables, faroles, oclusion, calles, paredes, libre, obstaculos, suelo, montaje, tiempos } = pueblo;
   const calidad = useAjustes((a) => a.calidad), relieve = useEfecto('relieve');
   const excluir = useUi((u) => u.excluir);
   const materiales = useMemo(() => materialesPueblo(!relieve), [relieve]);

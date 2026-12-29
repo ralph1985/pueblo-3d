@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
+import type { BufferGeometry } from 'three';
 import { cargarDatos, type Datos } from './datos';
 import { conEfecto, getAjustes, useAjustes, useEfecto } from './ajustes';
 import { capturarRaton, entrar, setUi, useUi } from './entrada';
@@ -32,6 +33,8 @@ export default function App() {
   const [escena, setEscena] = useState<EscenaPreparada & { pueblo: Pueblo }>();
   const [compilado, setCompilado] = useState(false);
   const alCompilar = useCallback(() => setCompilado(true), []);
+  /** Los muros sin los marcados como «No existe» en el modo campo. */
+  const [tapias, setTapias] = useState<BufferGeometry[]>();
   const inspeccionar = URL_.get('inspector') === '1';
   const datos = escena?.datos;
   const excluir = useUi((u) => u.excluir && u.dentro);
@@ -63,8 +66,8 @@ export default function App() {
           camera={{ fov: TACTIL ? 72 : 68, near: 0.1, far: 9000 }}
           // El suavizado de bordes se decide al crear el lienzo: cambiar la calidad después no lo toca.
           gl={{ antialias: getAjustes().calidad !== 'baja', powerPreference: 'high-performance', toneMapping: TONO }}>
-          <Mundo datos={escena.datos} pueblo={escena.pueblo} alCompilar={alCompilar} />
-          {(CAMPO || excluir) && <Suspense fallback={null}><CampoResalte datos={escena.datos} suelo={escena.pueblo.suelo} /></Suspense>}
+          <Mundo datos={escena.datos} pueblo={escena.pueblo} tapias={tapias} alCompilar={alCompilar} />
+          {(CAMPO || excluir) && <Suspense fallback={null}><CampoResalte datos={escena.datos} pueblo={escena.pueblo} tapias={tapias} alCambiarTapias={setTapias} /></Suspense>}
         </Canvas>
       </Vista>}
       {TACTIL || CAMPO ? <MandosTactiles /> : <RatonEscritorio />}

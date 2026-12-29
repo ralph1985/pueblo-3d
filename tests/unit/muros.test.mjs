@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { enEscena, largoDe, lineaDe, muroEn, respuestaEn, retoque, trozo, zonasSinTapias } from '../../src/campo/muros.ts';
+import { enEscena, largoDe, lineaDe, muroEn, puntoDe, respuestaEn, retoque, sinMuros, trozo, zonasSinTapias } from '../../src/campo/muros.ts';
 import { geoDe, respuestasDelEnvio } from '../../src/campo/respuestas.ts';
 import { documentoLote } from '../../src/campo/lote.ts';
 import { despejarTapias } from '../../src/modelos/tapias.ts';
@@ -50,7 +50,15 @@ test('las coordenadas sobreviven a un cambio de origen', () => {
 
 test('el retoque apunta al centro del trozo', () => {
   assert.deepEqual(retoque([18.5, 0, 20, 0, 20, 1.5]), { en: [20, 0], r: 1.5, quitar: true });
-  assert.deepEqual(retoque([3, 4], true), { en: [3, 4], r: 1, contencion: false });
+  assert.deepEqual(retoque([3, 4], true), { en: [3, 4], r: 1.5, contencion: false });
+});
+
+test('solo se esconde lo marcado como «No existe»', () => {
+  const muro = (respuesta, clase, linea) => ({ tipo: 'muro', respuesta, clase, linea });
+  const s = sinMuros([muro('no-existe', 'tapia', [6, 0, 14, 0]), muro('no-existe', 'contencion', [3, 4]), muro('no-existe', null, [9, 9]),
+    muro('distinto', 'tapia', [0, 1, 3, 1]), muro('falta', null, [1, 1]), { tipo: 'punto' }]);
+  assert.deepEqual(s, { zonas: zonasSinTapias([6, 0, 14, 0]), contencion: [[3, 4, 1.5]] });
+  assert.deepEqual(puntoDe(largo, 10), [9.99, 0]);
 });
 
 test('una respuesta se vuelve a encontrar al tocar el mismo trozo', () => {

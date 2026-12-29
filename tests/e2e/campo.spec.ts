@@ -102,12 +102,12 @@ test('modo campo: corregir, elegir casa, disparar, borrar y exportar', async ({ 
     await disparo.tap();
     await expect(page.getByRole('status', { name: 'Fotos' })).toContainText('Foto guardada');
     await disparo.tap();
-    await expect(page.getByRole('button', { name: 'Fotos · 2' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Enviar · 2' })).toBeVisible();
 
     // Lo guardado sigue ahí al recargar.
     await page.reload();
     await page.getByRole('button', { name: 'Empezar' }).tap();
-    await page.getByRole('button', { name: 'Fotos · 2' }).tap();
+    await page.getByRole('button', { name: 'Enviar · 2' }).tap();
     page.once('dialog', (d) => void d.accept());
     await page.getByRole('button', { name: /^Borrar la foto/ }).first().tap();
     await expect(page.getByRole('heading', { name: 'Fotos · 1' })).toBeVisible();
@@ -132,7 +132,7 @@ test('modo campo: corregir, elegir casa, disparar, borrar y exportar', async ({ 
     expect(Math.hypot(foto.posicion.x - foto.gps.x, foto.posicion.z - foto.gps.z)).toBeGreaterThan(0.8);
     // Exportar no borra nada.
     await page.getByRole('button', { name: 'Cerrar' }).tap();
-    await expect(page.getByRole('button', { name: 'Fotos · 1' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Enviar · 1' })).toBeVisible();
     expect(errores).toEqual([]);
     expect(fuera).toEqual([]);
   } finally { await context.close(); }
@@ -164,8 +164,8 @@ test('sin cámara o sin espacio se avisa y la maqueta sigue', async ({ browser }
     await page.getByRole('button', { name: 'Hacer foto' }).tap();
     await expect(page.getByRole('alertdialog')).toContainText('La foto no se ha guardado');
     await page.evaluate(() => (window as any).__llenar(false));
-    await page.getByRole('button', { name: 'Reintentar' }).tap();
-    await expect(page.getByRole('button', { name: 'Fotos · 1' })).toBeVisible();
+    await page.getByRole('button', { name: 'Reintentar', exact: true }).tap();
+    await expect(page.getByRole('button', { name: 'Enviar · 1' })).toBeVisible();
 
     // Al ocultar la página se apaga la cámara, y vuelve al mostrarla.
     const viva = () => page.evaluate(() => (document.querySelector('video')!.srcObject as MediaStream | null)?.getVideoTracks()[0].readyState ?? 'apagada');

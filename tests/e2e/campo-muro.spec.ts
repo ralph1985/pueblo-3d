@@ -9,7 +9,7 @@ test.use({ launchOptions: { args: [...(hardware ? ['--use-gl=angle', '--use-angl
 // Un muro delante de quien empieza, mirando al norte; a la derecha se acaba.
 const escena = { ...escenaPrueba, tapias: [[-12, -3, 0.8, -3]], tapiaTipos: [{ tipo: 'piedra', alto: 2 }] };
 
-async function abrir(browser: Browser) {
+async function abrir(browser: Browser, muros = false) {
   const context = await browser.newContext({ ...devices['iPhone 13'], permissions: ['camera'] });
   const page = await context.newPage();
   await instalarFixture(page);
@@ -17,8 +17,11 @@ async function abrir(browser: Browser) {
   const errores: string[] = [];
   page.on('pageerror', (e) => errores.push(e.message));
   await page.goto(`${scene}/?campo&go&calidad=baja`);
-  await page.getByRole('button', { name: 'Empezar' }).tap();
-  await expect(page.getByRole('button', { name: 'Hacer foto' })).toBeEnabled();
+  if (muros) await page.getByRole('button', { name: 'Solo muros, sin cámara' }).tap();
+  else {
+    await page.getByRole('button', { name: 'Empezar' }).tap();
+    await expect(page.getByRole('button', { name: 'Hacer foto' })).toBeEnabled();
+  }
   return { context, page, errores };
 }
 
@@ -28,10 +31,17 @@ async function tocar(page: Page, dx = 0, dy = 12) {
   await page.touchscreen.tap(c.x + c.width / 2 + dx, c.y + c.height / 2 + dy);
 }
 const panel = (page: Page) => page.getByRole('region', { name: 'Muro' });
+const aviso = (page: Page) => page.getByRole('status', { name: 'Fotos' });
+const fotografiar = async (page: Page) => {
+  await page.getByRole('region', { name: 'Foto del muro' }).getByRole('button', { name: 'Hacer foto' }).tap();
+  await expect(aviso(page)).toContainText('Foto guardada');
+};
+const viva = (page: Page) => page.evaluate(() => !!document.querySelector('video')!.srcObject);
+const alto = async (page: Page) => (await page.locator('.campo-maqueta').boundingBox())!.height / page.viewportSize()!.height;
 const boton = (page: Page, name: string) => panel(page).getByRole('button', { name, exact: true });
 
 async function exportar(page: Page) {
-  await page.getByRole('button', { name: /^Fotos ·/ }).tap();
+  await page.getByRole('button', { name: /^Enviar ·/ }).tap();
   await page.getByText('Opciones avanzadas').tap();
   await page.getByRole('button', { name: 'Exportar lote' }).tap();
   await expect(page.getByRole('status', { name: 'Estado del lote' })).toContainText('Lote listo');
@@ -56,13 +66,11 @@ test('tocar un muro, responder, recordarlo y exportarlo', async ({ browser }) =>
       const caja = (await b.boundingBox())!;
       expect(Math.min(caja.width, caja.height)).toBeGreaterThanOrEqual(44);
     }
-    await boton(page, 'No existe').tap();
-    await expect(panel(page)).toContainText('Anotado: no existe');
     await boton(page, 'Es distinto').tap();
     await panel(page).getByRole('combobox', { name: 'Tipo de muro' }).selectOption('verja');
     await panel(page).getByRole('textbox', { name: 'Nota sobre el muro' }).fill('es una verja');
     await boton(page, 'Guardar con foto').tap();
-    await expect(page.getByRole('status', { name: 'Fotos' })).toContainText('Foto guardada');
+    await fotografiar(page);
     await expect(panel(page)).toContainText('Anotado: es distinto');
     await boton(page, 'Cerrar').tap();
 
@@ -77,10 +85,12 @@ test('tocar un muro, responder, recordarlo y exportarlo', async ({ browser }) =>
     // Donde no hay muro dibujado: «Aquí hay un muro», con foto.
     await page.getByRole('button', { name: 'Muro', exact: true }).tap();
     await expect(page.getByText('Toca un muro en la maqueta')).toBeVisible();
-    await tocar(page, 85);
+    await tocar(page, 150);
     await expect(panel(page)).toContainText('Aquí no hay muro dibujado');
-    await boton(page, 'Aquí hay un muro (hace una foto)').tap();
+    await boton(page, 'Aquí hay un muro').tap();
     await expect(panel(page)).toContainText('Anotado: falta un muro');
+    await boton(page, 'Añadir foto').tap();
+    await fotografiar(page);
     await boton(page, 'Cerrar').tap();
 
     const lote = await exportar(page);
@@ -98,6 +108,78 @@ test('tocar un muro, responder, recordarlo y exportarlo', async ({ browser }) =>
   } finally { await context.close(); }
 });
 
+test('repaso de muros: pantalla completa sin cámara, quitar, deshacer y foto a petición', async ({ browser }) => {
+  test.setTimeout(200_000);
+  const { context, page, errores } = await abrir(browser, true);
+  try {
+    await expect(page.getByText('Toca un muro en la maqueta')).toBeVisible();
+    expect(await alto(page)).toBe(1);
+    expect(await viva(page)).toBe(false);
+    // De frente al muro no se puede pasar; quitado, sí.
+    const z = () => page.evaluate(() => (window as any).__jugador.z as number);
+    const cdp = await context.newCDPSession(page);
+    const andar = async (ms: number) => {
+      const c = (await page.getByRole('group', { name: 'Andar' }).boundingBox())!;
+      const [x, y] = [c.x + c.width / 2, c.y + c.height / 2];
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 60, id: 1 }] });
+      await page.waitForTimeout(ms);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+
+    await tocar(page);
+    await boton(page, 'Todo (13 m)').tap();
+    await boton(page, 'No existe').tap();
+    await expect(aviso(page)).toHaveText('Muro quitado');
+    await expect(panel(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Enviar · 1' })).toBeVisible();
+    await page.getByRole('button', { name: 'Deshacer' }).tap();
+    await expect(page.getByRole('button', { name: 'Enviar · 0' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Deshacer' })).toHaveCount(0);
+    await andar(6000);
+    expect(await z()).toBeGreaterThan(-3);
+
+    await tocar(page, 0, 60);
+    await boton(page, 'Todo (13 m)').tap();
+    await boton(page, 'No existe').tap();
+    await expect(aviso(page)).toHaveText('Muro quitado');
+    await expect(async () => { await andar(3000); expect(await z()).toBeLessThan(-3.5); }).toPass({ timeout: 60_000 });
+    expect(errores).toEqual([]);
+  } finally { await context.close(); }
+});
+
+test('un muro quitado se recupera tocando su marca, y la cámara solo se abre para la foto', async ({ browser }) => {
+  const { context, page, errores } = await abrir(browser, true);
+  try {
+    await tocar(page);
+    await boton(page, 'Todo (13 m)').tap();
+    await boton(page, 'No existe').tap();
+    await expect(panel(page)).toHaveCount(0);
+    // Al recargar sigue quitado.
+    await page.reload();
+    await page.getByRole('button', { name: 'Solo muros, sin cámara' }).tap();
+    await expect(page.getByRole('button', { name: 'Enviar · 1' })).toBeVisible();
+    await expect(async () => {
+      for (const dy of [215, 230, 245, 260, 275]) {
+        await tocar(page, 0, dy);
+        if (await boton(page, 'Quitar').count()) return;
+        if (await panel(page).count()) await boton(page, 'Cerrar').tap();
+      }
+      throw new Error('no se toca la marca');
+    }).toPass({ timeout: 30_000 });
+    await expect(panel(page)).toContainText('Anotado: no existe');
+    await boton(page, 'Añadir foto').tap();
+    await expect.poll(() => alto(page)).toBeLessThan(0.6);
+    await expect.poll(() => viva(page)).toBe(true);
+    await fotografiar(page);
+    await expect.poll(() => alto(page)).toBe(1);
+    expect(await viva(page)).toBe(false);
+    await boton(page, 'Quitar').tap();
+    await expect(panel(page)).toContainText('Muro elegido');
+    expect(errores).toEqual([]);
+  } finally { await context.close(); }
+});
+
 test('un envío puede llevar solo respuestas y queda marcado', async ({ browser }) => {
   const { context, page, errores } = await abrir(browser);
   try {
@@ -108,7 +190,7 @@ test('un envío puede llevar solo respuestas y queda marcado', async ({ browser 
     await tocar(page);
     await boton(page, 'Está bien').tap();
     await boton(page, 'Cerrar').tap();
-    await page.getByRole('button', { name: 'Fotos · 0' }).tap();
+    await page.getByRole('button', { name: 'Enviar · 1' }).tap();
     await expect(page.getByText('Con 1 respuesta sobre muros y otros sitios.')).toBeVisible();
     await page.getByRole('button', { name: 'Enviar por correo' }).tap();
     await page.getByRole('button', { name: 'Acepto, continuar' }).tap();
@@ -123,9 +205,9 @@ test('un envío puede llevar solo respuestas y queda marcado', async ({ browser 
     await page.getByRole('button', { name: 'Cerrar', exact: true }).tap();
     await tocar(page);
     await boton(page, 'Añadir foto').tap();
-    await expect(page.getByRole('status', { name: 'Fotos' })).toContainText('Foto guardada');
+    await fotografiar(page);
     await boton(page, 'Cerrar').tap();
-    await page.getByRole('button', { name: 'Fotos · 1' }).tap();
+    await page.getByRole('button', { name: 'Enviar · 2' }).tap();
     await expect(page.getByText('Con 1 respuesta sobre muros y otros sitios.')).toBeVisible();
     expect(errores).toEqual([]);
   } finally { await context.close(); }
@@ -152,7 +234,7 @@ test('las fotos de la primera versión del almacén siguen tras la migración', 
     }));
     await page.goto(`${scene}/?campo&go&calidad=baja`);
     await page.getByRole('button', { name: 'Empezar' }).tap();
-    await page.getByRole('button', { name: 'Fotos · 1' }).tap();
+    await page.getByRole('button', { name: 'Enviar · 1' }).tap();
     await expect(page.getByRole('dialog', { name: 'Fotos' })).toContainText('vieja');
     expect(await page.evaluate(async () => (await indexedDB.databases())[0].version)).toBe(2);
   } finally { await context.close(); }
@@ -168,7 +250,7 @@ test('otra cosa: foto y nota con su categoría', async ({ browser }) => {
     await tocar(page, -60, 55);
     await expect(page.getByText('Punto marcado. Haz la foto.')).toBeVisible();
     await page.getByRole('button', { name: 'Hacer foto' }).tap();
-    await expect(page.getByRole('button', { name: 'Fotos · 1' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Enviar · 2' })).toBeVisible();
     const lote = await exportar(page);
     expect(lote.respuestas[0]).toMatchObject({ tipo: 'punto', categoria: 'arbol', nota: 'falta un olmo' });
     expect(lote.respuestas[0].punto.z).toBeLessThan(-2);

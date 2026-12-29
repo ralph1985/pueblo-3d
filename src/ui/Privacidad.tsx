@@ -35,7 +35,7 @@ export default function Privacidad() {
       <p>Si no quieres que salga tu casa, usa «No quiero que salga mi casa» o escribe a {CONTACTO}. Cuando se publique la siguiente versión quedará como un volumen genérico, con la forma básica de los datos públicos del Catastro, y se borrarán las fotos recibidas de ella. Lo publicado antes puede seguir en el historial del proyecto. No se publica ninguna lista de quién lo ha pedido.</p>
       {hayNotas() && <p>Las notas de corrección se quedan en este navegador con el punto donde se toman, que es tu ubicación si la estás siguiendo. El botón de abajo no las borra.</p>}
       <p>Responsable: {RESPONSABLE}. Contacto: <a href={`mailto:${CONTACTO}`}>{CONTACTO}</a></p>
-      {hayFotos && <p>El botón de abajo no borra las fotos ni las respuestas que hayas guardado: se borran en «Fotos», dentro de «Fotografiar casas».</p>}
+      {hayFotos && <p>El botón de abajo no borra las fotos ni las respuestas que hayas guardado: se borran en «Enviar», dentro de «Fotografiar casas».</p>}
       <button type="button" onClick={borrar}>Borrar lo guardado</button>
       <p role="status">{borrado ? 'Borrado. Todo vuelve a su valor inicial.' : ''}</p>
     </details>

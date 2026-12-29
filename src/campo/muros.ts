@@ -9,6 +9,8 @@ import { posicionEnEscena, type OrigenEscena } from '../geografia.ts';
 export const HOLGURA = 0.35;
 /** Hasta esta distancia del toque se considera tocado un muro. */
 export const ALCANCE = 1.5;
+/** Radio que se quita de un muro de contención: se generan cada dos metros y así siempre cae alguno. */
+export const RADIO_CONTENCION = 1.5;
 /** Largos que se pueden elegir, en metros; `null` es el muro entero. */
 export const LARGOS = [3, 8, null] as const;
 
@@ -93,9 +95,20 @@ export function retoque(linea: number[], contencion = false) {
     if (resto <= s) { en = [cm(ax + ((bx - ax) * resto) / (s || 1)), cm(az + ((bz - az) * resto) / (s || 1))]; break; }
     resto -= s;
   }
-  const r = Math.max(1, cm(l / 2));
-  return contencion ? { en, r, contencion: false } : { en, r, quitar: true };
+  return contencion ? { en, r: RADIO_CONTENCION, contencion: false } : { en, r: Math.max(1, cm(l / 2)), quitar: true };
 }
+
+/** Lo que deja de verse con las respuestas «No existe». */
+export function sinMuros(respuestas: { tipo: string; respuesta?: string; clase?: string | null; linea?: number[] }[]) {
+  const no = respuestas.filter((r) => r.tipo === 'muro' && r.respuesta === 'no-existe' && r.linea);
+  return {
+    zonas: no.flatMap((r) => r.clase === 'tapia' ? zonasSinTapias(r.linea!) : []),
+    contencion: no.flatMap((r) => r.clase === 'contencion' ? [[r.linea![0], r.linea![1], RADIO_CONTENCION]] : []),
+  };
+}
+
+/** El punto del muro que queda a `s` metros de su principio. */
+export const puntoDe = (t: number[], s: number) => trozo(t, s, 0.02).slice(0, 2);
 
 /** La línea de lo seleccionado: el trozo elegido o, sin tramo propio, solo el punto. */
 export const lineaDe = (tapias: number[][], sel: { clase: string | null; x: number; z: number; muro?: number; s?: number; largo?: number | null }) =>

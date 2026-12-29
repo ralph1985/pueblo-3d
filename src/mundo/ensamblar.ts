@@ -3,7 +3,7 @@ import { caja, dentro, type Datos } from '../datos';
 import type { ModeloMunicipal } from '../modelos/contrato';
 import { Obstaculos, expulsarCopa } from '../dron/choques';
 import { mallaEdificios } from './edificios';
-import { mallaTapias } from './tapias';
+import { mallaTapias, murosPorCuadros, type SinMuros } from './tapias';
 import { mallaUrbano } from './urbano';
 import { mallaMobiliario } from './mobiliario';
 import { mallaCalles } from './calles';
@@ -43,6 +43,14 @@ export function* pasosMundo(datos: Datos, modelo?: ModeloMunicipal, conOclusion 
   const mob = mallaMobiliario(datos, suelo);
   yield marca('mobiliario'); seguir();
   const paredes = new Paredes([...ed.segmentos, ...tap.segmentos, ...urb.segmentos, ...mob.segmentos, ...troncos]);
+  /** Los muros sin los indicados, y con el paso libre donde estaban. La primera vez los hace todos. */
+  let muros = tap.segmentos, porCuadros: ReturnType<typeof murosPorCuadros> | undefined;
+  const rehacerTapias = (sin: SinMuros) => {
+    const { geometrias, segmentos } = (porCuadros ??= murosPorCuadros(datos, suelo))(sin);
+    paredes.sustituir(muros, segmentos);
+    muros = segmentos;
+    return geometrias;
+  };
   const plantas = [...datos.edificios.map(e => e.p), ...ed.plantasExtra].map(p => ({ p, b: caja(p) }));
   const enSala = (x: number, z: number) => ed.salas.some((q) => dentro(x, z, q.p));
   const enEdificio = (x: number, z: number) => !enSala(x, z) && plantas.some((q) => x >= q.b.x0 && x <= q.b.x1 && z >= q.b.z0 && z <= q.b.z1 && dentro(x, z, q.p));
@@ -91,7 +99,7 @@ export function* pasosMundo(datos: Datos, modelo?: ModeloMunicipal, conOclusion 
     mobiliario: trocear(mob.malla.geometria()),
     cables: lineas(urb.cables),
     faroles: [...urb.faroles, ...mob.faroles],
-    oclusion, paredes, libre, obstaculos, suelo,
+    oclusion, paredes, libre, obstaculos, suelo, rehacerTapias,
     montaje: performance.now() - t0, tiempos,
   };
 }

@@ -7,16 +7,16 @@ import { MATERIALES, RESPUESTAS, type Respuesta } from '../campo/respuestas';
 
 type Muro = Respuesta & { tipo: 'muro' };
 type Props = {
-  seleccion: Seleccion; respuesta?: Muro; tapias: number[][]; conCamara: boolean;
+  seleccion: Seleccion; respuesta?: Muro; tapias: number[][];
   alResponder: (r: Muro['respuesta'], extra?: { material?: Muro['material']; nota?: string }) => Promise<string | null>;
   alQuitar: (id: string) => Promise<void>;
-  alFotografiar: (respuesta: string) => Promise<void>;
 };
 
-export default function CampoMuro({ seleccion, respuesta, tapias, conCamara, alResponder, alQuitar, alFotografiar }: Props) {
+export default function CampoMuro({ seleccion, respuesta, tapias, alResponder, alQuitar }: Props) {
   const [distinto, setDistinto] = useState(false);
   const [material, setMaterial] = useState<keyof typeof MATERIALES>(respuesta?.material ?? 'piedra');
   const [nota, setNota] = useState(respuesta?.nota ?? '');
+  const fotografiar = (id: string) => setCasa({ fotoDe: id });
   const cerrar = () => setCasa({ muro: undefined });
   const sel = seleccion.clase === 'tapia' ? seleccion : null;
   const total = sel ? Math.round(largoDe(tapias[sel.muro])) : 0;
@@ -24,11 +24,7 @@ export default function CampoMuro({ seleccion, respuesta, tapias, conCamara, alR
     const id = await alResponder('distinto', { material, nota });
     if (!id) return;
     setDistinto(false);
-    if (foto) await alFotografiar(id);
-  };
-  const falta = async () => {
-    const id = await alResponder('falta');
-    if (id) await alFotografiar(id);
+    if (foto) fotografiar(id);
   };
   const titulo = seleccion.clase === null && !respuesta ? 'Aquí no hay muro dibujado'
     : distinto ? '¿Cómo es?' : respuesta ? `Anotado: ${RESPUESTAS[respuesta.respuesta].toLowerCase()}` : 'Muro elegido';
@@ -42,14 +38,14 @@ export default function CampoMuro({ seleccion, respuesta, tapias, conCamara, alR
         <input type="text" aria-label="Nota sobre el muro" placeholder="Nota (opcional)" value={nota} enterKeyHint="done"
           onChange={(e) => setNota(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
         <div className="campo-fila">
-          <button type="button" className="principal" disabled={!conCamara} onClick={() => void guardarDistinto(true)}>Guardar con foto</button>
+          <button type="button" className="principal" onClick={() => void guardarDistinto(true)}>Guardar con foto</button>
           <button type="button" onClick={() => void guardarDistinto(false)}>Sin foto</button>
         </div>
       </> : seleccion.clase === null ? (
         respuesta ? <div className="campo-fila">
-          <button type="button" disabled={!conCamara} onClick={() => void alFotografiar(respuesta.id)}>Otra foto</button>
+          <button type="button" onClick={() => fotografiar(respuesta.id)}>Añadir foto</button>
           <button type="button" onClick={() => void alQuitar(respuesta.id)}>Quitar</button>
-        </div> : <button type="button" className="principal" disabled={!conCamara} onClick={() => void falta()}>Aquí hay un muro (hace una foto)</button>
+        </div> : <button type="button" className="principal" onClick={() => void alResponder('falta')}>Aquí hay un muro</button>
       ) : <>
         {sel && !respuesta && (
           <div className="campo-segmentos" role="group" aria-label="Cuánto muro">
@@ -64,7 +60,7 @@ export default function CampoMuro({ seleccion, respuesta, tapias, conCamara, alR
           <button type="button" aria-pressed={respuesta?.respuesta === 'bien'} onClick={() => void alResponder('bien')}>Está bien</button>
         </div>
         {respuesta && <div className="campo-fila">
-          <button type="button" disabled={!conCamara} onClick={() => void alFotografiar(respuesta.id)}>Añadir foto</button>
+          <button type="button" onClick={() => fotografiar(respuesta.id)}>Añadir foto</button>
           <button type="button" onClick={() => void alQuitar(respuesta.id)}>Quitar</button>
         </div>}
       </>}

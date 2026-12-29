@@ -68,7 +68,7 @@ async function sembrar(page: Page, mb: number[], ancho = 320, alto = 240) {
 
 async function abrir(page: Page, n: number) {
   await page.getByRole('button', { name: 'Empezar' }).tap();
-  await page.getByRole('button', { name: `Fotos · ${n}` }).tap();
+  await page.getByRole('button', { name: `Enviar · ${n}` }).tap();
 }
 const hoja = (page: Page) => page.getByRole('dialog', { name: 'Fotos' });
 const estado = (page: Page, nombre: string) => hoja(page).getByRole('status', { name: nombre });
@@ -124,7 +124,7 @@ test('aceptar, compartir un correo y dejar el resto pendiente; marcar y borrar l
 
     // La marca y la aceptación se recuerdan.
     await page.reload();
-    await abrir(page, 3);
+    await abrir(page, 0);
     await expect(hoja(page).getByText(/Compartida el/)).toHaveCount(3);
     await hoja(page).getByRole('checkbox').check();
     await boton(page, 'Enviar por correo').tap();
@@ -174,7 +174,7 @@ test('desde la tercera foto de una casa se avisa, y al llegar a quince sin envia
     await expect(page.locator('.campo-casa p')).toContainText('muro-prueba');
     for (let n = 13; n <= 14; n++) {
       await disparo.tap();
-      await expect(page.getByRole('button', { name: `Fotos · ${n}` })).toBeVisible();
+      await expect(page.getByRole('button', { name: `Enviar · ${n}` })).toBeVisible();
     }
     await expect(aviso).not.toContainText('de esta casa');
     await disparo.tap();

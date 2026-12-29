@@ -9,7 +9,7 @@ import { EQUIPO } from '../parametros';
 import CampoPlano, { ASPECTO, useCapaPlano, type AvanceCargado } from './CampoPlano';
 import { contar, MAXIMO_FOTOS, porEnviar } from '../campo/envio';
 import { borrarFotos, borrarRespuestas, guardarFoto, guardarRespuesta, leerImagen, listarFotos, listarRespuestas, marcarCompartidas } from '../campo/fotos';
-import { lineaDe, muroEn, respuestaEn } from '../campo/muros';
+import { largoDe, lineaDe, muroEn, puntoDe, respuestaEn } from '../campo/muros';
 import { CATEGORIAS, geoDe, idNuevo, lugar, RESPUESTAS, type Respuesta } from '../campo/respuestas';
 import CampoMuro from './CampoMuro';
 import { archivoDe, crearFicha, documentoLote, referenciaDe, type Ficha } from '../campo/lote';
@@ -131,11 +131,15 @@ function useMaqueta(escena: Escena | undefined, activo: boolean) {
       if (!r || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
       const visto = mirada.leer?.(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
       if (!visto?.punto) return;
-      const [x, , z] = visto.punto, enMuro = getCasa().modo === 'muro';
+      let [x, , z] = visto.punto;
+      const enMuro = getCasa().modo === 'muro';
+      if (getCasa().fotoDe) return;
       if (getCasa().modo === 'otro') { setCasa({ punto: { x, z } }); return; }
       // Tocar un muro lo elige también desde el modo casa.
       if (visto.tapia || enMuro) {
-        const cerca = muroEn(escena?.datos.tapias ?? [], x, z, visto.tapia ? 1.5 : 0.8);
+        const tapias = escena?.datos.tapias ?? [], cerca = muroEn(tapias, x, z, visto.tapia ? 1.5 : 0.8);
+        // Un muro ya quitado se toca en el suelo: el punto se lleva a su línea para dar con la respuesta.
+        if (cerca && !visto.tapia) [x, z] = puntoDe(tapias[cerca.muro], cerca.s);
         setCasa({ modo: 'muro', muro: cerca ? { clase: 'tapia', muro: cerca.muro, s: cerca.s, largo: 8, x, z } : { clase: visto.tapia ? 'contencion' : null, x, z } });
       } else if (visto.edificio) { elegidaEn = { x: entrada.x, z: entrada.z }; setCasa({ tocada: visto.edificio }); }
     };
@@ -270,10 +274,15 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
   const error = useUi((u) => u.error), tapado = useUi((u) => u.mapa || u.panel), guiado = useUi((u) => u.guiado);
   const [iniciado, setIniciado] = useState(false);
   const activo = iniciado && dentro;
-  const { video, estado, reintentar } = useCamara(activo);
+  const modo = useCasa((c) => c.modo), fotoDe = useCasa((c) => c.fotoDe);
+  // Los muros se repasan a pantalla completa y sin cámara, salvo para hacerles una foto.
+  const entera = modo === 'muro' && !fotoDe;
+  const { video, estado, reintentar } = useCamara(activo && !entera);
   const { mando, centrar } = useMaqueta(escena, activo);
   const [fotos, setFotos] = useState<Ficha[]>([]);
   const [aviso, setAviso] = useState('');
+  /** Lo último quitado, mientras siga a la vista su aviso. */
+  const [deshacer, setDeshacer] = useState<{ texto: string; id: string; antes?: Respuesta } | null>(null);
   const [nota, setNota] = useState<string | null>(null);
   const [lista, setLista] = useState(false);
   const [pendiente, setPendiente] = useState<{ ficha: Ficha; jpeg: ArrayBuffer } | null>(null);
@@ -284,6 +293,10 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
     return () => document.documentElement.classList.remove('campo');
   }, []);
   useEffect(() => {
+    document.documentElement.classList.toggle('campo-entera', activo && entera);
+    return () => document.documentElement.classList.remove('campo-entera');
+  }, [activo, entera]);
+  useEffect(() => {
     listarFotos(municipio).then(setFotos, () => setAviso('Este navegador no deja guardar fotos.'));
   }, [municipio]);
   const publicado = useAvance(archivo, escena, municipio);
@@ -291,7 +304,7 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
   const propias = useMemo(() => new Set(fotos.flatMap((f) => f.referencia ?? [])), [fotos]);
   useCapaPlano(refs, publicado, propias, EQUIPO);
   const enPlano = useUi((u) => u.mapa && !u.panel);
-  const modo = useCasa((c) => c.modo), muro = useCasa((c) => c.muro), respuestas = useCasa((c) => c.respuestas), punto = useCasa((c) => c.punto);
+  const muro = useCasa((c) => c.muro), respuestas = useCasa((c) => c.respuestas), punto = useCasa((c) => c.punto);
   const [categoria, setCategoria] = useState<keyof typeof CATEGORIAS>('parque');
   useEffect(() => {
     listarRespuestas(municipio).then((r) => setCasa({ respuestas: r }), () => {});
@@ -325,7 +338,7 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
       const misma = ficha.referencia ? fotos.filter((x) => x.referencia === ficha.referencia).length + 1 : 0;
       const sinEnviar = fotos.filter((x) => !x.compartida).length + 1;
       setAviso(`Foto guardada${ficha.referencia ? ` · ${ficha.referencia}` : ''}${
-        sinEnviar === MAXIMO_FOTOS ? `. Ya van ${MAXIMO_FOTOS} sin enviar: mándalas desde «Fotos».`
+        sinEnviar === MAXIMO_FOTOS ? `. Ya van ${MAXIMO_FOTOS} sin enviar: mándalas desde «Enviar».`
           : misma >= BASTAN ? `. Ya van ${misma} de esta casa: no hacen falta muchas más.` : ''}`);
     } catch {
       setPendiente({ ficha, jpeg });
@@ -345,7 +358,13 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
     try {
       await guardarRespuesta(r);
       setCasa({ respuestas: [...getCasa().respuestas.filter((x) => x.id !== r.id), r] });
-      setAviso(`Anotado: ${RESPUESTAS[respuesta].toLowerCase()}`);
+      if (respuesta === 'no-existe') {
+        // Se cierra solo, para seguir con el siguiente.
+        const texto = muro.clase === 'tapia' && muro.largo && muro.largo < largoDe(datos.tapias![muro.muro]) - 0.5 ? 'Trozo de muro quitado' : 'Muro quitado';
+        setDeshacer({ texto, id: r.id, antes: elegida });
+        setAviso(texto);
+        setCasa({ muro: undefined });
+      } else setAviso(`Anotado: ${RESPUESTAS[respuesta].toLowerCase()}`);
       return r.id;
     } catch {
       setAviso('No se ha podido guardar la respuesta.');
@@ -358,6 +377,16 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
       setCasa({ respuestas: getCasa().respuestas.filter((x) => x.id !== id) });
       setAviso('Respuesta quitada');
     } catch { setAviso('No se ha podido quitar.'); }
+  };
+
+  const volverAtras = async () => {
+    if (!deshacer) return;
+    const { id, antes } = deshacer;
+    try {
+      await (antes ? guardarRespuesta(antes) : borrarRespuestas([id]));
+      setCasa({ respuestas: getCasa().respuestas.flatMap((x) => x.id !== id ? [x] : antes ? [antes] : []) });
+      setAviso('Como estaba');
+    } catch { setAviso('No se ha podido deshacer.'); }
   };
 
   /** Foto y nota de un parque, un árbol o lo que sea: en el punto tocado o, sin él, donde se está. */
@@ -395,6 +424,7 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
     try {
       await guardar(ficha, await capturar(v));
       setNota(null);
+      setCasa({ fotoDe: undefined });
     } catch {
       setAviso('No se ha podido hacer la foto. Prueba otra vez.');
     } finally { setOcupado(false); }
@@ -408,15 +438,24 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
           <p>Ayuda a que la maqueta del pueblo se parezca más a la de verdad: haz fotos a las fachadas y envíalas por correo.</p>
           <p>Verás la cámara y la maqueta a la vez. El navegador pedirá permiso para la orientación, la ubicación y la cámara.</p>
           <p>{PRIVACIDAD}</p>
+          <div className="campo-empezar">
           <button type="button" disabled={!cargado} onClick={empezar}>
             {error ? 'No se ha podido cargar el pueblo' : !cargado ? `Cargando ${Math.round(avance * 100)} %` : iniciado ? 'Continuar' : 'Empezar'}
           </button>
+          {!iniciado && !error && <button type="button" className="secundario" disabled={!cargado} onClick={() => { setCasa({ modo: 'muro' }); empezar(); }}>Solo muros, sin cámara</button>}
+          </div>
           <a href={salida()}>Volver a la maqueta</a>
         </div>
       </div>
     );
   }
 
+  const avisos = (
+    <div className="campo-aviso">
+      <p role="status" aria-label="Fotos">{aviso}</p>
+      {deshacer && aviso === deshacer.texto && <button type="button" onClick={() => void volverAtras()}>Deshacer</button>}
+    </div>
+  );
   return (
     <>
       <section className="campo-camara" aria-label="Cámara">
@@ -434,11 +473,11 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
           <div className="campo-arriba">
             <div className="campo-segmentos campo-modos" role="group" aria-label="Qué vas a anotar">
               {(Object.keys(MODOS) as (keyof typeof MODOS)[]).map((m) => (
-                <button type="button" key={m} aria-pressed={modo === m} onClick={() => { setCasa({ modo: m, muro: undefined, punto: undefined }); setAviso(''); }}>{MODOS[m]}</button>
+                <button type="button" key={m} aria-pressed={modo === m} onClick={() => { setCasa({ modo: m, muro: undefined, punto: undefined, fotoDe: undefined }); setAviso(''); }}>{MODOS[m]}</button>
               ))}
             </div>
             {modo === 'casa' && <Casa refs={refs} avance={publicado} />}
-            {modo === 'muro' && !muro && <p className="campo-pista">Toca un muro en la maqueta. Si falta uno, toca dónde está.</p>}
+            {entera && !muro && aviso !== deshacer?.texto && <p className="campo-pista">Toca un muro en la maqueta. Si falta uno, toca dónde está.</p>}
             {modo === 'otro' && (
               <div className="campo-sitio">
                 <select aria-label="Qué es" value={categoria} onChange={(e) => setCategoria(e.target.value as keyof typeof CATEGORIAS)}>
@@ -448,24 +487,32 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
               </div>
             )}
             <Permisos />
+            {entera && avisos}
           </div>
-          {nota !== null && (
+          {nota !== null && modo !== 'muro' && (
             <label className="campo-nota">Nota para la próxima foto
               <input type="text" value={nota} onChange={(e) => setNota(e.target.value)} autoFocus enterKeyHint="done"
                 onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
             </label>
           )}
-          <p className="campo-aviso" role="status" aria-label="Fotos">{aviso}</p>
-          {modo === 'muro' && muro ? (
-            <CampoMuro key={`${muro.x},${muro.z}`} seleccion={muro} respuesta={elegida?.tipo === 'muro' ? elegida : undefined} tapias={escena?.datos.tapias ?? []}
-              conCamara={estado === 'activa' && !ocupado && !pendiente} alResponder={responder} alQuitar={quitar} alFotografiar={disparar} />
+          {!entera && avisos}
+          {fotoDe ? (
+            <section className="campo-muro" aria-label="Foto del muro">
+              <header><strong>Foto del muro</strong></header>
+              <div className="campo-fila">
+                <button type="button" className="principal" disabled={estado !== 'activa' || ocupado || !!pendiente} onClick={() => void disparar(fotoDe)}>Hacer foto</button>
+                <button type="button" onClick={() => { setCasa({ fotoDe: undefined }); setAviso(''); }}>Cancelar</button>
+              </div>
+            </section>
+          ) : modo === 'muro' && muro ? (
+            <CampoMuro key={`${muro.x},${muro.z}`} seleccion={muro} respuesta={elegida?.tipo === 'muro' ? elegida : undefined} tapias={escena?.datos.tapias ?? []} alResponder={responder} alQuitar={quitar} />
           ) : <>
           <Palanca mando={mando} />
           {modo !== 'muro' && <button type="button" className="campo-disparo" aria-label="Hacer foto" disabled={estado !== 'activa' || ocupado || !!pendiente} onClick={() => void (modo === 'otro' ? anotarSitio() : disparar())} />}
           <div className="campo-botones">
-            <button type="button" aria-expanded={nota !== null} onClick={() => setNota(nota === null ? '' : null)}>{nota?.trim() ? 'Nota ✓' : 'Nota'}</button>
+            {modo !== 'muro' && <button type="button" aria-expanded={nota !== null} onClick={() => setNota(nota === null ? '' : null)}>{nota?.trim() ? 'Nota ✓' : 'Nota'}</button>}
             <button type="button" onClick={centrar} title={guiado ? 'Quita las correcciones de posición y rumbo' : 'Quita la corrección del rumbo'}>Centrar</button>
-            <button type="button" className={fotos.filter((f) => !f.compartida).length >= MAXIMO_FOTOS ? 'campo-toca-enviar' : undefined} onClick={() => setLista(true)}>Fotos · {fotos.length}</button>
+            <button type="button" className={fotos.filter((f) => !f.compartida).length >= MAXIMO_FOTOS ? 'campo-toca-enviar' : undefined} onClick={() => setLista(true)}>Enviar · {porEnviar(fotos, false).length + porEnviar(respuestas, false).length}</button>
           </div>
           </>}
         </div>
@@ -539,11 +586,11 @@ function Lista({ municipio, pueblo, datos, fotos, respuestas, alCerrar, alBorrar
     <div className="campo-fondo">
       <div className="campo-hoja" role="dialog" aria-modal="true" aria-label="Fotos">
         {enviando ? <CampoEnvio municipio={municipio} pueblo={pueblo} origen={datos.origen} fotos={enviando} todasLasFotos={fotos} respuestas={porMandar} alVolver={() => setEnviando(null)} alCompartir={alCompartir} /> : <>
-          <header><h2>Fotos · {fotos.length}</h2><button type="button" onClick={alCerrar}>Cerrar</button></header>
+          <header><h2>{respuestas.length ? [fotos.length && contar(fotos.length, 'foto'), contar(respuestas.length, 'respuesta')].filter(Boolean).join(' y ') : `Fotos · ${fotos.length}`}</h2><button type="button" onClick={alCerrar}>Cerrar</button></header>
           <p>{PRIVACIDAD}</p>
           <button type="button" className="principal" disabled={!elegidas.length && !porMandar.length} onClick={() => setEnviando(elegidas)}>Enviar por correo</button>
           {porMandar.length > 0 && <p>Con {contar(porMandar.length, 'respuesta')} sobre muros y otros sitios.</p>}
-          <p>{!fotos.length ? 'Todavía no hay fotos.' : !elegidas.length ? 'Ya has compartido todas las fotos.' : elegidas.length > MAXIMO_FOTOS ? `Hay ${elegidas.length}. Cada correo lleva como mucho ${MAXIMO_FOTOS}: las demás esperan al siguiente.`
+          <p>{!fotos.length ? (respuestas.length ? '' : 'Todavía no hay fotos.') : !elegidas.length ? 'Ya has compartido todas las fotos.' : elegidas.length > MAXIMO_FOTOS ? `Hay ${elegidas.length}. Cada correo lleva como mucho ${MAXIMO_FOTOS}: las demás esperan al siguiente.`
             : elegidas.length === 1 ? 'Se enviará 1 foto.' : `Se enviarán ${elegidas.length} fotos.`}</p>
           {compartidas.length + enviadas.length > 0 && <>
             <label className="campo-casilla"><input type="checkbox" checked={todas} onChange={(e) => setTodas(e.target.checked)} />Incluir lo ya compartido ({compartidas.length + enviadas.length})</label>

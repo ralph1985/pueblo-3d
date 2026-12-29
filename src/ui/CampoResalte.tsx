@@ -1,13 +1,18 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
-import { BufferGeometry, DoubleSide, Float32BufferAttribute, type PerspectiveCamera } from 'three';
+import { BufferGeometry, type DirectionalLight, DoubleSide, Float32BufferAttribute, type PerspectiveCamera } from 'three';
 import type { Datos } from '../datos';
 import { useCasa } from '../campo/estado';
-import { lineaDe } from '../campo/muros';
+import { CAMPO } from '../parametros';
+import { lineaDe, sinMuros } from '../campo/muros';
 import { alero } from '../mundo/edificios';
+import type { Pueblo } from '../mundo/ensamblar';
 
 /** Marca en la maqueta la casa elegida: un velo sobre sus paredes y el contorno, visible a través de lo demás. */
-export default function CampoResalte({ datos, suelo }: { datos: Datos; suelo: (x: number, z: number) => number }) {
+type Props = { datos: Datos; pueblo: Pueblo; tapias?: BufferGeometry[]; alCambiarTapias: (t?: BufferGeometry[]) => void };
+export default function CampoResalte({ datos, pueblo, tapias, alCambiarTapias }: Props) {
+  useSinMuros(pueblo, tapias, alCambiarTapias);
+  const { suelo } = pueblo;
   const id = useCasa((c) => c.modo === 'casa' ? c.tocada ?? c.delante : undefined);
   const geometrias = useMemo(() => {
     const e = datos.edificios.find((b) => b.id === id);
@@ -41,14 +46,33 @@ export default function CampoResalte({ datos, suelo }: { datos: Datos; suelo: (x
   );
 }
 
-const COLORES = { sel: '#ffb020', 'no-existe': '#e0301e', distinto: '#7c4dd6', bien: '#1a8a4a', falta: '#1668c7' } as const;
-const ALTO = 2.4, ANCHO = 0.34;
-/** Parte de la altura de la maqueta que sube la imagen con el panel del muro abierto. */
-const SUBIR = 0.26;
+/** Esconde los muros marcados como «No existe» mientras lo estén. Los datos no cambian. */
+function useSinMuros(pueblo: Pueblo, tapias: BufferGeometry[] | undefined, alCambiar: Props['alCambiarTapias']) {
+  const respuestas = useCasa((c) => c.respuestas), scene = useThree((s) => s.scene);
+  const clave = useMemo(() => JSON.stringify(sinMuros(respuestas)), [respuestas]);
+  const vistas = useRef(pueblo.tapias);
+  // Se preparan ya al entrar, detrás de la bienvenida, para que quitar el primero no espere.
+  useEffect(() => { if (CAMPO) alCambiar(pueblo.rehacerTapias(JSON.parse(clave))); }, [clave, pueblo, alCambiar]);
+  // Las que ya no se ven sueltan su memoria de vídeo; las de otros cuadros son las mismas y siguen.
+  useEffect(() => {
+    if (!tapias) return;
+    const siguen = new Set(tapias);
+    for (const g of vistas.current) if (!siguen.has(g)) g.dispose();
+    vistas.current = tapias;
+  }, [tapias]);
+  // Las sombras solo se rehacen al moverse: sin esto quedaría la del muro quitado.
+  useEffect(() => { if (tapias) scene.traverse((o) => { if ((o as DirectionalLight).isDirectionalLight) (o as DirectionalLight).shadow.needsUpdate = true; }); }, [tapias, scene]);
+}
 
-/** Un velo a cada lado del trozo y su contorno; «no existe» va además tachado. Sin línea, un poste. */
+const COLORES = { sel: '#ffb020', 'no-existe': '#e0301e', distinto: '#7c4dd6', bien: '#1a8a4a', falta: '#1668c7' } as const;
+/** Lo quitado se marca a ras de suelo, para ver lo que hay detrás. */
+const ALTO = 2.4, RAS = 0.12, ANCHO = 0.34;
+/** Lo que sube la imagen con el panel del muro abierto: píxeles y, como mucho, parte de la altura. */
+const SUBIR = 110, SUBIR_MAX = 0.26;
+
+/** Un velo a cada lado del trozo y su contorno; «no existe» va a ras de suelo y tachado. Sin línea, un poste. */
 function velo(linea: number[], tachado: boolean, suelo: (x: number, z: number) => number) {
-  const caras: number[] = [], lineas: number[] = [];
+  const caras: number[] = [], lineas: number[] = [], alto = tachado ? RAS : ALTO;
   if (linea.length === 2) {
     const [x, z] = linea, y = suelo(x, z), r = 0.5;
     lineas.push(x, y, z, x, y + 3, z, x - r, y + 3, z, x + r, y + 3, z, x, y + 3, z - r, x, y + 3, z + r);
@@ -63,10 +87,15 @@ function velo(linea: number[], tachado: boolean, suelo: (x: number, z: number) =
       const y0 = suelo(x0, z0), y1 = suelo(x1, z1);
       for (const s of [ANCHO, -ANCHO]) {
         const nx = ((bz - az) / l) * s, nz = (-(bx - ax) / l) * s;
-        const a = [x0 + nx, y0, z0 + nz], b = [x1 + nx, y1, z1 + nz], c = [x1 + nx, y1 + ALTO, z1 + nz], d = [x0 + nx, y0 + ALTO, z0 + nz];
+        const a = [x0 + nx, y0, z0 + nz], b = [x1 + nx, y1, z1 + nz], c = [x1 + nx, y1 + alto, z1 + nz], d = [x0 + nx, y0 + alto, z0 + nz];
         caras.push(...a, ...b, ...c, ...a, ...c, ...d);
         lineas.push(...d, ...c, ...a, ...b);
-        if (tachado) lineas.push(...a, ...c, ...b, ...d);
+      }
+      if (tachado) {
+        const en = (x: number, y: number, z: number, s: number) => [x + ((bz - az) / l) * s, y + RAS, z - ((bx - ax) / l) * s];
+        const [p, q, r, t] = [en(x0, y0, z0, ANCHO), en(x1, y1, z1, ANCHO), en(x1, y1, z1, -ANCHO), en(x0, y0, z0, -ANCHO)];
+        caras.push(...p, ...q, ...r, ...p, ...r, ...t);
+        lineas.push(...p, ...r, ...q, ...t);
       }
     }
   }
@@ -90,7 +119,7 @@ function Muros({ datos, suelo }: { datos: Datos; suelo: (x: number, z: number) =
   const hayPanel = !!sel;
   useEffect(() => {
     if (!hayPanel) return;
-    camara.setViewOffset(width, height, 0, height * SUBIR, width, height);
+    camara.setViewOffset(width, height, 0, Math.min(SUBIR, height * SUBIR_MAX), width, height);
     return () => camara.clearViewOffset();
   }, [camara, width, height, hayPanel]);
   return <>{velos.map((v) => (
