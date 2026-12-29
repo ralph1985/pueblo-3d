@@ -42,6 +42,8 @@
 .ajustes .ajustes-enlace { border-top: 1px solid var(--control); border-radius: 0; padding: 0; min-height: 52px; font-size: 14px; }
 .ajustes-enlace .icono { width: 20px; height: 20px; }
 .ajustes .ajustes-hoja { justify-content: space-between; }
+.ajustes .ajustes-fuera { font-weight: 500; color: inherit; text-decoration: none; }
+.ajustes a:focus-visible { outline: 2px solid var(--tinta); outline-offset: -2px; }
 .ajustes .ajustes-version { margin: 6px 0 0; font-size: 12px; text-align: center; }
 /* Apartados a panel completo: novedades y créditos. */
 .ajustes header h2 { margin-right: auto; }

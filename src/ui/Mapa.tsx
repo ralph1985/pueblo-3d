@@ -59,16 +59,17 @@ export function Mapa({ datos }: { datos: Datos }) {
       g.clearRect(0, 0, w, h);
       const px = entrada.x - c.x0, pz = entrada.z - c.z0;
       let esc: number, ox: number, oz: number;
-      if (grande) {
+      const entero = grande && !entrada.planoAncho;
+      if (entero) {
         esc = Math.min(w / plano.width, h / plano.height);
         ox = (w - plano.width * esc) / 2; oz = (h - plano.height * esc) / 2;
       } else {
-        esc = w / 220;
+        esc = w / (grande ? entrada.planoAncho! : 220);
         ox = w / 2 - px * esc; oz = h / 2 - pz * esc;
       }
       g.imageSmoothingEnabled = true;
       g.drawImage(plano, ox, oz, plano.width * esc, plano.height * esc);
-      if (grande && w > 8) {
+      if (entero && !entrada.planoSinNombres && w > 8) {
         g.font = '600 13px system-ui, sans-serif'; g.textAlign = 'center';
         const anchoMaximo = w - 8;
         const puntos = pois.map((p) => ({ x: ox + (p.x - c.x0) * esc, y: oz + (p.z - c.z0) * esc }));
@@ -85,6 +86,7 @@ export function Mapa({ datos }: { datos: Datos }) {
           g.fillText(pois[i].nombre, r.x, r.y, anchoMaximo);
         });
       }
+      entrada.capa?.(g, esc, ox - c.x0 * esc, oz - c.z0 * esc);
       const x = ox + px * esc, y = oz + pz * esc;
       g.save(); g.translate(x, y); g.rotate(-entrada.yaw);
       g.fillStyle = '#d2452f'; g.strokeStyle = '#fff'; g.lineWidth = 2;
@@ -106,13 +108,21 @@ export function Mapa({ datos }: { datos: Datos }) {
     <>
       <div className={grande ? 'mapa grande' : 'mapa'} role="button" tabIndex={panel ? -1 : 0}
         aria-label={grande ? 'Cerrar plano' : 'Abrir plano'} aria-expanded={grande}
-        onPointerDown={parar} onClick={() => setUi({ mapa: !grande })}
+        onPointerDown={parar} onClick={(e) => {
+          // `detail` es 0 con el teclado, que solo abre y cierra.
+          if (grande && e.detail && entrada.alTocarPlano) {
+            const r = ref.current!.getBoundingClientRect(), esc = Math.min(r.width / plano.width, r.height / plano.height);
+            entrada.alTocarPlano((e.clientX - r.left - (r.width - plano.width * esc) / 2) / esc + datos.casco.x0,
+              (e.clientY - r.top - (r.height - plano.height * esc) / 2) / esc + datos.casco.z0);
+          }
+          setUi({ mapa: !grande });
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setUi({ mapa: !grande }); }
         }}>
         <canvas ref={ref} />
         {!grande && <span className="norte">N</span>}
-        {grande && <span className="cerrar">{TACTIL ? 'Toca para cerrar' : 'Clic o M para cerrar'}</span>}
+        {grande && <span className="cerrar">{entrada.alTocarPlano ? TACTIL ? 'Toca tu casa' : 'Haz clic en tu casa' : TACTIL ? 'Toca para cerrar' : 'Clic o M para cerrar'}</span>}
       </div>
       <div className={dron ? 'botones en-dron' : 'botones'}>
         {boton(aereo || dron ? 'andar' : 'aerea', aereo || dron ? `Bajar a la calle${atajo(dron ? 'F' : 'V')}` : `Vista aérea${atajo('V')}`,

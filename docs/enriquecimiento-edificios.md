@@ -64,3 +64,48 @@ El recurso es opcional, con límite de carga y comprobación de cada parte. La c
 - El inspector indica qué atributos documentados se aplican en la vista actual. El informe separa documentación y aplicación en el modo enriquecido predeterminado. Comparte las reglas de elegibilidad del visor, con exclusión de las partes reservadas por modelos municipales o LiDAR. Usa la fuente **principal** de cada atributo. Una parte con LiDAR y fotografía puede figurar en ambas categorías. El plano indica un estado prioritario para que los colores sigan siendo legibles.
 
 Para abrir el primer lote en Palomares, parte de sus insumos cartográficos, crea su catálogo, protege las referencias de su iglesia personalizada y comprueba la escena sin inventario antes de registrar las primeras fichas. Para próximos vuelos, cubre los sectores con mayor número de fichas pendientes y añade vistas oblicuas de esquina y del lado opuesto de las fachadas. Combina pasadas con solapamiento y desplazamiento real de la cámara.
+
+## Fotos que llegan del modo campo
+
+El modo campo (`?campo`, «Fotografiar casas» en los ajustes) exporta las fotos con un `lote.json` (`tipo: pueblo-3d/lote-campo`, `version: 1`) que lleva el municipio, el origen de la escena y, por foto, archivo, referencia, parte, posición, rumbo, vista, lectura del GPS y nota. Llegan por correo de tres formas:
+
+- Un ZIP con las fotos en `fotos/`.
+- En los navegadores que no comparten ZIP, las fotos sueltas (nueve como mucho) y un `.txt` con el mismo JSON, donde `archivo` es el nombre sin carpeta.
+- Un ZIP descargado y adjuntado a mano.
+
+Cada envío es un solo correo, con 15 fotos como mucho y menos de 18 MB. Las fotos viajan reducidas a 2500 px de lado mayor: en esos casos `ancho` y `alto` son los de la copia y `original` guarda las medidas y los bytes de la que sigue en el móvil. «Guardar o compartir el ZIP», en las opciones avanzadas, lleva todas las originales.
+
+Guarda los originales fuera de Git. Quien envía autoriza a usar las fotos para mejorar la maqueta, no a publicarlas, y puede retirarlas escribiendo a la dirección de contacto.
+
+El apartado de privacidad de la web compromete a dos cosas:
+
+- Una persona mira cada foto antes de pasarla a cualquier herramienta de inteligencia artificial, y borra o recorta las que muestren personas reconocibles o matrículas. Un agente no abre un lote recibido hasta que Rafa confirme esa revisión.
+- Las fotos, el correo y sus copias se borran como mucho 12 meses después de recibirlos. Anota la fecha de llegada junto a los originales. El catálogo de huellas y las observaciones se conservan.
+
+## Avance del pueblo
+
+`public/data/<avance>.json`, declarado como `estadoCampo` en `config.json`, es opcional y apunta referencias catastrales en tres listas: `terminadas`, `propuestas` y `conFotos`. El resto está sin datos. Terminada significa aprobada a mano: ni los datos del inventario ni su confianza bastan. Los edificios con modelo propio ya validado se apuntan igual, uno a uno.
+
+```sh
+node scripts/estado-campo.mjs public/data/pueblo.json config.json public/data/estado-campo.json
+node scripts/estado-campo.mjs public/data/pueblo.json config.json public/data/estado-campo.json terminada REF1 REF2
+node scripts/estado-campo.mjs public/data/pueblo.json config.json public/data/estado-campo.json quitar REF1
+npm run validate:models
+```
+
+El contador llama casa a la referencia con uso residencial en el Catastro; naves, almacenes y demás van aparte. En `?campo` los vecinos ven «Ya está» o «Faltan fotos»; `?campo=equipo` enseña los cuatro estados. El archivo es público.
+
+Quien pide no salir no tiene estado propio ni lista: su referencia se quita con `quitar` y queda como cualquier casa sin datos. No la marques como terminada.
+
+## Respuestas sobre muros y otros sitios
+
+El lote puede llevar `respuestas` (con `formatoRespuestas: 1`), y entonces quizá ninguna foto. Cada una tiene `id`, `tipo`, `fecha`, `nota` y `punto` (metros de la escena y coordenadas). En las de `tipo: muro`, `respuesta` es `no-existe`, `distinto`, `bien` o `falta`; `clase` es `tapia`, `contencion` o nula; `linea` es el trozo tocado en metros de la escena y `geo` el mismo en coordenadas; `material` acompaña a `distinto`. Las de `tipo: punto` llevan `categoria` (`parque`, `arbol`, `mobiliario`, `calle` u `otro`). Las fotos de una respuesta llevan su `id` en `respuesta`.
+
+En el móvil de quien responde, lo marcado como `no-existe` deja de verse con la misma función que usa `sinTapias`; los datos no cambian. Nada se aplica solo: se aplica lo que se apruebe. Los tramos no tienen identificador, así que se trabaja con la línea. `zonasSinTapias(linea)` de `src/campo/muros.ts` da los polígonos para `sinTapias`, estrechos para no llevarse otro muro (si el origen ha cambiado, antes `enEscena(origen, geo)`). `retoque(linea)` da el equivalente para `scripts/cerramientos.json`; `build.py` actúa sobre el cerramiento más cercano a menos de 2,5 m, así que tras regenerar comprueba que es el mismo. Un muro de contención se quita con `retoque(linea, true)`.
+
+`scripts/aplicar-muros.mjs` hace ese paso con las tapias. Sin el último argumento solo informa; con él, añade las zonas a un JSON que el modelo del municipio pasa a `sinTapias`. También quita los cabos de menos de 2,5 m que queden de un muro tocado y señala con «VECINO» cualquier otro muro afectado.
+
+```sh
+node scripts/aplicar-muros.mjs lote.json public/data/pueblo.json config.json
+node scripts/aplicar-muros.mjs lote.json public/data/pueblo.json config.json src/modelos/<id>/sin-tapias.json
+```

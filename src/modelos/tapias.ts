@@ -6,7 +6,8 @@ export function despejarTapias(datos: Datos, zonas: number[][] = []): Datos {
   if (!zonas.length || !datos.tapias) return datos;
   const tapias: number[][] = [], tipos: NonNullable<Datos['tapiaTipos']> = [];
   datos.tapias.forEach((t, n) => {
-    let tramo: number[] = [];
+    let tramo: number[] = [], tocada = false;
+    const antes = tapias.length;
     const cerrar = () => {
       if (tramo.length >= 4) {
         tapias.push(tramo);
@@ -20,7 +21,7 @@ export function despejarTapias(datos: Datos, zonas: number[][] = []): Datos {
       for (let i = 0; i < piezas; i++) {
         const en = (u: number) => [ax + (bx - ax) * u, az + (bz - az) * u];
         const [mx, mz] = en((i + .5) / piezas);
-        if (zonas.some(z => dentro(mx, mz, z))) cerrar();
+        if (zonas.some(z => dentro(mx, mz, z))) { tocada = true; cerrar(); }
         else {
           if (!tramo.length) tramo.push(...en(i / piezas));
           tramo.push(...en((i + 1) / piezas));
@@ -28,6 +29,8 @@ export function despejarTapias(datos: Datos, zonas: number[][] = []): Datos {
       }
     }
     cerrar();
+    // La que no se recorta sigue como estaba: partirla en piezas solo añadiría geometría.
+    if (!tocada && tapias.length > antes) tapias[antes] = t;
   });
   return { ...datos, tapias, tapiaTipos: tipos };
 }

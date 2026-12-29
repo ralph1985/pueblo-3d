@@ -1,8 +1,8 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cerrarTutorial, entrada, useUi } from '../entrada';
 import { TACTIL } from '../parametros';
-import Icono, { type NombreIcono } from './Icono';
-import './tutorial.css';
+import type { NombreIcono } from './Icono';
+import TarjetaTutorial from './TarjetaTutorial';
 
 /** `[W]` se dibuja como una tecla. */
 const PASOS: { titulo: string; icono: NombreIcono; tactil: string; raton: string }[] = [
@@ -65,26 +65,9 @@ export default function Tutorial() {
     return () => removeEventListener('keydown', tecla);
   });
 
-  const { titulo, icono, tactil, raton } = PASOS[paso], texto = TACTIL ? tactil : raton;
-  const progreso = `${paso + 1} de ${PASOS.length}`;
+  const { titulo, icono, tactil, raton } = PASOS[paso];
   return (
-    <>
-      {/* Siempre presente: un aviso creado a la vez que su texto no se anuncia. */}
-      <p className="oculto" aria-live="polite" aria-atomic="true">
-        {visible ? `Tutorial, paso ${progreso}. ${titulo}. ${texto.replace(/[[\]]/g, '')}` : ''}
-      </p>
-      {visible && (
-        <section className={`tutorial paso-${paso}${TACTIL ? ' dedo' : ''}`} ref={tarjeta} tabIndex={-1} aria-label="Tutorial">
-          <Icono nombre={icono} />
-          <h2 className="oculto">{titulo}</h2>
-          <p>{texto.split(/\[(.+?)\]/).map((t, i) => i % 2 ? <kbd key={i} className="tecla">{t}</kbd> : <Fragment key={i}>{t}</Fragment>)}</p>
-          <button type="button" aria-label="Saltar" title="Saltar" onClick={cerrarTutorial}><Icono nombre="cerrar" />{!TACTIL && <kbd>X</kbd>}</button>
-          <button type="button" className="principal" aria-label={paso < ULTIMO ? 'Siguiente' : 'Terminar'} onClick={siguiente}>
-            <Icono nombre={paso < ULTIMO ? 'siguiente' : 'hecho'} />{!TACTIL && <kbd>Intro</kbd>}
-          </button>
-          <ol aria-hidden="true">{PASOS.map((p, i) => <li key={p.titulo} className={i <= paso ? 'hecho' : ''} />)}</ol>
-        </section>
-      )}
-    </>
+    <TarjetaTutorial visible={visible} titulo={titulo} icono={icono} texto={TACTIL ? tactil : raton} paso={paso} total={PASOS.length}
+      clase={`paso-${paso}${TACTIL ? ' dedo' : ''}`} teclas={!TACTIL} tarjeta={tarjeta} alSeguir={siguiente} alSaltar={cerrarTutorial} />
   );
 }
