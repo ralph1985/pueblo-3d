@@ -476,7 +476,7 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
             {!error && (iniciado || recorridoVisto('camara') || recorridoVisto('muros')) && (
               <label className="campo-casilla"><input type="checkbox" checked={repetir} onChange={(e) => setRepetir(e.target.checked)} />Ver el tutorial al entrar</label>
             )}
-            <a href={salida()}>Volver a la maqueta</a>
+            <a href={salida()}>Salir del modo campo</a>
           </div>
         </div>
       </div>
@@ -662,7 +662,7 @@ function Lista({ municipio, pueblo, datos, fotos, respuestas, alCerrar, alVerTut
               </li>
             ))}
           </ul>
-          <a href={salida()}>Volver a la maqueta</a>
+          <a href={salida()}>Salir del modo campo</a>
         </>}
       </div>
     </div>

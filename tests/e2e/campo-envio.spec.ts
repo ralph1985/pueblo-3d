@@ -182,6 +182,14 @@ test('desde la tercera foto de una casa se avisa, y al llegar a quince sin envia
     await disparo.tap();
     await expect(aviso).toContainText('Ya van 4 de esta casa');
     await expect(disparo).toBeEnabled();
+    // Al final de una lista larga, «Cerrar» sigue a mano y no se confunde con salir.
+    await page.getByRole('button', { name: 'Enviar · 16' }).tap();
+    const hoja = page.getByRole('dialog', { name: 'Fotos' });
+    await hoja.getByRole('link', { name: 'Salir del modo campo' }).scrollIntoViewIfNeeded();
+    await expect(hoja.getByRole('button', { name: 'Cerrar' })).toBeInViewport({ ratio: 1 });
+    await hoja.getByRole('button', { name: 'Cerrar' }).tap();
+    await expect(hoja).toHaveCount(0);
+    await expect(disparo).toBeEnabled();
   } finally { await context.close(); }
 });
 
@@ -254,11 +262,11 @@ test('la fila de Ajustes lleva al modo campo solo en el móvil con cámara', asy
     await fila(page).tap();
     await expect(page.getByRole('heading', { name: 'Fotografiar casas' })).toBeVisible();
     expect(new URL(page.url()).searchParams.get('calidad')).toBe('baja');
-    await expect(page.getByRole('link', { name: 'Volver a la maqueta' })).toHaveAttribute('href', /^(?!.*campo).*calidad=baja/);
+    await expect(page.getByRole('link', { name: 'Salir del modo campo' })).toHaveAttribute('href', /^(?!.*campo).*calidad=baja/);
     // Apaisado: los dos botones caben sin desplazarse.
     await page.setViewportSize({ width: 844, height: 340 });
     await expect(page.getByRole('button', { name: 'Empezar' })).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole('link', { name: 'Volver a la maqueta' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('link', { name: 'Salir del modo campo' })).toBeInViewport({ ratio: 1 });
   } finally { await context.close(); }
   const escritorio = await browser.newContext();
   try {
