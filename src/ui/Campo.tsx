@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { alternarBrujula, alternarGps, ajusteBrujula, entrada, getUi, setUi, useUi } from '../entrada';
 import { getCasa, setCasa, useCasa } from '../campo/estado';
 import { referencias } from '../campo/estados';
@@ -49,6 +49,8 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
   const [lista, setLista] = useState(false);
   const [pendiente, setPendiente] = useState<{ ficha: Ficha; jpeg: ArrayBuffer } | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  /** Mientras se guarda una respuesta, un segundo toque la anotaría otra vez. */
+  const respondiendo = useRef(false);
 
   useEffect(() => {
     document.documentElement.classList.add('campo');
@@ -120,9 +122,16 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
     }
   };
 
+  const reintentarFoto = async () => {
+    if (!pendiente || ocupado) return;
+    setOcupado(true);
+    try { await guardar(pendiente.ficha, pendiente.jpeg); } finally { setOcupado(false); }
+  };
+
   /** Crea o cambia la respuesta sobre lo elegido. Devuelve su id, o null si no se ha podido guardar. */
   const responder = async (respuesta: keyof typeof RESPUESTAS, extra: { material?: Respuesta & { tipo: 'muro' } extends { material?: infer M } ? M : never; nota?: string } = {}) => {
-    if (!escena || !muro) return null;
+    if (!escena || !muro || respondiendo.current) return null;
+    respondiendo.current = true;
     const { datos } = escena, linea = lineaDe(datos.tapias ?? [], muro);
     const r: Respuesta = {
       id: elegida?.id ?? idNuevo(), municipio, fecha: new Date().toISOString(), nota: extra.nota?.trim() ?? '',
@@ -143,7 +152,7 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
     } catch {
       setAviso('No se ha podido guardar la respuesta.');
       return null;
-    }
+    } finally { respondiendo.current = false; }
   };
   const quitar = async (id: string) => {
     try {
@@ -171,14 +180,18 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
       id: idNuevo(), municipio, fecha: new Date().toISOString(), nota: nota?.trim() ?? '', tipo: 'punto', categoria,
       punto: lugar(escena.datos.origen, punto?.x ?? entrada.x, punto?.z ?? entrada.z),
     };
+    // Desde ya, no al disparar: un segundo toque mientras se guarda anotaría el sitio otra vez.
+    setOcupado(true);
     try {
-      await guardarRespuesta(r);
-    } catch {
-      setAviso('No se ha podido guardar la nota.');
-      return;
-    }
-    setCasa({ respuestas: [...getCasa().respuestas, r], punto: undefined });
-    await disparar(r.id);
+      try {
+        await guardarRespuesta(r);
+      } catch {
+        setAviso('No se ha podido guardar la nota.');
+        return;
+      }
+      setCasa({ respuestas: [...getCasa().respuestas, r], punto: undefined });
+      await disparar(r.id);
+    } finally { setOcupado(false); }
   };
 
   /** Con `respuesta`, la foto acompaña a un muro u otro sitio y no lleva casa. */
@@ -304,7 +317,7 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
             <h2>La foto no se ha guardado</h2>
             <p>Puede que no quede espacio. Sigue en memoria: guárdala fuera o libera sitio y reintenta. Si cierras la página, se pierde.</p>
             <button type="button" className="principal" onClick={() => compartir(new File([pendiente.jpeg], archivoDe(pendiente.ficha).slice(6), { type: 'image/jpeg' }))}>Guardar fuera</button>
-            <button type="button" onClick={() => void guardar(pendiente.ficha, pendiente.jpeg)}>Reintentar</button>
+            <button type="button" disabled={ocupado} onClick={() => void reintentarFoto()}>Reintentar</button>
             <button type="button" onClick={() => setLista(true)}>Ver fotos para liberar sitio</button>
             <button type="button" onClick={() => { if (confirm('¿Descartar esta foto? No se podrá recuperar.')) setPendiente(null); }}>Descartar</button>
           </div>

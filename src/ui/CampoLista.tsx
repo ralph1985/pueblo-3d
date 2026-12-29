@@ -21,10 +21,10 @@ export default function Lista({ municipio, pueblo, datos, fotos, respuestas, alC
   const [todas, setTodas] = useState(false);
   const compartidas = fotos.filter((f) => f.compartida), elegidas = porEnviar(fotos, todas);
   const porMandar = porEnviar(respuestas, todas), enviadas = respuestas.filter((r) => r.compartida);
-  const [zip, setZip] = useState<File | null>(null);
+  const [preparado, setPreparado] = useState<{ zip: File; resumen: string; fotos: Ficha[]; respuestas: Respuesta[] }>();
   const [estado, setEstado] = useState('');
-  // Si cambia la lista, el ZIP preparado ya no vale.
-  useEffect(() => { setZip(null); }, [fotos, respuestas]);
+  // Si cambia la lista, el ZIP preparado ya no vale, tampoco el que se estuviera preparando.
+  const vigente = preparado?.fotos === fotos && preparado.respuestas === respuestas ? preparado : undefined;
   const preparar = async () => {
     setEstado('Preparando el lote…');
     try {
@@ -34,8 +34,10 @@ export default function Lista({ municipio, pueblo, datos, fotos, respuestas, alC
         { nombre: 'lote.json', datos: async () => lote },
         ...fotos.map((f) => ({ nombre: archivoDe(f), datos: () => leerImagen(f.id) })),
       ], fecha);
-      setZip(new File([blob], `campo-${municipio}-${fecha.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-')}.zip`, { type: 'application/zip' }));
-      setEstado(`Lote listo: ${fotos.length} ${fotos.length === 1 ? 'foto' : 'fotos'}${respuestas.length ? `, ${contar(respuestas.length, 'respuesta')}` : ''}, ${(blob.size / 1048576).toLocaleString('es', { maximumFractionDigits: 1 })} MB`);
+      const zip = new File([blob], `campo-${municipio}-${fecha.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-')}.zip`, { type: 'application/zip' });
+      const resumen = `Lote listo: ${fotos.length} ${fotos.length === 1 ? 'foto' : 'fotos'}${respuestas.length ? `, ${contar(respuestas.length, 'respuesta')}` : ''}, ${(blob.size / 1048576).toLocaleString('es', { maximumFractionDigits: 1 })} MB`;
+      setPreparado({ zip, resumen, fotos, respuestas });
+      setEstado('');
     } catch (e) {
       console.error(e);
       setEstado('No se ha podido preparar el lote. Las fotos siguen guardadas.');
@@ -68,10 +70,10 @@ export default function Lista({ municipio, pueblo, datos, fotos, respuestas, alC
           <button type="button" className="campo-ayuda" onClick={alVerTutorial}><Icono nombre="ayuda" />Ver tutorial</button>
           <details>
             <summary>Opciones avanzadas</summary>
-            {zip
-              ? <button type="button" onClick={() => compartir(zip)}>Guardar o compartir el ZIP</button>
+            {vigente
+              ? <button type="button" onClick={() => compartir(vigente.zip)}>Guardar o compartir el ZIP</button>
               : <button type="button" disabled={!fotos.length && !respuestas.length || estado === 'Preparando el lote…'} onClick={() => void preparar()}>Exportar lote</button>}
-            <p role="status" aria-label="Estado del lote">{estado}</p>
+            <p role="status" aria-label="Estado del lote">{vigente?.resumen ?? estado}</p>
           </details>
           <ul>
             {respuestas.toReversed().map((r) => {
@@ -89,7 +91,7 @@ export default function Lista({ municipio, pueblo, datos, fotos, respuestas, alC
             {fotos.toReversed().map((f) => (
               <li key={f.id}>
                 <Miniatura id={f.id} />
-                <span><strong>{f.referencia ?? (f.respuesta ? (respuestas.find((r) => r.id === f.respuesta)?.tipo === 'punto' ? 'Otro sitio' : 'Muro') : 'Sin casa')}</strong>
+                <span><strong>{f.referencia ?? (f.respuesta ? nombreDe(respuestas.find((r) => r.id === f.respuesta)) : 'Sin casa')}</strong>
                   {fechaCorta(f.fecha)}
                   {f.compartida && <b>Compartida el {fechaCorta(f.compartida)}</b>}
                   {f.nota && <em>{f.nota}</em>}</span>
@@ -103,6 +105,9 @@ export default function Lista({ municipio, pueblo, datos, fotos, respuestas, alC
     </div>
   );
 }
+
+/** Lo que rotula una foto sin casa: sin su respuesta no se sabe de qué era. */
+const nombreDe = (r?: Respuesta) => !r ? 'Sin casa' : r.tipo === 'punto' ? 'Otro sitio' : 'Muro';
 
 const fechaCorta = (f: string) => new Date(f).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 /** La misma dirección sin `?campo`. */

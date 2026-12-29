@@ -36,6 +36,13 @@ test('en el móvil, arrastrar desde un botón mira sin pulsarlo y «Atrás» vue
   const context = await browser.newContext(devices['iPhone 13']);
   try {
     const page = await context.newPage();
+    // Sonda: los últimos eventos, por si falla el toque en «Abrir plano» (pasó una vez en CI, sin reproducir).
+    await page.addInitScript(() => {
+      const w = window as any, vistos: [Event, number][] = [];
+      for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'click']) addEventListener(t, (e) => { vistos.push([e, performance.now()]); if (vistos.length > 12) vistos.shift(); }, true);
+      // `anulado` en un clic: aún estaba puesto el descarte posterior a un arrastre.
+      w.__sonda = () => vistos.map(([e, atendido]) => ({ tipo: e.type, creado: Math.round(e.timeStamp), atendido: Math.round(atendido), anulado: e.defaultPrevented, en: (e.target as Element).closest('button, [role=button]')?.getAttribute('class') ?? (e.target as Element).tagName }));
+    });
     await instalarFixture(page);
     await page.goto(`${scene}/`);
     await page.getByRole('button', { name: /^Bajar a la calle$/ }).tap();
@@ -60,7 +67,10 @@ test('en el móvil, arrastrar desde un botón mira sin pulsarlo y «Atrás» vue
     // Tras un arrastre, el visor descarta los clics durante 60 ms: nadie toca tan rápido, pero la prueba sí.
     await page.evaluate(() => new Promise((r) => setTimeout(r, 100)));
     await page.getByRole('button', { name: 'Abrir plano' }).tap();
-    await expect(page.getByRole('button', { name: 'Cerrar plano' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Cerrar plano' })).toBeVisible().catch(async (error) => {
+      console.log('Eventos antes del fallo:', await page.evaluate(() => (window as any).__sonda()));
+      throw error;
+    });
     await page.goBack();
     await expect(page.getByRole('button', { name: 'Abrir plano' })).toBeVisible();
     await page.goBack();
