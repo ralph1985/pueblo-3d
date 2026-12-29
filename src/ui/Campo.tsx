@@ -9,7 +9,7 @@ import { EQUIPO } from '../parametros';
 import CampoPlano, { ASPECTO, useCapaPlano, type AvanceCargado } from './CampoPlano';
 import { contar, MAXIMO_FOTOS, porEnviar } from '../campo/envio';
 import { borrarFotos, borrarRespuestas, guardarFoto, guardarRespuesta, leerImagen, listarFotos, listarRespuestas, marcarCompartidas } from '../campo/fotos';
-import { largoDe, lineaDe, muroEn, puntoDe, respuestaEn } from '../campo/muros';
+import { largoDe, largoInicial, lineaDe, muroEn, puntoDe, respuestaEn } from '../campo/muros';
 import { CATEGORIAS, geoDe, idNuevo, lugar, RESPUESTAS, type Respuesta } from '../campo/respuestas';
 import CampoMuro from './CampoMuro';
 import Icono from './Icono';
@@ -142,7 +142,7 @@ function useMaqueta(escena: Escena | undefined, activo: boolean) {
         const tapias = escena?.datos.tapias ?? [], cerca = muroEn(tapias, x, z, visto.tapia ? 1.5 : 0.8);
         // Un muro ya quitado se toca en el suelo: el punto se lleva a su línea para dar con la respuesta.
         if (cerca && !visto.tapia) [x, z] = puntoDe(tapias[cerca.muro], cerca.s);
-        setCasa({ modo: 'muro', muro: cerca ? { clase: 'tapia', muro: cerca.muro, s: cerca.s, largo: 8, x, z } : { clase: visto.tapia ? 'contencion' : null, x, z } });
+        setCasa({ modo: 'muro', muro: cerca ? { clase: 'tapia', muro: cerca.muro, s: cerca.s, largo: largoInicial(tapias[cerca.muro]), x, z } : { clase: visto.tapia ? 'contencion' : null, x, z } });
       } else if (visto.edificio) { elegidaEn = { x: entrada.x, z: entrada.z }; setCasa({ tocada: visto.edificio }); }
     };
     addEventListener('pointerdown', abajo, true);

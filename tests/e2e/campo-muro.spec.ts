@@ -60,7 +60,7 @@ test('tocar un muro, responder, recordarlo y exportarlo', async ({ browser }) =>
     await tocar(page);
     await expect(panel(page)).toContainText('Muro elegido');
     await expect(page.getByRole('button', { name: 'Muro', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(boton(page, 'Todo (13 m)')).toBeVisible();
+    await expect(boton(page, 'Todo (13 m)')).toHaveAttribute('aria-pressed', 'true');
     await boton(page, '3 m').tap();
     for (const b of await panel(page).getByRole('button').all()) {
       const caja = (await b.boundingBox())!;
@@ -128,7 +128,6 @@ test('repaso de muros: pantalla completa sin cámara, quitar, deshacer y foto a 
     };
 
     await tocar(page);
-    await boton(page, 'Todo (13 m)').tap();
     await boton(page, 'No existe').tap();
     await expect(aviso(page)).toHaveText('Muro quitado');
     await expect(panel(page)).toHaveCount(0);
@@ -140,7 +139,6 @@ test('repaso de muros: pantalla completa sin cámara, quitar, deshacer y foto a 
     expect(await z()).toBeGreaterThan(-3);
 
     await tocar(page, 0, 60);
-    await boton(page, 'Todo (13 m)').tap();
     await boton(page, 'No existe').tap();
     await expect(aviso(page)).toHaveText('Muro quitado');
     await expect(async () => { await andar(3000); expect(await z()).toBeLessThan(-3.5); }).toPass({ timeout: 60_000 });
@@ -152,7 +150,6 @@ test('un muro quitado se recupera tocando su marca, y la cámara solo se abre pa
   const { context, page, errores } = await abrir(browser, true);
   try {
     await tocar(page);
-    await boton(page, 'Todo (13 m)').tap();
     await boton(page, 'No existe').tap();
     await expect(panel(page)).toHaveCount(0);
     // Al recargar sigue quitado.

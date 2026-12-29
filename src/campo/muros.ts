@@ -45,6 +45,11 @@ export function largoDe(t: number[]) {
 
 const cm = (n: number) => Math.round(n * 100) / 100;
 
+/** Hasta aquí, en metros, un muro se elige entero al tocarlo. Hay cerramientos de cientos de metros. */
+const ENTERO = 40;
+/** Lo que se marca al tocar un muro: entero, o 8 m si es de los largos. */
+export const largoInicial = (t: number[]) => (largoDe(t) <= ENTERO ? null : 8);
+
 /** El trozo de `largo` metros centrado en `s`, sin salirse del muro, con sus esquinas. */
 export function trozo(t: number[], s: number, largo: number | null): number[] {
   const total = largoDe(t);

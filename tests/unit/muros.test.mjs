@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { enEscena, largoDe, lineaDe, muroEn, puntoDe, respuestaEn, retoque, sinMuros, trozo, zonasSinTapias } from '../../src/campo/muros.ts';
+import { enEscena, largoDe, largoInicial, lineaDe, muroEn, puntoDe, respuestaEn, retoque, sinMuros, trozo, zonasSinTapias } from '../../src/campo/muros.ts';
 import { geoDe, respuestasDelEnvio } from '../../src/campo/respuestas.ts';
 import { documentoLote } from '../../src/campo/lote.ts';
 import { despejarTapias } from '../../src/modelos/tapias.ts';
@@ -25,6 +25,10 @@ test('el trozo se centra en el toque, dobla las esquinas y no se sale', () => {
   assert.deepEqual(trozo(largo, 30, 8), [20, 2, 20, 10]);
   assert.deepEqual(trozo(largo, 5, null), largo);
   assert.deepEqual(trozo([0, 0, 2, 0], 1, 8), [0, 0, 2, 0]);
+  // Al tocarlo se marca entero, salvo los cerramientos muy largos.
+  assert.equal(largoInicial(largo), null);
+  assert.equal(largoInicial([0, 0, 40, 0]), null);
+  assert.equal(largoInicial([0, 0, 41, 0]), 8);
 });
 
 test('la zona de sinTapias quita ese trozo y nada más, aunque cambie el índice', () => {
