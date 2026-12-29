@@ -1,3 +1,4 @@
+// Primitivas que comparten los inmuebles de Belmontejo. Ningún inmueble importa de otro.
 import { ShapeUtils, Vector2 } from 'three';
 import { marcoCubierta, marcoPared, type Malla, type V3 } from '../../mundo/malla';
 import { Pared } from '../../mundo/pared';
@@ -9,6 +10,7 @@ export const SILLAR = '#c9b698';
 export const TEJA = '#a48a6d';
 export const OSCURO = '#29231f';
 export const ARRIBA: V3 = [0, 1, 0];
+
 export const interpolar = ([x, z]: Punto, [a, b]: Punto, t: number): Punto => [
   x + (a - x) * t, z + (b - z) * t,
 ];
@@ -17,15 +19,17 @@ const vectores = (puntos: Punto[]) => puntos.map(([x, y]) => new Vector2(x, y));
 export const triangulos = (planta: Punto[], huecos: Punto[][] = []) =>
   ShapeUtils.triangulateShape(vectores(planta), huecos.map(vectores));
 
-export function cubierta(m: Malla, poligono: Punto[], altura: Altura) {
-  const gx = altura([1, 0]) - altura([0, 0]);
-  const gz = altura([0, 1]) - altura([0, 0]);
-  marcoCubierta(m, -105, -70, gx, gz);
-  for (let i = 1; i < poligono.length - 1; i++) {
-    const [a, b, c] = [poligono[0], poligono[i], poligono[i + 1]];
-    m.tri(vertice(a, altura(a)), vertice(b, altura(b)), vertice(c, altura(c)), TEJA, ARRIBA);
-  }
-  m.marco = null;
+// Cubierta como mínimo de varios faldones planos.
+export const envolvente = (planos: Altura[]): Altura => p => Math.min(...planos.map(f => f(p)));
+
+export function recorte(poligono: Punto[], diferencia: Altura) {
+  const puntos: Punto[] = [];
+  poligono.forEach((a, i) => {
+    const b = poligono[(i + 1) % poligono.length], av = diferencia(a), bv = diferencia(b);
+    if (av <= 0) puntos.push(a);
+    if (av * bv < 0) puntos.push(interpolar(a, b, av / (av - bv)));
+  });
+  return puntos;
 }
 
 export function faldon(m: Malla, a: V3, b: V3, c: V3) {
@@ -38,13 +42,6 @@ export function faldon(m: Malla, a: V3, b: V3, c: V3) {
   m.tri(a, b, c, TEJA, ARRIBA);
   m.marco = null;
 }
-
-// Las dos huellas de referencia se guardan en sentido horario en planta.
-export function muro(a: Punto, b: Punto) {
-  const dx = a[0] - b[0], dz = a[1] - b[1], largo = Math.hypot(dx, dz);
-  return new Pared(b[0], b[1], dx / largo, dz / largo, largo);
-}
-
 export type Vano = {
   centro: number; ancho: number; pie: number; cima: number; arco?: boolean;
   fondo?: number; cierre?: string;
@@ -83,4 +80,51 @@ export function fachada(m: Malla, p: Pared, base: number, perfilSuperior: Punto[
     if (v.arco) p.arco(m, v.centro, v.ancho, v.pie, v.cima, profundidad, cierre);
     else p.plano(m, v.centro - v.ancho / 2, v.centro + v.ancho / 2, v.pie, v.cima, profundidad, cierre);
   });
+}
+// Carpintería, rejas y barandillas.
+const HIERRO = '#26262a';
+const MADERA = '#6b4128';
+const PERSIANA = '#c2a676';
+// Pared vista desde fuera entre su esquina izquierda y derecha. Las medidas
+// `x` se cuentan desde la izquierda, como en las fotografías.
+export function lienzo(izquierda: Punto, derecha: Punto) {
+  const dx = izquierda[0] - derecha[0], dz = izquierda[1] - derecha[1], L = Math.hypot(dx, dz);
+  const p = new Pared(derecha[0], derecha[1], dx / L, dz / L, L);
+  return {
+    p,
+    s: (x: number) => L - x,
+    caja(m: Malla, x0: number, x1: number, y0: number, y1: number, d0: number, d1: number, c: string) {
+      p.caja(m, L - x1, L - x0, y0, y1, d0, d1, c);
+    },
+  };
+}
+export type Lienzo = ReturnType<typeof lienzo>;
+
+export function barra(m: Malla, a: V3, b: V3, r: number, c: string) {
+  const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz);
+  const lado: V3 = l > .001 ? [-dz / l * r, 0, dx / l * r] : [r, 0, 0];
+  const otro: V3 = l > .001 ? [0, r, 0] : [0, 0, r];
+  for (const [u, v] of [[lado, otro], [otro, lado]] as [V3, V3][]) {
+    for (const s of [1, -1]) {
+      const en = (p: V3, t: number): V3 => [p[0] + s * u[0] + t * v[0], p[1] + s * u[1] + t * v[1], p[2] + s * u[2] + t * v[2]];
+      m.quad(en(a, -1), en(b, -1), en(b, 1), en(a, 1), c, [s * u[0], s * u[1], s * u[2]]);
+    }
+  }
+}
+
+export function ventana(m: Malla, f: Lienzo, x: number, ancho: number, pie: number, cima: number, persiana: number) {
+  const x0 = x - ancho / 2, x1 = x + ancho / 2, bajo = cima - (cima - pie) * persiana;
+  f.caja(m, x0 + .04, x1 - .04, bajo, cima - .03, -.2, -.14, PERSIANA);
+  f.caja(m, x - .03, x + .03, pie, bajo, -.21, -.17, MADERA);
+  for (const e of [x0 + .03, x1 - .03]) f.caja(m, e - .03, e + .03, pie, bajo, -.21, -.17, MADERA);
+  f.caja(m, x0, x1, pie, pie + .06, -.21, -.16, MADERA);
+}
+
+export function reja(m: Malla, f: Lienzo, x: number, ancho: number, pie: number, cima: number) {
+  const n = Math.round(ancho / .14);
+  for (let i = 0; i <= n; i++) {
+    const s = f.s(x - ancho / 2 + i * ancho / n);
+    f.p.caja(m, s - .012, s + .012, pie, cima, .02, .045, HIERRO);
+  }
+  for (const y of [pie + .08, cima - .18, cima]) f.caja(m, x - ancho / 2, x + ancho / 2, y - .015, y + .015, .02, .05, HIERRO);
 }

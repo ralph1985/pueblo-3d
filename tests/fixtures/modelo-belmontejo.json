@@ -1,6 +1,6 @@
 {
   "registro": {
-    "sha": "c934cb6575d2338a751a863f23226eff10e43e13",
+    "sha": "6259d09236a9dfcf798b06e752b65111ae98db45",
     "conCambios": false
   },
   "escena": {
@@ -1137,6 +1137,6 @@
       }
     },
     "elementos": null,
-    "tapiasAfectadas": [3, 175, 176, 262, 267]
+    "tapiasAfectadas": [15, 16, 175, 176, 205, 261, 262, 283]
   }
 }

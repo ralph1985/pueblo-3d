@@ -113,13 +113,13 @@ npm run validate:models
 
 Las vistas diurnas y aéreas facilitadas muestran la mampostería cálida, los sillares, la teja envejecida, la portada sur con dintel y hojas de madera tachonadas, y los contrafuertes ataludados. La vista cercana del campanario permite distinguir dos vanos de medio punto con campanas en la cara este, una saetera y una ventana enrejada. Se modeló además el hueco visible en el lateral de la torre y la pequeña ventana del testero oeste. La vista de conjunto permite situar las limas y el cambio de faldón sobre el cuerpo norte. La vista nocturna sirve de contraste para el volumen general. Las fotografías se consultaron localmente como referencia y quedan fuera del repositorio y del visor. Las dimensiones de vanos, herrajes, aleros y contrafuertes son estimaciones visuales. Los interiores, las caras o detalles sin evidencia suficiente y la forma exacta del remate metálico quedan sin reconstruir.
 
-El módulo `src/modelos/belmontejo/` usa las mallas, el aparejo, los perfiles de revolución y el contrato de colisiones del visor. La cubierta de cada parte y los cinco contrafuertes se representan con geometría agrupada. Las cinco plantas adicionales aportan 20 segmentos de colisión, además de los anillos catastrales que conserva el motor. Los vanos se representan como huecos con profundidad y el exterior sigue siendo el límite transitable.
+El modelo está en `src/modelos/belmontejo/iglesia/` y usa las mallas, el aparejo, los perfiles de revolución y el contrato de colisiones del visor. La cubierta de cada parte y los cinco contrafuertes se representan con geometría agrupada. Las cinco plantas adicionales aportan 20 segmentos de colisión, además de los anillos catastrales que conserva el motor. Los vanos se representan como huecos con profundidad y el exterior sigue siendo el límite transitable.
 
 La compilación y los validadores de datos y modelos pasaron. En Chromium con entrada táctil emulada y WebGL 2 por software se entró en las tres vistas y se activó la vista aérea. Los grupos de edificios suman 29 207 triángulos en `?modelo=original`, 29 467 en `?modelo=lidar` y 29 987 en `?modelo=personalizado`. Los tres modos usan 86 mallas en la escena. La iglesia personalizada aporta 896 triángulos, 780 más que la versión original. El módulo diferido pesa 3,65 kB comprimidos. La fluidez y la revisión arquitectónica sobre un móvil real quedan pendientes. [Guía de modelos personalizados](../modelos-personalizados.md)
 
 ## Casa Consistorial y consultorio
 
-Modelo experimental de `6183022WK5068S_part1` en `src/modelos/belmontejo/ayuntamiento.ts`. La portada mira al noroeste y el consultorio ocupa el lateral suroeste.
+Modelo experimental de `6183022WK5068S_part1` en `src/modelos/belmontejo/casa-consistorial/`. La portada mira al noroeste y el consultorio ocupa el lateral suroeste.
 
 - **Fuentes:** huella de Catastro INSPIRE, alero del MDSn PNOA-LiDAR (855,6 m, ya recogido en el inventario) y tres fotografías propias del 25 de diciembre de 2026. Los originales quedan fuera del repositorio.
 - **Estimado:** posiciones y dimensiones de huecos, balcones, esquinales, escalones y rampa, medidas sobre las fotografías rectificadas. La cubierta a cuatro aguas y su cumbrera se interpretan a partir de los aleros.
@@ -128,7 +128,7 @@ Modelo experimental de `6183022WK5068S_part1` en `src/modelos/belmontejo/ayuntam
 
 ## Viviendas de calle
 
-Modelos experimentales en `src/modelos/belmontejo/casas.ts`, a partir de la huella de Catastro y diez fotografías propias del 25 de diciembre de 2026, que quedan fuera del repositorio.
+Modelos experimentales en las carpetas `vivienda-porche/`, `vivienda-patio/` y `vivienda-balaustrada/` de `src/modelos/belmontejo/`, a partir de la huella de Catastro y diez fotografías propias del 25 de diciembre de 2026, que quedan fuera del repositorio.
 
 | Referencia | Rasgos | Partes |
 | --- | --- | ---: |
@@ -138,11 +138,15 @@ Modelos experimentales en `src/modelos/belmontejo/casas.ts`, a partir de la huel
 
 - **Estimado:** alturas, huecos, cubiertas, chimeneas, verjas y escaleras, a ojo o sobre fotografías rectificadas.
 - **Sin evidencia:** las traseras quedan lisas o simplificadas. No se reproducen vehículos, matrículas ni números de portal.
-- **Tapias:** el módulo declara en `sinTapias` las zonas donde las fotografías muestran que no existen las tapias generadas.
+- **Tapias:** cada vivienda declara en `despejado`, y `despejado.ts` para el hueco entre dos de ellas, las zonas donde las fotografías muestran que no existen las tapias generadas.
+
+## Organización del modelo
+
+`src/modelos/belmontejo/index.ts` es el registro. Cada inmueble tiene su carpeta con `ficha.ts` (identidad, medidas principales con su condición y fuente, estado y presupuesto de triángulos), la huella y la geometría. Ningún inmueble importa de otro: lo común está en `primitivas.ts`, `primitivas-vivienda.ts`, `pieza.ts` y `referencia.ts`. Las fichas solo recogen las medidas principales; el resto de coordenadas de dibujo sigue en la geometría. Las marcadas con la fuente `sinConstancia` son valores del código sin procedencia documentada.
 
 ## Prueba del modelo
 
-`tests/unit/modelo-belmontejo.test.mjs` compara cada parte y sus colisiones con `tests/fixtures/modelo-belmontejo.json`. Describe el modelo actual, no acredita su fidelidad; dos paños (`6083004WK5068S_part2` y `6183811WK5068S_part1`) cambian de triángulos con solo reordenar cálculos.
+`tests/unit/modelo-belmontejo.test.mjs` compara cada parte y sus colisiones con `tests/fixtures/modelo-belmontejo.json`. También comprueba que cada parte tiene ficha, que cada medida cita una fuente declarada y que ningún inmueble supera su presupuesto de triángulos. Describe el modelo actual, no acredita su fidelidad; dos paños (`6083004WK5068S_part2` y `6183811WK5068S_part1`) cambian de triángulos con solo reordenar cálculos.
 
 ## Tema visual
 

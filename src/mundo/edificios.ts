@@ -1,6 +1,6 @@
 import { Color, ShapeUtils, Vector2 } from 'three';
 import { alturaSuelo, azar, dentro, pares, type Datos, type Edificio, type Fachada } from '../datos.ts';
-import { integrarModelo, segmentosDePlanta } from '../modelos/geometria.ts';
+import { elementosDe, evaluarPieza, incorporarPieza, resolverPieza, segmentosDePlanta } from '../modelos/geometria.ts';
 import type { ModeloMunicipal } from '../modelos/contrato';
 import { CHAPA, Malla, TEJA_T, marcoCubierta, matiz, type V3 } from './malla.ts';
 import { abrirSala, cortePaso, interior, pasosDeSalas, puertasEntre, type AbrirSala, type CortePaso, type Sala } from './interiores.ts';
@@ -150,7 +150,8 @@ export function mallaEdificios(escena: Datos, modelo?: ModeloMunicipal) {
 
     const t = azar(e.id);
     const dibujar = modelo?.edificios && Object.hasOwn(modelo.edificios, e.id) ? modelo.edificios[e.id] : undefined;
-    const personalizado = datos && dibujar && integrarModelo(m, e.id, pieza => dibujar(pieza, datos, e));
+    const personalizado = dibujar && incorporarPieza(m, resolverPieza(datos.piezas, e.id, dibujar, e.p,
+      () => evaluarPieza(e.id, pieza => dibujar(pieza, datos, e))));
     const lidar = datos?.partesLidar?.get(e.id);
     if (lidar || personalizado) {
       segmentos.push(...segmentosDePlanta(e.p));
@@ -376,9 +377,9 @@ export function mallaEdificios(escena: Datos, modelo?: ModeloMunicipal) {
       }
     }
   });
-  if (datos && modelo?.elementos) {
-    const dibujar = modelo.elementos;
-    const extras = integrarModelo(m, 'elementos de escena', pieza => dibujar(pieza, datos));
+  for (const { clave, id, dibujar } of modelo ? elementosDe(modelo) : []) {
+    const extras = incorporarPieza(m, resolverPieza(datos.piezas, clave, dibujar, undefined,
+      () => evaluarPieza(id, pieza => dibujar(pieza, datos))));
     if (extras) {
       segmentos.push(...extras.segmentos);
       plantasExtra.push(...extras.plantas);
