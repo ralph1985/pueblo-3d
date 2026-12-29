@@ -109,6 +109,8 @@ Las tres fotografías frontales localizan la portada en el lado opuesto a la pla
 
 El módulo `src/modelos/palomares/` reconoce las dos partes catastrales de la iglesia. El origen de referencia fija la posición y la cota superior aproximada de 908,342 m del prototipo MDSn, conservada para reproducir su geometría. La precisión de ese número sirve para reproducir el modelo. No expresa precisión de la medición. La vista arquitectónica funciona independientemente del recurso LiDAR. Si se regenera la escena, se transforman geometría y colisiones entre orígenes y se comprueba que las huellas siguen en su sitio. Los salientes accesibles de la portada y los contrafuertes tienen colisiones explícitas sobre el perímetro catastral. [Guía del motor](../modelos-personalizados.md)
 
+`tests/unit/modelo-palomares.test.mjs` compara los modelos y sus colisiones con `tests/fixtures/modelo-palomares.json`, según la [guía de pruebas](../pruebas.md#caracterización-de-modelos-municipales); no valida la fidelidad ni el aspecto en pantalla.
+
 Verificación de la adaptación: las dos partes suman 5 735 triángulos personalizados y conservan exactamente las posiciones, los colores y las coordenadas de aparejo de la versión experimental validada. En Chromium con entrada táctil emulada, el grupo de edificios tiene 67 955 triángulos en la vista original, 68 562 con LiDAR y 73 541 con el modelo personalizado. Se comprobó la recuperación ante archivos opcionales ausentes. La emulación usó SwiftShader, por lo que la fluidez en GPU móvil real queda por comprobar.
 
 ## Plaza de toros

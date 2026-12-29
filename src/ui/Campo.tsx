@@ -635,7 +635,7 @@ function Lista({ municipio, pueblo, datos, fotos, respuestas, alCerrar, alVerTut
             <summary>Opciones avanzadas</summary>
             {zip
               ? <button type="button" onClick={() => compartir(zip)}>Guardar o compartir el ZIP</button>
-              : <button type="button" disabled={!fotos.length && !respuestas.length || estado === 'Preparando el lote…'} onClick={preparar}>Exportar lote</button>}
+              : <button type="button" disabled={!fotos.length && !respuestas.length || estado === 'Preparando el lote…'} onClick={() => void preparar()}>Exportar lote</button>}
             <p role="status" aria-label="Estado del lote">{estado}</p>
           </details>
           <ul>

@@ -74,7 +74,7 @@ export function capturarRaton() {
   try {
     const r = c?.requestPointerLock() as Promise<void> | undefined;
     r?.catch?.(() => {});
-  } catch { }
+  } catch { /* Sin captura del ratón se sigue igual. */ }
 }
 /** Con una nota o los ajustes abiertos, el ratón se suelta a propósito y no se vuelve a la portada. */
 export const ventanaAbierta = () => getUi().nota || getUi().panel || getUi().excluir;
