@@ -3,6 +3,8 @@
 Historia de Pueblo 3D contada para quien lo visita. La versión 1.0.0 es el proyecto original de [noentiendox](https://github.com/noentiendox/pueblo-3d); a partir de ahí se desarrolla en este fork. Las versiones anteriores a la 2.8.0 se han reconstruido después a partir del historial de cambios, así que sus números no se publicaron en su momento. La numeración sigue [SemVer](https://semver.org/lang/es/). Cómo se anotan los cambios está en la [guía de versiones](docs/versiones.md).
 
 ## [Sin publicar]
+### Añadido
+- La maqueta de cada pueblo puede vestirse con sus colores, su letra y su escudo, como su web, y enlazar con ella desde la portada y los ajustes.
 
 ## [2.9.0] - 2026-12-29
 ### Añadido

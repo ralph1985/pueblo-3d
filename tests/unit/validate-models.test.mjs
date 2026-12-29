@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const raiz = fileURLToPath(new URL('../../', import.meta.url));
 const COPIAS = ['scripts/validate-models.mjs', 'scripts/require-release.mjs',
-  'src/lidar.ts', 'src/inventario.ts', 'src/recursos-opcionales.ts', 'src/campo/estados.ts'];
+  'src/lidar.ts', 'src/inventario.ts', 'src/recursos-opcionales.ts', 'src/campo/estados.ts', 'src/tema.ts'];
 
 const origen = { nombre: 'x', lat: 40, lon: -2, alt: 850 };
 const p = [0, 0, 2, 0, 0, 2];

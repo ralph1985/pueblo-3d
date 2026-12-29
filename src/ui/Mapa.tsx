@@ -2,13 +2,15 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { Datos } from '../datos';
 import { abrirPanel, alternarAereo, cerrarPanel, entrada, getUi, setUi, volverALaCalle, useUi } from '../entrada';
 import { TACTIL } from '../parametros';
+import { colorTema } from './colorTema';
 import Icono, { type NombreIcono } from './Icono';
 import { colocarRotulos, type Rotulo } from './rotulos';
 
-const ZONAS: Record<string, string> = {
-  verde: '#9bb36e', bosque: '#7d9460', piscina: '#6cc3e3', deporte: '#c4cede', plaza: '#f6f8fc',
-  aparcamiento: '#cdd6e4', cementerio: '#b9c4d6', cultivo: '#dfe6d2',
-};
+/** La vegetación y el agua no cambian; lo demás se tiñe con el tema. */
+const zonas = (): Record<string, string> => ({
+  verde: '#9bb36e', bosque: '#7d9460', piscina: '#6cc3e3', deporte: colorTema('--plano-deporte'), plaza: colorTema('--plano-plaza'),
+  aparcamiento: colorTema('--plano-aparcamiento'), cementerio: colorTema('--plano-cementerio'), cultivo: '#dfe6d2',
+});
 
 function dibujarPlano(d: Datos) {
   const c = d.casco, W = (c.nx - 1) * c.paso, H = (c.nz - 1) * c.paso;
@@ -17,20 +19,21 @@ function dibujarPlano(d: Datos) {
   const g = cv.getContext('2d')!;
   const X = (x: number) => x - c.x0, Z = (z: number) => z - c.z0;
   const poli = (p: number[]) => { g.beginPath(); for (let k = 0; k < p.length; k += 2) g[k ? 'lineTo' : 'moveTo'](X(p[k]), Z(p[k + 1])); g.closePath(); };
-  g.fillStyle = '#e6edf8'; g.fillRect(0, 0, W, H);
-  for (const z of d.zonas) { const col = ZONAS[z.tipo]; if (!col) continue; g.fillStyle = col; poli(z.p); g.fill(); }
+  g.fillStyle = colorTema('--plano-fondo'); g.fillRect(0, 0, W, H);
+  const porZona = zonas(), camino = colorTema('--plano-camino'), casa = colorTema('--plano-casa'), nave = colorTema('--plano-nave');
+  for (const z of d.zonas) { const col = porZona[z.tipo]; if (!col) continue; g.fillStyle = col; poli(z.p); g.fill(); }
   g.fillStyle = '#86a35a';
   for (const [x, z, r] of d.arboles ?? []) { g.beginPath(); g.arc(X(x), Z(z), r * 0.8, 0, 7); g.fill(); }
   g.strokeStyle = '#9fc3d8'; g.lineWidth = 2;
   for (const cau of d.cauces) { g.beginPath(); for (let k = 0; k < cau.p.length; k += 3) g[k ? 'lineTo' : 'moveTo'](X(cau.p[k]), Z(cau.p[k + 2])); g.stroke(); }
   g.lineCap = 'round'; g.lineJoin = 'round';
   for (const cl of d.calles) {
-    g.strokeStyle = cl.tipo === 'track' || cl.tipo === 'path' || cl.tipo === 'footway' ? '#c3d0e6' : '#ffffff';
+    g.strokeStyle = cl.tipo === 'track' || cl.tipo === 'path' || cl.tipo === 'footway' ? camino : '#ffffff';
     g.lineWidth = cl.ancho;
     g.beginPath(); for (let k = 0; k < cl.p.length; k += 3) g[k ? 'lineTo' : 'moveTo'](X(cl.p[k]), Z(cl.p[k + 2])); g.stroke();
   }
   for (const e of d.edificios) {
-    g.fillStyle = e.uso === 'industrial' || e.uso === 'agricola' ? '#9fb0cf' : '#5b7cc0';
+    g.fillStyle = e.uso === 'industrial' || e.uso === 'agricola' ? nave : casa;
     poli(e.p); g.fill();
   }
   return cv;
@@ -46,6 +49,7 @@ export function Mapa({ datos }: { datos: Datos }) {
     if (!dentro) return;
     let f = 0;
     const c = datos.casco;
+    const tinta = colorTema('--tinta');
     const pois = datos.pois.filter((p) => p.tipo !== 'place=village' && p.tipo !== 'tourism=attraction');
     let rotulos: Rotulo[] = [], medidas = [0, 0];
     const pintar = () => {
@@ -79,7 +83,7 @@ export function Mapa({ datos }: { datos: Datos }) {
             ...p, ancho: Math.min(g.measureText(pois[i].nombre).width, anchoMaximo),
           })), w, h);
         }
-        g.fillStyle = '#14264f'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.92)';
+        g.fillStyle = tinta; g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.92)';
         for (const p of puntos) { g.beginPath(); g.arc(p.x, p.y, 3.5, 0, 7); g.fill(); }
         rotulos.forEach((r, i) => {
           g.strokeText(pois[i].nombre, r.x, r.y, anchoMaximo);
