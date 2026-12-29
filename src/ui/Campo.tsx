@@ -12,6 +12,8 @@ import { borrarFotos, borrarRespuestas, guardarFoto, guardarRespuesta, leerImage
 import { largoDe, largoInicial, lineaDe, muroEn, puntoDe, respuestaEn } from '../campo/muros';
 import { CATEGORIAS, geoDe, idNuevo, lugar, RESPUESTAS, type Respuesta } from '../campo/respuestas';
 import CampoMuro from './CampoMuro';
+import CampoTutorial from './CampoTutorial';
+import { recordarRecorrido, recorridoVisto, type Recorrido } from '../preferencias';
 import Icono from './Icono';
 import { archivoDe, crearFicha, documentoLote, referenciaDe, type Ficha } from '../campo/lote';
 import { crearZip } from '../campo/zip';
@@ -284,6 +286,10 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
   const error = useUi((u) => u.error), tapado = useUi((u) => u.mapa || u.panel), guiado = useUi((u) => u.guiado);
   const [iniciado, setIniciado] = useState(false);
   const activo = iniciado && dentro;
+  /** Tutorial en marcha y, en la pantalla inicial, si se ha pedido volver a verlo. */
+  // Un objeto nuevo cada vez: pedirlo otra vez lo empieza de cero.
+  const [tutorial, setTutorial] = useState<{ recorrido: Recorrido } | null>(null);
+  const [repetir, setRepetir] = useState(false);
   const modo = useCasa((c) => c.modo), fotoDe = useCasa((c) => c.fotoDe);
   // Los muros se repasan a pantalla completa y sin cámara, salvo para hacerles una foto.
   const entera = modo === 'muro' && !fotoDe;
@@ -328,8 +334,21 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
       if (sensores) { alternarBrujula(); alternarGps(); }
       void navigator.storage?.persist?.().catch(() => {});
       setIniciado(true);
-    }
+      const r = sensores ? 'camara' : 'muros';
+      if (repetir || !recorridoVisto(r)) setTutorial({ recorrido: r });
+    } else if (repetir) repasar();
+    setRepetir(false);
     setUi({ dentro: true, tutorial: false });
+  };
+  /** Vuelve a enseñar el tutorial de lo que se está haciendo. */
+  const repasar = () => {
+    const r = getCasa().modo === 'muro' ? 'muros' : 'camara';
+    if (r === 'camara') setCasa({ modo: 'casa', punto: undefined, fotoDe: undefined });
+    setTutorial({ recorrido: r });
+  };
+  const terminarTutorial = () => {
+    if (tutorial) recordarRecorrido(tutorial.recorrido);
+    setTutorial(null);
   };
 
   const guardar = async (ficha: Ficha, jpeg: ArrayBuffer) => {
@@ -453,7 +472,12 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
           </button>
           {!iniciado && !error && <button type="button" className="secundario" disabled={!cargado} onClick={() => { setCasa({ modo: 'muro' }); empezar(false); }}>Solo muros, sin cámara</button>}
           </div>
-          <a href={salida()}>Volver a la maqueta</a>
+          <div className="campo-pie">
+            {!error && (iniciado || recorridoVisto('camara') || recorridoVisto('muros')) && (
+              <label className="campo-casilla"><input type="checkbox" checked={repetir} onChange={(e) => setRepetir(e.target.checked)} />Ver el tutorial al entrar</label>
+            )}
+            <a href={salida()}>Volver a la maqueta</a>
+          </div>
         </div>
       </div>
     );
@@ -467,6 +491,7 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
   );
   return (
     <>
+      <CampoTutorial marcha={tutorial} tapado={tapado || lista || !!pendiente || nota !== null} enviando={lista} fotos={fotos.length} alTerminar={terminarTutorial} />
       <section className="campo-camara" aria-label="Cámara">
         <video ref={video} playsInline muted autoPlay />
         {estado !== 'activa' && (
@@ -540,7 +565,7 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
         </div>
       )}
       {lista && escena && <Lista municipio={municipio} pueblo={pueblo} datos={escena.datos} fotos={fotos} respuestas={respuestas}
-        alCerrar={() => setLista(false)} alBorrar={(ids) => setFotos((f) => f.filter((x) => !ids.includes(x.id)))} alQuitar={quitar}
+        alCerrar={() => setLista(false)} alVerTutorial={() => { setLista(false); repasar(); }} alBorrar={(ids) => setFotos((f) => f.filter((x) => !ids.includes(x.id)))} alQuitar={quitar}
         alCompartir={(ids, fecha, idsRespuestas) => {
           setFotos((f) => f.map((x) => ids.includes(x.id) ? { ...x, compartida: fecha } : x));
           setCasa({ respuestas: getCasa().respuestas.map((r) => idsRespuestas.includes(r.id) ? { ...r, compartida: fecha } : r) });
@@ -552,11 +577,11 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
 
 type PropsLista = {
   municipio: string; pueblo: string; datos: Datos; fotos: Ficha[]; respuestas: Respuesta[]; alCerrar: () => void;
-  alBorrar: (ids: string[]) => void; alQuitar: (id: string) => Promise<void>;
+  alVerTutorial: () => void; alBorrar: (ids: string[]) => void; alQuitar: (id: string) => Promise<void>;
   alCompartir: (ids: string[], fecha: string, respuestas: string[]) => void;
 };
 
-function Lista({ municipio, pueblo, datos, fotos, respuestas, alCerrar, alBorrar, alQuitar, alCompartir }: PropsLista) {
+function Lista({ municipio, pueblo, datos, fotos, respuestas, alCerrar, alVerTutorial, alBorrar, alQuitar, alCompartir }: PropsLista) {
   const [enviando, setEnviando] = useState<Ficha[] | null>(null);
   const [todas, setTodas] = useState(false);
   const compartidas = fotos.filter((f) => f.compartida), elegidas = porEnviar(fotos, todas);
@@ -605,6 +630,7 @@ function Lista({ municipio, pueblo, datos, fotos, respuestas, alCerrar, alBorrar
             <label className="campo-casilla"><input type="checkbox" checked={todas} onChange={(e) => setTodas(e.target.checked)} />Incluir lo ya compartido ({compartidas.length + enviadas.length})</label>
             <button type="button" onClick={() => void borrarCompartidas()}>Borrar lo ya compartido</button>
           </>}
+          <button type="button" className="campo-ayuda" onClick={alVerTutorial}><Icono nombre="ayuda" />Ver tutorial</button>
           <details>
             <summary>Opciones avanzadas</summary>
             {zip

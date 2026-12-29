@@ -27,7 +27,7 @@ export default function Privacidad() {
     <details className="privacidad" onToggle={() => setBorrado(false)}>
       <summary>Privacidad</summary>
       <p>Sin cookies, sin analítica y sin publicidad.</p>
-      <p>Tu navegador recuerda la calidad, los efectos, si has visto el tutorial, si ya miras con el pulgar y si has aceptado las condiciones para enviar fotos. Nada de eso se envía.</p>
+      <p>Tu navegador recuerda la calidad, los efectos, si has visto los tutoriales, si ya miras con el pulgar y si has aceptado las condiciones para enviar fotos. Nada de eso se envía.</p>
       <p>La ubicación y la brújula solo funcionan si las activas. La web no las guarda ni las envía, salvo lo que queda anotado en las fotos que tú hagas.</p>
       <p>Fotografiar casas: las fotos, dónde y cuándo se hicieron, tus respuestas sobre muros y otros sitios y las notas se guardan en este navegador. La web no las sube a ningún sitio; solo salen si tú las envías por correo (en una copia reducida) o las guardas fuera.</p>
       <p>Si las envías a {CONTACTO}, autorizas a usarlas para mejorar la maqueta. No se publican. Pueden analizarse con herramientas de inteligencia artificial de terceros. El correo llega con tu dirección. Para retirarlas, escribe a esa dirección.</p>

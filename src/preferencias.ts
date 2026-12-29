@@ -4,7 +4,7 @@ import type { Ajustes, Calidad, Efecto } from './ajustes.ts';
 export type Preferencias = { calidad?: Calidad; efectos?: Partial<Ajustes['efectos']> };
 type Almacen = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-const AJUSTES = 'pueblo-ajustes', TUTORIAL = 'pueblo-tutorial', MIRA = 'pueblo-mira', ENVIO = 'pueblo-campo-envio';
+const AJUSTES = 'pueblo-ajustes', TUTORIAL = 'pueblo-tutorial', MIRA = 'pueblo-mira', ENVIO = 'pueblo-campo-envio', CAMPO_TUTORIAL = 'pueblo-campo-tutorial';
 
 /** Con el almacenamiento bloqueado o en navegación privada, el visor funciona igual pero no recuerda. */
 const probar = <T>(f: (a: Almacen) => T, siFalla: T, almacen?: Almacen): T => {
@@ -28,6 +28,12 @@ export const guardarPreferencias = (p: Preferencias, almacen?: Almacen) => {
 export const tutorialVisto = (almacen?: Almacen) => probar((a) => a.getItem(TUTORIAL) === '1', false, almacen);
 export const recordarTutorial = (almacen?: Almacen) => probar((a) => a.setItem(TUTORIAL, '1'), undefined, almacen);
 
+/** Los dos tutoriales del modo campo: con cámara y solo de muros. Cada uno se recuerda por separado. */
+export type Recorrido = 'camara' | 'muros';
+const recorridos = (a: Almacen) => (a.getItem(CAMPO_TUTORIAL) ?? '').split(' ').filter(Boolean);
+export const recorridoVisto = (r: Recorrido, almacen?: Almacen) => probar((a) => recorridos(a).includes(r), false, almacen);
+export const recordarRecorrido = (r: Recorrido, almacen?: Almacen) => probar((a) => a.setItem(CAMPO_TUTORIAL, [...new Set([...recorridos(a), r])].join(' ')), undefined, almacen);
+
 /** Ya se ha mirado alguna vez con el otro dedo: sobra la ayuda de un solo pulgar. */
 export const sabeMirar = (almacen?: Almacen) => probar((a) => a.getItem(MIRA) === '1', false, almacen);
 export const recordarMira = (almacen?: Almacen) => probar((a) => a.setItem(MIRA, '1'), undefined, almacen);
@@ -37,4 +43,4 @@ export const envioAceptado = (almacen?: Almacen) => probar((a) => a.getItem(ENVI
 export const aceptarEnvio = (almacen?: Almacen) => probar((a) => a.setItem(ENVIO, '1'), undefined, almacen);
 
 /** Olvida todo lo anterior. Las notas de corrección son trabajo de quien las escribe y no se tocan. */
-export const borrarPreferencias = (almacen?: Almacen) => probar((a) => [AJUSTES, TUTORIAL, MIRA, ENVIO].forEach((k) => a.removeItem(k)), undefined, almacen);
+export const borrarPreferencias = (almacen?: Almacen) => probar((a) => [AJUSTES, TUTORIAL, MIRA, ENVIO, CAMPO_TUTORIAL].forEach((k) => a.removeItem(k)), undefined, almacen);
