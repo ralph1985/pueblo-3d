@@ -3,6 +3,10 @@
 Historia de Pueblo 3D contada para quien lo visita. La versión 1.0.0 es el proyecto original de [noentiendox](https://github.com/noentiendox/pueblo-3d); a partir de ahí se desarrolla en este fork. Las versiones anteriores a la 2.8.0 se han reconstruido después a partir del historial de cambios, así que sus números no se publicaron en su momento. La numeración sigue [SemVer](https://semver.org/lang/es/). Cómo se anotan los cambios está en la [guía de versiones](docs/versiones.md).
 
 ## [Sin publicar]
+### Corregido
+- En el modo campo, un lote que se está preparando ya no puede incluir una foto o una respuesta que borres mientras tanto.
+- En el modo campo, dos toques seguidos ya no anotan dos veces el mismo sitio, la misma respuesta sobre un muro ni la misma foto.
+- En el modo campo, la foto de un sitio cuya respuesta se quita ya no aparece como «Muro».
 
 ## [2.10.0] - 2026-12-29
 ### Añadido
