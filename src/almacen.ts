@@ -13,6 +13,8 @@ export function crearAlmacen<T extends object>(inicial: T) {
       actual = { ...actual, ...p };
       oyentes.forEach((f) => f());
     },
+    // Es un hook: quien lo exporta lo renombra a `use...`, que es donde la regla puede vigilarlo.
+    // eslint-disable-next-line react-hooks/rules-of-hooks
     usar: <R>(elegir: (e: T) => R): R => useSyncExternalStore(suscribir, () => elegir(actual)),
   };
 }
