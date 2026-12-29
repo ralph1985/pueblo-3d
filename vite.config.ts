@@ -11,14 +11,14 @@ export default defineConfig(({ mode }) => {
   const municipio = prueba
     ? { id: 'fixture', nombre: 'Escena de prueba', estado: 'listo', descripcion: 'Escena sintética de pruebas' }
     : config
-  const opciones: { id: string; modeloLidar?: string; modeloEdificio?: string; inventarioEdificios?: string } = prueba
-    ? { id: 'fixture', modeloLidar: 'fixture-lidar.json', inventarioEdificios: 'fixture-inventario.json' }
+  const opciones: { id: string; modeloLidar?: string; modeloEdificio?: string; inventarioEdificios?: string; estadoCampo?: string } = prueba
+    ? { id: 'fixture', modeloLidar: 'fixture-lidar.json', inventarioEdificios: 'fixture-inventario.json', estadoCampo: 'fixture-estado.json' }
     : municipio
   const titulo = municipio.id === 'common' ? municipio.nombre : `${municipio.nombre} en 3D`
   return {
     base: './',
     publicDir: prueba ? false : 'public',
-    define: { __VERSION__: JSON.stringify(paquete.version), __MUNICIPIO__: JSON.stringify({ id: opciones.id, nombre: municipio.nombre, estado: municipio.estado, modeloLidar: opciones.modeloLidar, modeloEdificio: opciones.modeloEdificio, inventarioEdificios: opciones.inventarioEdificios }) },
+    define: { __VERSION__: JSON.stringify(paquete.version), __MUNICIPIO__: JSON.stringify({ id: opciones.id, nombre: municipio.nombre, estado: municipio.estado, modeloLidar: opciones.modeloLidar, modeloEdificio: opciones.modeloEdificio, inventarioEdificios: opciones.inventarioEdificios, estadoCampo: opciones.estadoCampo }) },
     plugins: [react(), {
       name: 'municipio-metadata',
       transformIndexHtml: (html) => html.replace('__PUEBLO_TITLE__', () => escapeHtml(titulo))

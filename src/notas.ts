@@ -1,6 +1,6 @@
 /** Nota de corrección tomada paseando. `vista` abre el visor en el mismo sitio y mirando a lo mismo. */
 export type Nota = { n: number; texto: string; fecha: string; lugar: string; edificio?: string; punto?: number[]; x: number; z: number; vista: string };
-export type Mirada = { edificio?: string; punto?: number[] };
+export type Mirada = { edificio?: string; punto?: number[]; /** Lo mirado es un muro. */ tapia?: boolean };
 
 const clave = (municipio: string) => `pueblo-notas:${municipio}`;
 

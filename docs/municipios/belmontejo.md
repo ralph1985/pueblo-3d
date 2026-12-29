@@ -61,6 +61,10 @@ La autoría se añadió a mano en `pueblo.json`, igual que en `creditos` de `con
 | `pueblo.json` | 218 006 | `93b0a4f20d62a1224ec41f28302f18ce956b30f881b79e340c807ec590950889` |
 | `terreno.bin` | 351 844 | `0adbfb072f95873d709443f948b015511e69e46b51a6bb2ad6ca3d0ddf29308f` |
 
+## Avance del modo campo
+
+`public/data/estado-campo.json`, declarado como `estadoCampo` en `config.json`, marca como terminadas cinco referencias con modelo propio: `6083004WK5068S`, `6083010WK5068N` y `6183811WK5068S` (viviendas de calle), `6185602WK5068N` (iglesia) y `6183022WK5068S` (Casa Consistorial y consultorio). Las listas `propuestas` y `conFotos` quedan vacías: no se publica ninguna lista de casas con fotos. Se actualiza con `scripts/estado-campo.mjs`, según la [guía de enriquecimiento](../enriquecimiento-edificios.md).
+
 ## Limitaciones
 
 Las alturas de edificios, fachadas, cubiertas, tipos de árbol y cerramientos se aproximan mediante las reglas del generador. No se usaron fotografías de fachadas ni un inventario de arbolado. Los rótulos del casco siguen la cobertura de OSM y CartoCiudad. La fuente y el abrevadero tienen un rótulo, sin modelado individual de sus caños, y las plazas se señalan con puntos. En pantallas estrechas los rótulos más largos pueden quedar recortados por el borde del plano. El rótulo del Ayuntamiento sigue en la huella de OSM, desviada respecto al edificio. Quedan fuera el consultorio como punto independiente y la ermita del área recreativa de San Benito, cuya posición no se corroboró en la cartografía utilizada.

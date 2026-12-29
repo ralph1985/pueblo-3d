@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { leerAjustes } from '../../src/ajustes.ts';
-import { borrarPreferencias, guardarPreferencias, leerPreferencias, recordarTutorial, tutorialVisto } from '../../src/preferencias.ts';
+import { borrarPreferencias, guardarPreferencias, leerPreferencias, recordarRecorrido, recordarTutorial, recorridoVisto, tutorialVisto } from '../../src/preferencias.ts';
 
 const memoria = (datos = {}) => ({ datos, getItem: (k) => datos[k] ?? null, setItem(k, v) { datos[k] = v; }, removeItem(k) { delete datos[k]; } });
 const bloqueado = { getItem() { throw new Error('bloqueado'); }, setItem() { throw new Error('bloqueado'); }, removeItem() { throw new Error('bloqueado'); } };
@@ -33,6 +33,8 @@ test('los datos corruptos o el almacenamiento bloqueado no rompen el visor', () 
   guardarPreferencias({ calidad: 'baja' }, bloqueado);
   recordarTutorial(bloqueado);
   assert.equal(tutorialVisto(bloqueado), false);
+  recordarRecorrido('muros', bloqueado);
+  assert.equal(recorridoVisto('muros', bloqueado), false);
   assert.deepEqual(leerPreferencias(bloqueado), {});
 });
 
@@ -40,7 +42,17 @@ test('borrar olvida preferencias y tutorial, pero no las notas', () => {
   const a = memoria({ 'otra-clave': '[]', 'pueblo-mira': '1' });
   guardarPreferencias({ calidad: 'baja' }, a);
   recordarTutorial(a);
+  recordarRecorrido('muros', a);
   assert.equal(tutorialVisto(a), true);
   borrarPreferencias(a);
   assert.deepEqual(a.datos, { 'otra-clave': '[]' });
+});
+
+test('cada tutorial del modo campo se recuerda por separado y sin tocar el general', () => {
+  const a = memoria();
+  recordarRecorrido('camara', a);
+  assert.deepEqual([recorridoVisto('camara', a), recorridoVisto('muros', a), tutorialVisto(a)], [true, false, false]);
+  recordarRecorrido('muros', a);
+  recordarRecorrido('muros', a);
+  assert.equal(a.datos['pueblo-campo-tutorial'], 'camara muros');
 });
