@@ -50,6 +50,8 @@ El 27 de diciembre de 2026 se regeneró la escena con las mismas descargas, Pyth
 
 El 28 de diciembre de 2026 se añadió a mano en `pueblo.json` la autoría del escudo, igual que en `creditos` de `config.json`. La geometría no cambia.
 
+El 29 de diciembre de 2026 Rafa señaló en el modo campo 21 muros que no existen (155,6 m) junto a la Plaza del Coso, en el entorno de la iglesia y al norte de la plaza. Es su conocimiento del pueblo, sin fotografías. `src/modelos/palomares/sin-tapias.json` guarda las zonas que el visor despeja; `pueblo.json` no cambia, así que se conservan al regenerar la escena mientras no se mueva el origen. El lote recibido queda fuera de Git.
+
 La cartografía sigue siendo una aproximación y queda vinculada al [procedimiento GIS común](../municipios.md).
 
 ## Prueba local LiDAR de Nuestra Señora de la Asunción

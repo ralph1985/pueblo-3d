@@ -10,6 +10,7 @@ import { torre } from './torre';
 import { PLAZA_TOROS, plazaToros } from './ruedo';
 import { fachadaAyuntamiento, plazaCoso } from './coso';
 import { AUXILIAR_PISCINA, NAVE_ESTE, auxiliarPiscina, entornoPlaza, naveEste } from './complejo';
+import sinTapias from './sin-tapias.json';
 
 const CUERPO = '4323502VK3242S_part1';
 const ANEXO = '4323502VK3242S_part2';
@@ -62,6 +63,8 @@ function dibujar(m: Malla, datos: Datos, edificio: Edificio, id: keyof typeof LI
 }
 
 const modelo: ModeloMunicipal = {
+  // Muros generados que no existen, señalados por Rafa en el modo campo (docs/municipios/palomares.md).
+  sinTapias,
   elementos: (m, d) => { const colisiones = entornoPlaza(m, d); plazaCoso(m, d); fachadaAyuntamiento(m, d); return colisiones; },
   edificios: {
     [PLAZA_TOROS]: plazaToros,
