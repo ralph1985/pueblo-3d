@@ -1,5 +1,12 @@
 export type Segmento = [number, number, number, number];
 
+/** La arista entera o, si tiene un hueco de paso entre `s0` y `s1`, los dos tramos que quedan a sus lados. */
+export function segmentosDeArista(segmentos: Segmento[], p: [number, number], q: [number, number], ux: number, uz: number,
+  hq: { s0: number; s1: number } | null) {
+  if (hq) segmentos.push([p[0], p[1], p[0] + ux * hq.s0, p[1] + uz * hq.s0], [p[0] + ux * hq.s1, p[1] + uz * hq.s1, q[0], q[1]]);
+  else segmentos.push([p[0], p[1], q[0], q[1]]);
+}
+
 const CELDA = 8;
 
 export class Paredes {
