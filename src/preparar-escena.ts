@@ -1,9 +1,10 @@
-import type { Datos } from './datos.ts';
+import { pares, type Datos } from './datos.ts';
 import {
   aplicarInventario, seleccionarAplicaciones, validarInventario,
   type Ficha, type Inventario,
 } from './inventario.ts';
-import { despejarTapias } from './modelos/tapias.ts';
+import { elementosDe, evaluarPieza, resolverPieza, type PiezasEvaluadas } from './modelos/geometria.ts';
+import { despejarTapias, resolverZonas } from './modelos/tapias.ts';
 import type { ModeloMunicipal } from './modelos/contrato.ts';
 import { modoGeometria } from './modelos/modo.ts';
 
@@ -50,6 +51,27 @@ export async function prepararEscena(
     cargar.inventario(archivo),
   ]);
 
+  // Cada pieza se ejecuta como mucho una vez, sobre la escena base; el montaje reutiliza el resultado.
+  const piezas: PiezasEvaluadas = new Map();
+  const aceptada = (nombre: string) => {
+    if (!modelo) return false;
+    if (modelo.edificios && Object.hasOwn(modelo.edificios, nombre)) {
+      const dibujar = modelo.edificios[nombre];
+      const e = base.edificios.find(e => e.id === nombre);
+      if (!e || pares(e.p).length < 3) return false;
+      const pieza = resolverPieza(piezas, nombre, dibujar, e.p, () => evaluarPieza(nombre, m => dibujar(m, { ...base }, e)));
+      piezas.set(nombre, { dibujar, p: e.p, pieza });
+      return !!pieza;
+    }
+    const elemento = typeof modelo.elementos === 'object'
+      ? elementosDe(modelo).find(x => x.clave === `elementos.${nombre}`) : undefined;
+    if (!elemento) return false;
+    const { clave, id, dibujar } = elemento;
+    const pieza = resolverPieza(piezas, clave, dibujar, undefined, () => evaluarPieza(id, m => dibujar(m, { ...base })));
+    piezas.set(clave, { dibujar, pieza });
+    return !!pieza;
+  };
+
   let datos = base;
   let inventario: Inventario | undefined;
   let fichas = new Map<string, Ficha>();
@@ -60,7 +82,11 @@ export async function prepararEscena(
         (id, error) => console.warn(`Ficha ${id} omitida`, error)));
       if (enriquecer && fichas.size) {
         // Las piezas municipales y LiDAR preceden a la geometría del inventario.
-        const reservadas = new Set([...Object.keys(modelo?.edificios ?? {}), ...(base.partesLidar?.keys() ?? [])]);
+        // Una pieza solo reserva su parte si se va a dibujar.
+        const reservadas = new Set([
+          ...Object.keys(modelo?.edificios ?? {}).filter(id => fichas.has(id) && aceptada(id)),
+          ...(base.partesLidar?.keys() ?? []),
+        ]);
         const aplicaciones = seleccionarAplicaciones(base, inventario, fichas, reservadas);
         datos = aplicarInventario(base, inventario, fichas, aplicaciones);
         for (const [id, aplicacion] of aplicaciones) aplicados.set(id, aplicacion.atributos);
@@ -69,6 +95,7 @@ export async function prepararEscena(
       console.warn('Inventario de edificios omitido', error);
     }
   }
-  datos = despejarTapias(datos, modelo?.sinTapias);
+  datos = despejarTapias(datos, resolverZonas(modelo?.sinTapias ?? [], base.origen, aceptada));
+  if (piezas.size) datos = { ...datos, piezas };
   return { datos, modelo, inventario, fichas, aplicados };
 }

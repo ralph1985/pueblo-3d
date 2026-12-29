@@ -47,23 +47,33 @@ Se validó la ruta de nube con una tesela PNOA2 real de Segovia, LAS 1.4 formato
 
 ## Construcción y posicionamiento
 
-Usa `edificios` para sustituir partes identificadas por `Edificio.id` y `elementos` para geometría adicional. El módulo municipal solo necesita exportar un `ModeloMunicipal`. Invoca `return false` para rechazar una huella que ya no coincide. Usa datos reales del inmueble al sustituir las medidas del ejemplo.
+Usa `edificios` para sustituir partes identificadas por `Edificio.id` y `elementos` para geometría adicional. El módulo municipal solo necesita exportar un `ModeloMunicipal`. `elementos` admite una función o un objeto de funciones con nombre; usa el objeto para que cada elemento independiente se monte y diagnostique por separado, sin que el fallo de uno descarte a los demás. Invoca `return false` para rechazar una huella que ya no coincide. Usa datos reales del inmueble al sustituir las medidas del ejemplo.
 
 ```ts
 import type { ModeloMunicipal } from '../contrato';
 import { alturaTerreno } from '../../datos';
 import { segmentosDePlanta } from '../geometria';
+import { transformarEscena } from '../../geografia';
 import { prisma } from '../../mundo/piezas';
 
+// Ejemplo didáctico en metros locales. Sustituye origen y anclaje por los verificados.
+const ORIGEN = { lat: 39.9, lon: -2.5, alt: 850 };
+
 const fuente: ModeloMunicipal = {
-  elementos(malla, datos) {
-    // Ejemplo didáctico en metros locales. Sustituye por un anclaje verificado.
-    const x = 12.5, z = -24.0, ancho = 2, fondo = 1.4;
-    const base = alturaTerreno(datos, x, z);
-    prisma(malla, x, z, 1, 0, ancho, fondo, base - .1, base + .6, '#aca190');
-    const planta = [x - 1, z - .7, x + 1, z - .7, x + 1, z + .7, x - 1, z + .7];
-    return { plantas: [planta], segmentos: segmentosDePlanta(planta) };
+  elementos: {
+    fuente(malla, datos) {
+      const aEscena = transformarEscena(ORIGEN, datos.origen);
+      const [x, , z] = aEscena([12.5, 0, -24]), ancho = 2, fondo = 1.4;
+      const base = alturaTerreno(datos, x, z);
+      prisma(malla, x, z, 1, 0, ancho, fondo, base - .1, base + .6, '#aca190');
+      const planta = [x - 1, z - .7, x + 1, z - .7, x + 1, z + .7, x - 1, z + .7];
+      return { plantas: [planta], segmentos: segmentosDePlanta(planta) };
+    },
   },
+  sinTapias: [
+    // Solo se quita la tapia si la fuente llega a dibujarse.
+    { poligono: [10, -26, 15, -26, 15, -22, 10, -22], origen: ORIGEN, pieza: 'fuente' },
+  ],
 };
 export default fuente;
 ```
@@ -72,7 +82,15 @@ En una sustitución, usa como referencia el perímetro `edificio.p` y sus huecos
 
 `Malla.tri` y `Malla.quad` agrupan geometría y color. Usa `prisma` para cuerpos rectos y `bola` para remates simples y `revolucion` para balaustres o perfiles circulares. `marcoPared` aplica aparejo según el tramo de fachada. `marcoCubierta` proyecta la teja sobre el plano usando el gradiente de altura. Restablece `malla.marco = null` al cambiar a caras sin aparejo. Evita un objeto o material nuevo por cada teja, sillar u ornamento.
 
-Si las fotografías muestran que una tapia generada no existe, declara en `sinTapias` los polígonos `[x, z, …]` de la escena que deben quedar despejados. El visor recorta esos tramos antes de construir la geometría y las colisiones.
+Si las fotografías muestran que una tapia generada no existe, declara en `sinTapias` las zonas que deben quedar despejadas. El visor recorta esos tramos antes de construir la geometría y las colisiones.
+
+| Forma | Efecto |
+| --- | --- |
+| `{ poligono, origen }` | Corrección independiente con evidencia propia. `poligono` es `[x, z, …]` en metros respecto a `origen`, y sigue a la escena si se regenera con otro. |
+| `{ poligono, origen, pieza }` | Solo se aplica si la pieza se acepta. `pieza` es un ID de `edificios` o un nombre de `elementos` (no vale con `elementos` como función). |
+| `[x, z, …]` | Forma antigua, en coordenadas de la escena actual y siempre aplicada. No la uses en código nuevo. |
+
+Una pieza se acepta si dibuja geometría y colisiones válidas. Si la rechaza, falla o no dibuja nada, su parte recupera LiDAR, inventario o geometría procedural, en ese orden; las partes `protegidas` del inventario no cambian. Cada pieza se ejecuta una sola vez por escena preparada, a veces antes de aplicar el inventario y `sinTapias`: no debe depender de `datos.tapias` ni de `Edificio.rasgos`. `scripts/estado-inventario.mjs` sigue dando por reservadas todas las partes declaradas en `edificios`.
 
 ## Colisiones y revisión
 

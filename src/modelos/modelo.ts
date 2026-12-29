@@ -11,7 +11,7 @@ export async function cargarModeloEdificio(id?: string) {
     const cargar = modulos[`./${id}/index.ts`];
     if (!cargar) throw new Error('Módulo desconocido');
     const { default: modelo } = await conPlazoOpcional(cargar);
-    if (!modelo || (!modelo.edificios && typeof modelo.elementos !== 'function')) {
+    if (!modelo || (!modelo.edificios && !modelo.elementos)) {
       throw new Error('El módulo no define edificios ni elementos');
     }
     return modelo;
