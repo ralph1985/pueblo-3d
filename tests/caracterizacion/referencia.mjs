@@ -27,7 +27,10 @@ const formatear = (valor) => JSON.stringify(valor, null, 2)
 function revision(cwd) {
   try {
     const git = (...a) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    return { sha: git('rev-parse', 'HEAD'), conCambios: git('status', '--porcelain', '--', 'src', 'config.json', 'public/data') !== '' };
+    // Las rutas vigiladas son relativas a la raíz, no a la carpeta de la referencia.
+    const raiz = git('rev-parse', '--show-toplevel');
+    const cambios = git('-C', raiz, 'status', '--porcelain', '--', 'src', 'config.json', 'public/data');
+    return { sha: git('rev-parse', 'HEAD'), conCambios: cambios !== '' };
   } catch {
     return null;
   }
