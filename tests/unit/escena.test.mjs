@@ -28,18 +28,27 @@ test('la escena rechaza cotas, anillos y metadatos de terreno incompatibles', ()
     assert.throws(() => leerJsonEscena({ ...escena, terreno }), /entorno/);
   }
   assert.throws(() => leerJsonEscena({ ...escena, pois: [null] }), /interés/);
-  assert.throws(() => leerJsonEscena({ ...escena, attribution: { ...escena.attribution, fuentes: [null] } }), /Atribuciones/);
+  assert.throws(
+    () => leerJsonEscena({ ...escena, attribution: { ...escena.attribution, fuentes: [null] } }),
+    /Atribuciones/,
+  );
   assert.throws(() => decodificarTerreno(escena.terreno, bin.slice(0, -1)), /longitud/);
 });
 
 test('las cotas en decímetros siguen la diagonal de la malla y un entorno vacío devuelve null', () => {
   const terreno = decodificarTerreno(escena.terreno, bin);
   const pos = mallaCasco({ ...escena, ...terreno }).pos;
-  const vertices = [0, 3, 6, 9, 12, 15].map(offset => new Vector3().fromArray(pos, offset));
-  for (const [x, z, esperada] of [[1.25, 1.25, 7.5], [3.75, 3.75, 37.5], [2.5, 2.5, 15], [5, 5, 60]]) {
+  const vertices = [0, 3, 6, 9, 12, 15].map((offset) => new Vector3().fromArray(pos, offset));
+  for (const [x, z, esperada] of [
+    [1.25, 1.25, 7.5],
+    [3.75, 3.75, 37.5],
+    [2.5, 2.5, 15],
+    [5, 5, 60],
+  ]) {
     const rayo = new Ray(new Vector3(x, 100, z), new Vector3(0, -1, 0));
-    const punto = rayo.intersectTriangle(...vertices.slice(0, 3), false, new Vector3())
-      ?? rayo.intersectTriangle(...vertices.slice(3), false, new Vector3());
+    const punto =
+      rayo.intersectTriangle(...vertices.slice(0, 3), false, new Vector3()) ??
+      rayo.intersectTriangle(...vertices.slice(3), false, new Vector3());
     assert.equal(punto?.y, esperada);
     assert.equal(alturaRejilla(terreno.casco, x, z), punto.y);
   }

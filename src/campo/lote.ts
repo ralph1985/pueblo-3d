@@ -6,9 +6,15 @@ import { FORMATO_RESPUESTAS, type Respuesta } from './respuestas.ts';
 export const VERSION_LOTE = 1;
 
 export type Ficha = {
-  id: string; municipio: string; fecha: string;
-  referencia: string | null; parte: string | null; seleccion: 'automatica' | 'tocada' | null;
-  ancho: number; alto: number; nota: string;
+  id: string;
+  municipio: string;
+  fecha: string;
+  referencia: string | null;
+  parte: string | null;
+  seleccion: 'automatica' | 'tocada' | null;
+  ancho: number;
+  alto: number;
+  nota: string;
   /** Lectura del GPS sin corregir, con su posición en la escena. */
   gps: { lat: number; lon: number; precision: number; x: number; z: number } | null;
   /** Desde dónde se miraba la maqueta, ya con la corrección. */
@@ -35,13 +41,21 @@ export function coordenadas(origen: OrigenEscena, x: number, z: number) {
 }
 
 export type Toma = {
-  municipio: string; origen: OrigenEscena; ancho: number; alto: number; nota: string;
-  parte?: string; tocada: boolean; respuesta?: string;
+  municipio: string;
+  origen: OrigenEscena;
+  ancho: number;
+  alto: number;
+  nota: string;
+  parte?: string;
+  tocada: boolean;
+  respuesta?: string;
   gps: { lat: number; lon: number; precision: number } | null;
   posicion: Punto;
   /** Giro de la cámara y lo que se le ha sumado a la brújula, en radianes; null sin norte. */
-  yaw: number; ajuste: number | null;
-  inclinacion: number; altura: number;
+  yaw: number;
+  ajuste: number | null;
+  inclinacion: number;
+  altura: number;
 };
 
 const dos = (n: number) => Math.round(n * 100) / 100;
@@ -51,11 +65,18 @@ export function crearFicha(t: Toma, fecha = new Date(), azar = Math.random()): F
   const [x, z] = t.posicion;
   const lectura = t.gps && posicionEnEscena(t.origen, t.gps.lat, t.gps.lon);
   return {
-    id: `${sello}-${Math.floor(azar * 0x10000).toString(16).padStart(4, '0')}`,
-    municipio: t.municipio, fecha: fecha.toISOString(),
-    referencia: t.parte ? referenciaDe(t.parte) : null, parte: t.parte ?? null,
+    id: `${sello}-${Math.floor(azar * 0x10000)
+      .toString(16)
+      .padStart(4, '0')}`,
+    municipio: t.municipio,
+    fecha: fecha.toISOString(),
+    referencia: t.parte ? referenciaDe(t.parte) : null,
+    parte: t.parte ?? null,
     seleccion: t.parte ? (t.tocada ? 'tocada' : 'automatica') : null,
-    ancho: t.ancho, alto: t.alto, nota: t.nota.trim(), ...(t.respuesta && { respuesta: t.respuesta }),
+    ancho: t.ancho,
+    alto: t.alto,
+    nota: t.nota.trim(),
+    ...(t.respuesta && { respuesta: t.respuesta }),
     gps: t.gps && lectura ? { ...t.gps, x: dos(lectura[0]), z: dos(lectura[1]) } : null,
     posicion: { ...coordenadas(t.origen, x, z), x: dos(x), z: dos(z) },
     rumbo: { original: t.ajuste === null ? null : rumbo(t.yaw - t.ajuste), corregido: rumbo(t.yaw) },
@@ -66,12 +87,29 @@ export function crearFicha(t: Toma, fecha = new Date(), azar = Math.random()): F
 export const archivoDe = (f: Ficha) => `fotos/${f.id}${f.parte ? `-${f.parte.replace(/[^\w-]/g, '_')}` : ''}.jpg`;
 
 /** `sueltas`: las fotos van como adjuntos sueltos, sin carpeta. `colaborador`: quien ha pedido salir en los créditos. */
-export function documentoLote(municipio: string, origen: OrigenEscena, fichas: Ficha[], fecha = new Date(), sueltas = false, respuestas: Respuesta[] = [], colaborador = '') {
+export function documentoLote(
+  municipio: string,
+  origen: OrigenEscena,
+  fichas: Ficha[],
+  fecha = new Date(),
+  sueltas = false,
+  respuestas: Respuesta[] = [],
+  colaborador = '',
+) {
   return {
-    version: VERSION_LOTE, tipo: 'pueblo-3d/lote-campo', municipio, exportado: fecha.toISOString(),
+    version: VERSION_LOTE,
+    tipo: 'pueblo-3d/lote-campo',
+    municipio,
+    exportado: fecha.toISOString(),
     origen: { lat: origen.lat, lon: origen.lon, alt: origen.alt },
     ...(colaborador && { colaborador: { nombre: colaborador, permiso: true, fecha: fecha.toISOString() } }),
-    ...(respuestas.length && { formatoRespuestas: FORMATO_RESPUESTAS, respuestas: respuestas.map(({ compartida: _, ...r }) => r) }),
-    fotos: fichas.map(({ compartida: _, ...f }) => ({ archivo: sueltas ? archivoDe(f).slice('fotos/'.length) : archivoDe(f), ...f })),
+    ...(respuestas.length && {
+      formatoRespuestas: FORMATO_RESPUESTAS,
+      respuestas: respuestas.map(({ compartida: _, ...r }) => r),
+    }),
+    fotos: fichas.map(({ compartida: _, ...f }) => ({
+      archivo: sueltas ? archivoDe(f).slice('fotos/'.length) : archivoDe(f),
+      ...f,
+    })),
   };
 }

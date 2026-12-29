@@ -8,7 +8,16 @@ export type Seleccion =
   | { clase: 'contencion' | null; x: number; z: number };
 
 /** Casa elegida: la que se tiene delante o, si se ha tocado una, esa. */
-const almacen = crearAlmacen<{ delante?: string; tocada?: string; modo: Modo; muro?: Seleccion; punto?: { x: number; z: number }; respuestas: Respuesta[];
+const almacen = crearAlmacen<{
+  delante?: string;
+  tocada?: string;
+  modo: Modo;
+  muro?: Seleccion;
+  punto?: { x: number; z: number };
+  respuestas: Respuesta[];
   /** Respuesta que espera su foto: hasta hacerla o cancelar, la cámara está abierta. */
-  fotoDe?: string }>({ modo: 'casa', respuestas: [] });
-export const getCasa = almacen.leer, setCasa = almacen.poner, useCasa = almacen.usar;
+  fotoDe?: string;
+}>({ modo: 'casa', respuestas: [] });
+export const getCasa = almacen.leer,
+  setCasa = almacen.poner,
+  useCasa = almacen.usar;

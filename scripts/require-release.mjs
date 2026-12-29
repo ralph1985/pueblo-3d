@@ -15,7 +15,10 @@ let nombreEscena;
 try {
   nombreEscena = readJson('../public/data/pueblo.json').origen.nombre;
 } catch (error) {
-  throw new Error('public/data/pueblo.json falta o no se puede leer. Genera la escena con "npm run datos" y versiónala.', { cause: error });
+  throw new Error(
+    'public/data/pueblo.json falta o no se puede leer. Genera la escena con "npm run datos" y versiónala.',
+    { cause: error },
+  );
 }
 if (nombreEscena !== config.nombre) {
   throw new Error('Faltan los datos estáticos del municipio o pertenecen a otro escenario.');

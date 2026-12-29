@@ -4,7 +4,16 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { MAXIMO, MAXIMO_FOTOS, MAXIMO_SUELTAS, asunto, enlaceCorreo, llenarCorreo, medidas, porEnviar } from '../../src/campo/envio.ts';
+import {
+  MAXIMO,
+  MAXIMO_FOTOS,
+  MAXIMO_SUELTAS,
+  asunto,
+  enlaceCorreo,
+  llenarCorreo,
+  medidas,
+  porEnviar,
+} from '../../src/campo/envio.ts';
 import { aceptarEnvio, borrarPreferencias, envioAceptado } from '../../src/preferencias.ts';
 import { TOPE, VELOCIDAD, crearCorrector, limite, paso, recortar, rumbo } from '../../src/campo/desvio.ts';
 import { archivoDe, coordenadas, crearFicha, documentoLote } from '../../src/campo/lote.ts';
@@ -65,14 +74,28 @@ test('el rumbo va en sentido horario desde el norte', () => {
 
 const origen = { lat: 40, lon: -2, alt: 900, nombre: 'Prueba' };
 const toma = {
-  municipio: 'fixture', origen, ancho: 1920, alto: 1440, nota: '  puerta verde ', parte: 'AB123_part2', tocada: false,
-  gps: { lat: 40.0001, lon: -2, precision: 9 }, posicion: [3, -11], yaw: -Math.PI / 2, ajuste: Math.PI / 18, inclinacion: Math.PI / 12, altura: 1.65,
+  municipio: 'fixture',
+  origen,
+  ancho: 1920,
+  alto: 1440,
+  nota: '  puerta verde ',
+  parte: 'AB123_part2',
+  tocada: false,
+  gps: { lat: 40.0001, lon: -2, precision: 9 },
+  posicion: [3, -11],
+  yaw: -Math.PI / 2,
+  ajuste: Math.PI / 18,
+  inclinacion: Math.PI / 12,
+  altura: 1.65,
 };
 
 test('la ficha guarda lo original y lo corregido', () => {
   const f = crearFicha(toma, new Date('2026-05-01T10:20:30.400Z'), 0.5);
   assert.equal(f.id, '20260501102030400-8000');
-  assert.deepEqual([f.referencia, f.parte, f.seleccion, f.nota], ['AB123', 'AB123_part2', 'automatica', 'puerta verde']);
+  assert.deepEqual(
+    [f.referencia, f.parte, f.seleccion, f.nota],
+    ['AB123', 'AB123_part2', 'automatica', 'puerta verde'],
+  );
   assert.deepEqual(f.rumbo, { original: 100, corregido: 90 });
   assert.equal(f.vista.inclinacion, 15);
   assert.ok(Math.abs(f.gps.z + 11.1) < 0.1);
@@ -97,15 +120,24 @@ test('el ZIP se abre con una herramienta ajena y conserva los bytes', async () =
   try {
     const ruta = join(carpeta, 'l.zip');
     writeFileSync(ruta, new Uint8Array(await zip.arrayBuffer()));
-    const leido = execFileSync('python3', ['-I', '-c', [
-      'import json,sys,zipfile,hashlib', 'z=zipfile.ZipFile(sys.argv[1])', 'assert z.testzip() is None',
-      'print(json.dumps([[i.filename,i.compress_type,hashlib.sha256(z.read(i)).hexdigest()] for i in z.infolist()]))',
-    ].join('\n'), ruta]).toString();
+    const leido = execFileSync('python3', [
+      '-I',
+      '-c',
+      [
+        'import json,sys,zipfile,hashlib',
+        'z=zipfile.ZipFile(sys.argv[1])',
+        'assert z.testzip() is None',
+        'print(json.dumps([[i.filename,i.compress_type,hashlib.sha256(z.read(i)).hexdigest()] for i in z.infolist()]))',
+      ].join('\n'),
+      ruta,
+    ]).toString();
     const [a, b] = JSON.parse(leido);
     assert.deepEqual([a[0], a[1], b[0], b[1]], ['lote.json', 0, 'fotos/año.jpg', 0]);
     const { createHash } = await import('node:crypto');
     assert.equal(b[2], createHash('sha256').update(binario).digest('hex'));
-  } finally { rmSync(carpeta, { recursive: true, force: true }); }
+  } finally {
+    rmSync(carpeta, { recursive: true, force: true });
+  }
 });
 
 test('la copia para el correo nunca amplía', () => {
@@ -119,13 +151,17 @@ test('un envío es un correo: tope de fotos y de peso, preparando de una en una'
   let a_la_vez = 0;
   const llenar = async (mb, ...tope) => {
     preparadas.length = 0;
-    const caben = await llenarCorreo(mb.map((n, i) => ({ i, n })), async ({ i, n }) => {
-      assert.equal(++a_la_vez, 1);
-      await null;
-      a_la_vez--;
-      preparadas.push(i);
-      return { i, bytes: n * 1e6 };
-    }, ...tope);
+    const caben = await llenarCorreo(
+      mb.map((n, i) => ({ i, n })),
+      async ({ i, n }) => {
+        assert.equal(++a_la_vez, 1);
+        await null;
+        a_la_vez--;
+        preparadas.push(i);
+        return { i, bytes: n * 1e6 };
+      },
+      ...tope,
+    );
     assert.ok(caben.length === 1 || caben.reduce((t, f) => t + f.bytes, 0) <= MAXIMO);
     return caben.map((f) => f.i);
   };
@@ -165,7 +201,11 @@ test('las fotos anteriores, sin marca, están por enviar; la marca no sale en el
 
 test('la aceptación se recuerda y se borra con lo demás', () => {
   const datos = new Map();
-  const almacen = { getItem: (k) => datos.get(k) ?? null, setItem: (k, v) => datos.set(k, v), removeItem: (k) => datos.delete(k) };
+  const almacen = {
+    getItem: (k) => datos.get(k) ?? null,
+    setItem: (k, v) => datos.set(k, v),
+    removeItem: (k) => datos.delete(k),
+  };
   assert.equal(envioAceptado(almacen), false);
   // Lo aceptado con las condiciones anteriores (sin el límite de 18 años) no vale.
   datos.set('pueblo-campo-envio', '1');

@@ -3,8 +3,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { escenaPrueba, instalarFixture } from './fixture';
 import { pending, scene } from './settings';
 
-const { origen } = pending ? escenaPrueba
-  : JSON.parse(readFileSync('public/data/pueblo.json', 'utf8')) as { origen: { lat: number; lon: number } };
+const { origen } = pending
+  ? escenaPrueba
+  : (JSON.parse(readFileSync('public/data/pueblo.json', 'utf8')) as { origen: { lat: number; lon: number } });
 
 async function abrir(page: Page, params = 'go') {
   // Con permiso concedido, el modo GPS queda activo hasta que se apague.
@@ -36,7 +37,9 @@ async function recorrer(page: Page, controles: Locator[], tecla = 'Tab') {
 async function contarClics(control: Locator) {
   await control.evaluate((el) => {
     el.setAttribute('data-clics', '0');
-    el.addEventListener('click', () => el.setAttribute('data-clics', String(Number(el.getAttribute('data-clics')) + 1)));
+    el.addEventListener('click', () =>
+      el.setAttribute('data-clics', String(Number(el.getAttribute('data-clics')) + 1)),
+    );
   });
 }
 

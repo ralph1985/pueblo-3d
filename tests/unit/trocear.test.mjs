@@ -6,9 +6,11 @@ import { sombrasDe, vigilarSombras } from '../../src/mundo/sombras.ts';
 
 /** Triángulos repartidos por `n` × `n` cuadros de 90 m, con un color distinto cada uno. */
 function malla(n) {
-  const pos = [], col = [];
+  const pos = [],
+    col = [];
   for (let k = 0; k < n * n * 3; k++) {
-    const x = (k % n) * 90 - 200, z = (Math.floor(k / n) % n) * 90 - 200;
+    const x = (k % n) * 90 - 200,
+      z = (Math.floor(k / n) % n) * 90 - 200;
     pos.push(x, k, z, x + 5, k, z, x, k, z + 5);
     for (let v = 0; v < 3; v++) col.push(k, 0, 0, 65535);
   }
@@ -19,7 +21,9 @@ function malla(n) {
 }
 
 test('trocear conserva cada triángulo con sus atributos, una sola vez', () => {
-  const g = malla(3), trozos = trocear(g), vistos = [];
+  const g = malla(3),
+    trozos = trocear(g),
+    vistos = [];
   assert.equal(trozos.length, 9);
   for (const t of trozos) {
     const { position, color } = t.attributes;
@@ -34,7 +38,10 @@ test('trocear conserva cada triángulo con sus atributos, una sola vez', () => {
       assert.ok(p.distanceTo(t.boundingSphere.center) <= t.boundingSphere.radius + 1e-3, 'la esfera lo envuelve');
     }
   }
-  assert.deepEqual(vistos.sort((a, b) => a - b), Array.from({ length: 27 }, (_, k) => k));
+  assert.deepEqual(
+    vistos.sort((a, b) => a - b),
+    Array.from({ length: 27 }, (_, k) => k),
+  );
 });
 
 test('trocear deja igual lo que cabe en un cuadro y rechaza los índices', () => {
@@ -45,7 +52,8 @@ test('trocear deja igual lo que cabe en un cuadro y rechaza los índices', () =>
 });
 
 test('las sombras se rehacen al cambiar de casilla, con el sol o pasado un rato', () => {
-  const toca = vigilarSombras(4), sol = new Vector3(0, 1, 0);
+  const toca = vigilarSombras(4),
+    sol = new Vector3(0, 1, 0);
   assert.equal(toca(0, 0, 0, sol, 10), true);
   assert.equal(toca(0, 1, 0, sol, 11), false);
   assert.equal(toca(4, 1, 0, sol, 11), true);

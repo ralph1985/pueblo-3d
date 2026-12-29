@@ -12,6 +12,7 @@ export default defineConfig({
   use: { ...base.use, baseURL: url, storageState: undefined, trace: 'off' },
   webServer: {
     command: `vite build --outDir .capturas-dist && vite preview --outDir .capturas-dist --host 127.0.0.1 --port ${puerto} --strictPort`,
-    url, timeout: 120_000,
+    url,
+    timeout: 120_000,
   },
 });

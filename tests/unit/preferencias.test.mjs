@@ -1,10 +1,39 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { leerAjustes } from '../../src/ajustes.ts';
-import { borrarPreferencias, guardarColaborador, guardarPreferencias, leerColaborador, leerPreferencias, recordarRecorrido, recordarTutorial, recorridoVisto, tutorialVisto } from '../../src/preferencias.ts';
+import {
+  borrarPreferencias,
+  guardarColaborador,
+  guardarPreferencias,
+  leerColaborador,
+  leerPreferencias,
+  recordarRecorrido,
+  recordarTutorial,
+  recorridoVisto,
+  tutorialVisto,
+} from '../../src/preferencias.ts';
 
-const memoria = (datos = {}) => ({ datos, getItem: (k) => datos[k] ?? null, setItem(k, v) { datos[k] = v; }, removeItem(k) { delete datos[k]; } });
-const bloqueado = { getItem() { throw new Error('bloqueado'); }, setItem() { throw new Error('bloqueado'); }, removeItem() { throw new Error('bloqueado'); } };
+const memoria = (datos = {}) => ({
+  datos,
+  getItem: (k) => datos[k] ?? null,
+  setItem(k, v) {
+    datos[k] = v;
+  },
+  removeItem(k) {
+    delete datos[k];
+  },
+});
+const bloqueado = {
+  getItem() {
+    throw new Error('bloqueado');
+  },
+  setItem() {
+    throw new Error('bloqueado');
+  },
+  removeItem() {
+    throw new Error('bloqueado');
+  },
+};
 
 test('se recuerda cada cambio sin perder los anteriores', () => {
   const a = memoria();

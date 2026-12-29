@@ -16,17 +16,26 @@ import type { OrigenEscena } from '../geografia';
 import { aceptarEnvio, envioAceptado, guardarColaborador, leerColaborador } from '../preferencias';
 
 export function entregar(archivo: File) {
-  const url = URL.createObjectURL(archivo), a = document.createElement('a');
-  a.href = url; a.download = archivo.name;
-  document.body.append(a); a.click(); a.remove();
+  const url = URL.createObjectURL(archivo),
+    a = document.createElement('a');
+  a.href = url;
+  a.download = archivo.name;
+  document.body.append(a);
+  a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 /** La hoja de compartir del móvil o, si no la hay, una descarga. Hay que llamarla desde un toque. */
 export function compartir(archivo: File) {
   const datos = { files: [archivo] };
-  if (!navigator.canShare?.(datos)) { entregar(archivo); return; }
-  navigator.share(datos).catch((e) => { if ((e as DOMException).name !== 'AbortError') entregar(archivo); });
+  if (!navigator.canShare?.(datos)) {
+    entregar(archivo);
+    return;
+  }
+  navigator.share(datos).catch((e) => {
+    if ((e as DOMException).name !== 'AbortError') entregar(archivo);
+  });
 }
 
 type Modo = 'archivo' | 'sueltas' | 'descarga';
@@ -41,32 +50,62 @@ function modoPosible(): Modo {
 const copiar = () => navigator.clipboard?.writeText(CONTACTO) ?? Promise.reject(new Error('sin portapapeles'));
 
 type Props = {
-  municipio: string; pueblo: string; origen: OrigenEscena; fotos: Ficha[];
+  municipio: string;
+  pueblo: string;
+  origen: OrigenEscena;
+  fotos: Ficha[];
   /** Todas las del móvil y las respuestas que habría que mandar. */
-  todasLasFotos: Ficha[]; respuestas: Respuesta[];
-  alVolver: () => void; alCompartir: (ids: string[], fecha: string, respuestas: string[]) => void;
+  todasLasFotos: Ficha[];
+  respuestas: Respuesta[];
+  alVolver: () => void;
+  alCompartir: (ids: string[], fecha: string, respuestas: string[]) => void;
 };
 
 export default function CampoEnvio(props: Props) {
   const [aceptado, setAceptado] = useState(() => envioAceptado());
   const titulo = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { titulo.current?.focus(); }, [aceptado]);
+  useEffect(() => {
+    titulo.current?.focus();
+  }, [aceptado]);
   return (
     <>
-      <header><h2 ref={titulo} tabIndex={-1}>{aceptado ? 'Enviar por correo' : 'Antes de enviar'}</h2><button type="button" onClick={props.alVolver}>Volver</button></header>
-      {aceptado ? <Pasos {...props} /> : <>
-        <ul className="campo-condiciones">
-          <li className="paso">Procura que no salgan personas ni matrículas.</li>
-          <li className="paso">Se envían una copia reducida de las fotos, dónde y cuándo se hizo cada una, tus respuestas sobre muros y otros sitios y las notas que hayas escrito.</li>
-          <li className="paso">Al enviarlas autorizas a usarlas para mejorar la maqueta.</li>
-          <li className="paso">Las fotos no se publican.</li>
-          <li className="paso">Pueden analizarse con herramientas de inteligencia artificial de terceros.</li>
-          <li className="paso">Se borran como mucho a los 12 meses. Para retirarlas antes, escribe a {CONTACTO}.</li>
-          <li className="paso">Solo pueden enviar los mayores de 18 años.</li>
-          <li className="paso">Respetamos a quien no quiere que salga su casa: puede pedirlo en los ajustes.</li>
-        </ul>
-        <button type="button" className="principal" onClick={() => { aceptarEnvio(); setAceptado(true); }}>Tengo 18 años o más y acepto</button>
-      </>}
+      <header>
+        <h2 ref={titulo} tabIndex={-1}>
+          {aceptado ? 'Enviar por correo' : 'Antes de enviar'}
+        </h2>
+        <button type="button" onClick={props.alVolver}>
+          Volver
+        </button>
+      </header>
+      {aceptado ? (
+        <Pasos {...props} />
+      ) : (
+        <>
+          <ul className="campo-condiciones">
+            <li className="paso">Procura que no salgan personas ni matrículas.</li>
+            <li className="paso">
+              Se envían una copia reducida de las fotos, dónde y cuándo se hizo cada una, tus respuestas sobre muros y
+              otros sitios y las notas que hayas escrito.
+            </li>
+            <li className="paso">Al enviarlas autorizas a usarlas para mejorar la maqueta.</li>
+            <li className="paso">Las fotos no se publican.</li>
+            <li className="paso">Pueden analizarse con herramientas de inteligencia artificial de terceros.</li>
+            <li className="paso">Se borran como mucho a los 12 meses. Para retirarlas antes, escribe a {CONTACTO}.</li>
+            <li className="paso">Solo pueden enviar los mayores de 18 años.</li>
+            <li className="paso">Respetamos a quien no quiere que salga su casa: puede pedirlo en los ajustes.</li>
+          </ul>
+          <button
+            type="button"
+            className="principal"
+            onClick={() => {
+              aceptarEnvio();
+              setAceptado(true);
+            }}
+          >
+            Tengo 18 años o más y acepto
+          </button>
+        </>
+      )}
     </>
   );
 }
@@ -102,7 +141,10 @@ function Pasos({ municipio, pueblo, origen, fotos, todasLasFotos, respuestas, al
     if (nombre === colaborador) return;
     const t = setTimeout(() => {
       setColaborador(nombre);
-      if (descargado) { setDescargado(false); setRepeticion((n) => n + 1); }
+      if (descargado) {
+        setDescargado(false);
+        setRepeticion((n) => n + 1);
+      }
     }, PAUSA);
     return () => clearTimeout(t);
   }, [nombre, colaborador, descargado]);
@@ -110,11 +152,21 @@ function Pasos({ municipio, pueblo, origen, fotos, todasLasFotos, respuestas, al
   useEffect(() => {
     let vivo = true;
     // De una en una, para no tener todas las originales a la vez en memoria.
-    llenarCorreo(lote.current.fotos, async (ficha) => reducir(ficha, await leerImagen(ficha.id)),
-      posible === 'sueltas' ? MAXIMO_SUELTAS : MAXIMO_FOTOS)
-      .then((c) => { if (vivo) setCopias(c); })
-      .catch((e) => { console.error(e); if (vivo) setFallo(true); });
-    return () => { vivo = false; };
+    llenarCorreo(
+      lote.current.fotos,
+      async (ficha) => reducir(ficha, await leerImagen(ficha.id)),
+      posible === 'sueltas' ? MAXIMO_SUELTAS : MAXIMO_FOTOS,
+    )
+      .then((c) => {
+        if (vivo) setCopias(c);
+      })
+      .catch((e) => {
+        console.error(e);
+        if (vivo) setFallo(true);
+      });
+    return () => {
+      vivo = false;
+    };
   }, [posible, intento]);
 
   // Se prepara antes del toque: compartir exige que sea inmediato.
@@ -124,33 +176,69 @@ function Pasos({ municipio, pueblo, origen, fotos, todasLasFotos, respuestas, al
     setPreparado(undefined);
     (async () => {
       const { fecha } = lote.current;
-      const van = respuestasDelEnvio(lote.current.respuestas, lote.current.todasLasFotos, copias.map((c) => c.ficha), true);
+      const van = respuestasDelEnvio(
+        lote.current.respuestas,
+        lote.current.todasLasFotos,
+        copias.map((c) => c.ficha),
+        true,
+      );
       const sello = fecha.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
-      const datos = JSON.stringify(documentoLote(municipio, origen, copias.map((c) => c.ficha), fecha, modo === 'sueltas', van, colaborador), null, 1);
+      const datos = JSON.stringify(
+        documentoLote(
+          municipio,
+          origen,
+          copias.map((c) => c.ficha),
+          fecha,
+          modo === 'sueltas',
+          van,
+          colaborador,
+        ),
+        null,
+        1,
+      );
       const nombre = `fotos-${municipio}-${sello}${repeticion > 1 ? `-${repeticion}` : ''}`;
       let adjuntos: File[];
       if (modo === 'sueltas') {
         adjuntos = [new File([datos], `${nombre}.txt`, { type: 'text/plain' })];
-        for (const c of copias) adjuntos.push(new File([c.datos], archivoDe(c.ficha).slice('fotos/'.length), { type: 'image/jpeg' }));
+        for (const c of copias)
+          adjuntos.push(new File([c.datos], archivoDe(c.ficha).slice('fotos/'.length), { type: 'image/jpeg' }));
       } else {
         const texto = new TextEncoder().encode(datos);
-        const zip = await crearZip([
-          { nombre: 'lote.json', datos: async () => texto },
-          ...copias.map((c) => ({ nombre: archivoDe(c.ficha), datos: async () => c.datos })),
-        ], fecha);
+        const zip = await crearZip(
+          [
+            { nombre: 'lote.json', datos: async () => texto },
+            ...copias.map((c) => ({ nombre: archivoDe(c.ficha), datos: async () => c.datos })),
+          ],
+          fecha,
+        );
         adjuntos = [new File([zip], `${nombre}.zip`, { type: 'application/zip' })];
       }
       if (vivo) setPreparado({ fotos: copias.map((c) => c.ficha), respuestas: van, adjuntos, modo, colaborador });
-    })().catch((e) => { console.error(e); if (vivo) setFallo(true); });
-    return () => { vivo = false; };
+    })().catch((e) => {
+      console.error(e);
+      if (vivo) setFallo(true);
+    });
+    return () => {
+      vivo = false;
+    };
   }, [copias, modo, municipio, origen, colaborador, repeticion]);
 
-  if (fallo) return (
-    <>
-      <p role="alert">No se han podido preparar las fotos. Siguen guardadas.</p>
-      <button type="button" className="principal" onClick={() => { setFallo(false); setIntento((n) => n + 1); }}>Reintentar</button>
-    </>
-  );
+  if (fallo)
+    return (
+      <>
+        <p role="alert">No se han podido preparar las fotos. Siguen guardadas.</p>
+        <button
+          type="button"
+          className="principal"
+          onClick={() => {
+            setFallo(false);
+            setIntento((n) => n + 1);
+          }}
+        >
+          Reintentar
+        </button>
+      </>
+    );
   // Mientras no coincida con lo escrito, no se puede enviar.
   const listo = preparado && preparado.modo === modo && preparado.colaborador === nombre ? preparado : undefined;
   const titulo = listo ? asunto(pueblo, listo.fotos.length, listo.respuestas.length) : '';
@@ -158,9 +246,17 @@ function Pasos({ municipio, pueblo, origen, fotos, todasLasFotos, respuestas, al
   const anotar = () => {
     if (!listo) return;
     setEnviado(true);
-    alCompartir(listo.fotos.map((f) => f.id), new Date().toISOString(), listo.respuestas.map((r) => r.id));
+    alCompartir(
+      listo.fotos.map((f) => f.id),
+      new Date().toISOString(),
+      listo.respuestas.map((r) => r.id),
+    );
   };
-  const copiarDireccion = () => copiar().then(() => setCopia('Dirección copiada.'), () => setCopia('No se ha podido copiar la dirección: mantén pulsada para copiarla.'));
+  const copiarDireccion = () =>
+    copiar().then(
+      () => setCopia('Dirección copiada.'),
+      () => setCopia('No se ha podido copiar la dirección: mantén pulsada para copiarla.'),
+    );
 
   /** Sin `await` antes de `share`: iOS solo lo permite dentro del toque. Copiar va primero porque no lo gasta. */
   const compartir = () => {
@@ -170,11 +266,20 @@ function Pasos({ municipio, pueblo, origen, fotos, todasLasFotos, respuestas, al
     const datos = admite(completo) ? completo : { files };
     setAviso('');
     void copiarDireccion();
-    if (!admite(datos)) { setModo('descarga'); return; }
+    if (!admite(datos)) {
+      setModo('descarga');
+      return;
+    }
     navigator.share(datos).then(
-      () => { anotar(); setAviso('Compartidas. La web no puede saber si el correo ha salido: compruébalo en tu correo.'); },
+      () => {
+        anotar();
+        setAviso('Compartidas. La web no puede saber si el correo ha salido: compruébalo en tu correo.');
+      },
       (e) => {
-        if ((e as DOMException).name === 'AbortError') { setAviso('No se ha compartido nada. Puedes intentarlo otra vez.'); return; }
+        if ((e as DOMException).name === 'AbortError') {
+          setAviso('No se ha compartido nada. Puedes intentarlo otra vez.');
+          return;
+        }
         setModo('descarga');
         setAviso('Este navegador no ha podido compartir. Descarga las fotos y adjúntalas tú.');
       },
@@ -184,29 +289,65 @@ function Pasos({ municipio, pueblo, origen, fotos, todasLasFotos, respuestas, al
   const suelta = modo !== 'descarga';
   return (
     <>
-      <p role="status" aria-label="Preparación">{!listo ? 'Preparando las fotos…'
-        : `${[listo.fotos.length && contar(listo.fotos.length), listo.respuestas.length && contar(listo.respuestas.length, 'respuesta')].filter(Boolean).join(' y ')}, ${(listo.adjuntos.reduce((n, a) => n + a.size, 0) / 1e6).toLocaleString('es', { maximumFractionDigits: 1 })} MB`}</p>
-      {quedan > 0 && <p><strong>{quedan === 1 ? 'Queda 1 foto pendiente' : `Quedan ${quedan} fotos pendientes`} para el siguiente correo.</strong></p>}
+      <p role="status" aria-label="Preparación">
+        {!listo
+          ? 'Preparando las fotos…'
+          : `${[listo.fotos.length && contar(listo.fotos.length), listo.respuestas.length && contar(listo.respuestas.length, 'respuesta')].filter(Boolean).join(' y ')}, ${(listo.adjuntos.reduce((n, a) => n + a.size, 0) / 1e6).toLocaleString('es', { maximumFractionDigits: 1 })} MB`}
+      </p>
+      {quedan > 0 && (
+        <p>
+          <strong>
+            {quedan === 1 ? 'Queda 1 foto pendiente' : `Quedan ${quedan} fotos pendientes`} para el siguiente correo.
+          </strong>
+        </p>
+      )}
       <div className="campo-colaborador">
         <label className="campo-casilla">
-          <input type="checkbox" checked={salir} onChange={(e) => {
-            const marcada = e.target.checked;
-            setSalir(marcada);
-            guardarColaborador(marcada ? escrito : null);
-          }} />Quiero salir en los créditos
+          <input
+            type="checkbox"
+            checked={salir}
+            onChange={(e) => {
+              const marcada = e.target.checked;
+              setSalir(marcada);
+              guardarColaborador(marcada ? escrito : null);
+            }}
+          />
+          Quiero salir en los créditos
         </label>
-        {salir && <>
-          <label className="campo-texto">Nombre o apodo
-            <input type="text" value={escrito} maxLength={LARGO_NOMBRE} autoComplete="nickname" autoCapitalize="words" enterKeyHint="done"
-              aria-describedby="campo-colaborador-aviso"
-              // El teclado tapa media pantalla: el campo sube arriba de la hoja.
-              onFocus={(e) => e.currentTarget.parentElement!.scrollIntoView({ block: 'start' })}
-              onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-              onChange={(e) => { setEscrito(e.target.value); guardarColaborador(e.target.value); }} />
-          </label>
-          <p id="campo-colaborador-aviso">Será público en la web y en el historial del proyecto en GitHub. Puedes retirarlo escribiendo a {CONTACTO}, aunque en el historial seguirá.</p>
-          {!nombre && <p><strong>Sin nombre no saldrás en los créditos. Puedes enviar igual.</strong></p>}
-        </>}
+        {salir && (
+          <>
+            <label className="campo-texto">
+              Nombre o apodo
+              <input
+                type="text"
+                value={escrito}
+                maxLength={LARGO_NOMBRE}
+                autoComplete="nickname"
+                autoCapitalize="words"
+                enterKeyHint="done"
+                aria-describedby="campo-colaborador-aviso"
+                // El teclado tapa media pantalla: el campo sube arriba de la hoja.
+                onFocus={(e) => e.currentTarget.parentElement!.scrollIntoView({ block: 'start' })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') e.currentTarget.blur();
+                }}
+                onChange={(e) => {
+                  setEscrito(e.target.value);
+                  guardarColaborador(e.target.value);
+                }}
+              />
+            </label>
+            <p id="campo-colaborador-aviso">
+              Será público en la web y en el historial del proyecto en GitHub. Puedes retirarlo escribiendo a {CONTACTO}
+              , aunque en el historial seguirá.
+            </p>
+            {!nombre && (
+              <p>
+                <strong>Sin nombre no saldrás en los créditos. Puedes enviar igual.</strong>
+              </p>
+            )}
+          </>
+        )}
       </div>
       {suelta ? (
         <ol>
@@ -218,25 +359,76 @@ function Pasos({ municipio, pueblo, origen, fotos, todasLasFotos, respuestas, al
         <ol>
           <li className="paso">Pulsa «Descargar las fotos».</li>
           <li className="paso">Pulsa «Abrir el correo»: la dirección ya va puesta.</li>
-          <li className="paso">Adjunta el archivo descargado{listo && <> (<span className="campo-nombre">{listo.adjuntos[0].name}</span>)</>} y envía.</li>
+          <li className="paso">
+            Adjunta el archivo descargado
+            {listo && (
+              <>
+                {' '}
+                (<span className="campo-nombre">{listo.adjuntos[0].name}</span>)
+              </>
+            )}{' '}
+            y envía.
+          </li>
         </ol>
       )}
       <div className="campo-direccion">
         <strong>{CONTACTO}</strong>
-        <button type="button" onClick={() => void copiarDireccion()}>Copiar</button>
+        <button type="button" onClick={() => void copiarDireccion()}>
+          Copiar
+        </button>
       </div>
-      <p role="status" aria-label="Copia">{copia}</p>
-      <p role="status" aria-label="Envío">{aviso}</p>
+      <p role="status" aria-label="Copia">
+        {copia}
+      </p>
+      <p role="status" aria-label="Envío">
+        {aviso}
+      </p>
       {suelta ? (
-        <button type="button" className={enviado ? undefined : 'principal'} disabled={!listo} onClick={compartir}>{enviado ? 'Volver a compartir' : 'Compartir'}</button>
-      ) : <>
-        <button type="button" className={descargado ? undefined : 'principal'} disabled={!listo} onClick={() => { entregar(listo!.adjuntos[0]); setDescargado(true); }}>Descargar las fotos</button>
-        {descargado && listo && <>
-          <a className="boton" href={enlaceCorreo(CONTACTO, titulo, listo.adjuntos[0].name)}>Abrir el correo</a>
-          {!enviado && <button type="button" onClick={() => { anotar(); setAviso('Anotadas como compartidas.'); }}>Ya he enviado el correo</button>}
-        </>}
-      </>}
-      {enviado && <p><strong>{quedan ? 'Para mandar el resto, vuelve y pulsa «Enviar por correo» otra vez.' : 'No queda nada por compartir.'}</strong></p>}
+        <button type="button" className={enviado ? undefined : 'principal'} disabled={!listo} onClick={compartir}>
+          {enviado ? 'Volver a compartir' : 'Compartir'}
+        </button>
+      ) : (
+        <>
+          <button
+            type="button"
+            className={descargado ? undefined : 'principal'}
+            disabled={!listo}
+            onClick={() => {
+              entregar(listo!.adjuntos[0]);
+              setDescargado(true);
+            }}
+          >
+            Descargar las fotos
+          </button>
+          {descargado && listo && (
+            <>
+              <a className="boton" href={enlaceCorreo(CONTACTO, titulo, listo.adjuntos[0].name)}>
+                Abrir el correo
+              </a>
+              {!enviado && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    anotar();
+                    setAviso('Anotadas como compartidas.');
+                  }}
+                >
+                  Ya he enviado el correo
+                </button>
+              )}
+            </>
+          )}
+        </>
+      )}
+      {enviado && (
+        <p>
+          <strong>
+            {quedan
+              ? 'Para mandar el resto, vuelve y pulsa «Enviar por correo» otra vez.'
+              : 'No queda nada por compartir.'}
+          </strong>
+        </p>
+      )}
     </>
   );
 }

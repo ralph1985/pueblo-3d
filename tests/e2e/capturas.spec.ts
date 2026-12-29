@@ -5,10 +5,18 @@ import { escenaPrueba, fin } from './fixture';
 import { hardware, pending, scene } from './settings';
 
 // Tres casas inventadas en terreno llano. No representa ningún municipio.
-const casa = (id: string, x: number, z: number, color = '#b0764f', plantas = 2) =>
-  ({ id, p: [x, z, x, z + 8, x + 9, z + 8, x + 9, z], plantas, h0: 0, h1: 0, color, uso: 'residencial' });
+const casa = (id: string, x: number, z: number, color = '#b0764f', plantas = 2) => ({
+  id,
+  p: [x, z, x, z + 8, x + 9, z + 8, x + 9, z],
+  plantas,
+  h0: 0,
+  h1: 0,
+  color,
+  uso: 'residencial',
+});
 const escena = (objetivo = casa('objetivo', -4, -20)) => ({
-  ...escenaPrueba, edificios: [casa('oeste', -18, -20), objetivo, casa('este', 10, -20)],
+  ...escenaPrueba,
+  edificios: [casa('oeste', -18, -20), objetivo, casa('este', 10, -20)],
 });
 const TAMANO = { ...CONDICIONES, ancho: 320, alto: 200 };
 
@@ -20,12 +28,16 @@ test.describe('capturas con cámara fija', () => {
     // Cada pasada cierra su página: una escena dibujándose de fondo frena mucho a la siguiente.
     const pasada = async (datos: ReturnType<typeof escena>) => {
       const context = await browser.newContext({
-        viewport: { width: TAMANO.ancho, height: TAMANO.alto }, deviceScaleFactor: 1, reducedMotion: 'reduce',
+        viewport: { width: TAMANO.ancho, height: TAMANO.alto },
+        deviceScaleFactor: 1,
+        reducedMotion: 'reduce',
       });
       try {
         const page = await context.newPage();
         await page.route('**/data/pueblo.json', (route) => route.fulfill({ json: datos }));
-        await page.route('**/data/terreno.bin', (route) => route.fulfill({ contentType: 'application/octet-stream', body: Buffer.alloc(fin) }));
+        await page.route('**/data/terreno.bin', (route) =>
+          route.fulfill({ contentType: 'application/octet-stream', body: Buffer.alloc(fin) }),
+        );
         return await capturar(page, scene, vista, TAMANO);
       } finally {
         await context.close();

@@ -17,13 +17,19 @@ export function evaluarPieza(id: string, dibujar: Dibujo): Pieza | undefined {
     const malla = new Malla();
     const colisiones = dibujar(malla);
     if (colisiones === false || !malla.triangulos) return;
-    if (malla.pos.length % 9 || malla.col.length !== malla.pos.length || malla.asp.length * 3 !== malla.pos.length * 4
-        || ![malla.pos, malla.col, malla.asp].every(v => v.every(Number.isFinite))) {
+    if (
+      malla.pos.length % 9 ||
+      malla.col.length !== malla.pos.length ||
+      malla.asp.length * 3 !== malla.pos.length * 4 ||
+      ![malla.pos, malla.col, malla.asp].every((v) => v.every(Number.isFinite))
+    ) {
       throw new Error('Geometría personalizada inválida');
     }
     const { segmentos = [], plantas = [] } = colisiones ?? {};
-    if (segmentos.some(s => s.length !== 4 || !s.every(Number.isFinite))
-        || plantas.some(p => p.length < 6 || p.length % 2 || !p.every(Number.isFinite))) {
+    if (
+      segmentos.some((s) => s.length !== 4 || !s.every(Number.isFinite)) ||
+      plantas.some((p) => p.length < 6 || p.length % 2 || !p.every(Number.isFinite))
+    ) {
       throw new Error('Colisiones personalizadas inválidas');
     }
     return { malla, segmentos, plantas };
@@ -38,13 +44,16 @@ export function incorporarPieza(destino: Malla, pieza?: Pieza) {
   return { segmentos: pieza.segmentos, plantas: pieza.plantas };
 }
 
-export const integrarModelo = (destino: Malla, id: string, dibujar: Dibujo) => incorporarPieza(destino, evaluarPieza(id, dibujar));
+export const integrarModelo = (destino: Malla, id: string, dibujar: Dibujo) =>
+  incorporarPieza(destino, evaluarPieza(id, dibujar));
 
 /** Elementos por nombre. La forma antigua, una sola función, es un único elemento sin nombre propio. */
 export function elementosDe({ elementos }: ModeloMunicipal) {
   if (typeof elementos === 'function') return [{ clave: 'elementos', id: 'elementos de escena', dibujar: elementos }];
   return Object.entries(elementos ?? {}).map(([nombre, dibujar]) => ({
-    clave: `elementos.${nombre}`, id: `elementos.${nombre}`, dibujar,
+    clave: `elementos.${nombre}`,
+    id: `elementos.${nombre}`,
+    dibujar,
   }));
 }
 
@@ -53,7 +62,10 @@ export type PiezasEvaluadas = Map<string, { dibujar: unknown; p?: number[]; piez
 
 /** La pieza ya evaluada, o la evalúa ahora. Solo vale si es la misma función sobre la misma huella. */
 export function resolverPieza(
-  previas: PiezasEvaluadas | undefined, clave: string, dibujar: unknown, p: number[] | undefined,
+  previas: PiezasEvaluadas | undefined,
+  clave: string,
+  dibujar: unknown,
+  p: number[] | undefined,
   evaluar: () => Pieza | undefined,
 ) {
   const previa = previas?.get(clave);

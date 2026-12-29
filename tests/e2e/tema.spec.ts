@@ -8,29 +8,58 @@ test.skip(!pending, 'el tema se pone sobre la escena sintética');
 const NOMBRE = 'Escena de prueba';
 const WEB = { nombre: 'Web de la escena', url: 'https://example.org/pueblo' };
 const TEMA = {
-  colores: { principal: '#14566f', sobrePrincipal: '#ffffff', fondo: '#f5f7f3', portada: '#17333c', accion: '#e5b77e', accionTexto: '#19342d', portadaAcento: '#e5b77e' },
-  titulo: { letra: 'source-serif', partir: 'de prueba' }, esquinas: 'pastilla', portada: 'titular', escudo: 'escudo.png',
-  bienvenida: 'Bienvenida de prueba.', web: WEB,
+  colores: {
+    principal: '#14566f',
+    sobrePrincipal: '#ffffff',
+    fondo: '#f5f7f3',
+    portada: '#17333c',
+    accion: '#e5b77e',
+    accionTexto: '#19342d',
+    portadaAcento: '#e5b77e',
+  },
+  titulo: { letra: 'source-serif', partir: 'de prueba' },
+  esquinas: 'pastilla',
+  portada: 'titular',
+  escudo: 'escudo.png',
+  bienvenida: 'Bienvenida de prueba.',
+  web: WEB,
 };
 
 /** Mete el tema en la página igual que lo hace el build. */
 async function cargar(page: Page, tema: object = TEMA) {
   await instalarFixture(page);
   const completo = { ...validarTema(tema, NOMBRE), nombre: NOMBRE };
-  await page.route((u) => u.origin === scene && u.pathname === '/', async (route) => {
-    const respuesta = await route.fetch();
-    await route.fulfill({ response: respuesta, body: ponerTema(await respuesta.text(), completo) });
-  });
-  await page.route('**/escudo.png', (route) => route.fulfill({
-    contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="12"><rect width="10" height="12" fill="#c00"/></svg>',
-  }));
+  await page.route(
+    (u) => u.origin === scene && u.pathname === '/',
+    async (route) => {
+      const respuesta = await route.fetch();
+      await route.fulfill({ response: respuesta, body: ponerTema(await respuesta.text(), completo) });
+    },
+  );
+  await page.route('**/escudo.png', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="12"><rect width="10" height="12" fill="#c00"/></svg>',
+    }),
+  );
   // Sin salir de la prueba: el enlace no navega, pero sus manejadores sí se ejecutan.
-  await page.addInitScript(() => addEventListener('click', (e) => { if ((e.target as Element).closest?.('a[href^="https:"]')) e.preventDefault(); }, true));
+  await page.addInitScript(() =>
+    addEventListener(
+      'click',
+      (e) => {
+        if ((e.target as Element).closest?.('a[href^="https:"]')) e.preventDefault();
+      },
+      true,
+    ),
+  );
   await page.goto(`${scene}/?calidad=baja`);
 }
 const bajar = (page: Page) => page.getByRole('button', { name: 'Bajar a la calle', exact: true });
 const estilo = (page: Page, selector: string, propiedad: string) =>
-  page.locator(selector).first().evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), propiedad);
+  page
+    .locator(selector)
+    .first()
+    .evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), propiedad);
 
 test('sin tema no hay enlace a la web ni se descarga su letra', async ({ page }) => {
   const pedidas: string[] = [];
@@ -44,7 +73,11 @@ test('sin tema no hay enlace a la web ni se descarga su letra', async ({ page })
   expect(pedidas.filter((u) => u.includes('source-serif'))).toEqual([]);
 });
 
-for (const [ancho, alto] of [[320, 568], [750, 342], [1280, 800]]) {
+for (const [ancho, alto] of [
+  [320, 568],
+  [750, 342],
+  [1280, 800],
+]) {
   test(`portada titular a ${ancho}×${alto}: cabe, deja ver la maqueta y el enlace no entra`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: alto });
     const letra = page.waitForResponse((r) => r.url().includes('source-serif'));

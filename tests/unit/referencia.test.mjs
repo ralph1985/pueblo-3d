@@ -9,8 +9,22 @@ import { comprobarReferencia, ORDEN } from '../caracterizacion/referencia.mjs';
 test('el registro señala los cambios sin confirmar desde la raíz del repositorio', async (t) => {
   const raiz = await mkdtemp(join(tmpdir(), 'registro-'));
   t.after(() => rm(raiz, { recursive: true, force: true }));
-  const git = (...a) => execFileSync('git', ['-c', 'user.name=Prueba', '-c', 'user.email=prueba@example.test',
-    '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...a], { cwd: raiz, stdio: 'pipe' });
+  const git = (...a) =>
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.name=Prueba',
+        '-c',
+        'user.email=prueba@example.test',
+        '-c',
+        'commit.gpgsign=false',
+        '-c',
+        'core.hooksPath=/dev/null',
+        ...a,
+      ],
+      { cwd: raiz, stdio: 'pipe' },
+    );
   const escribir = async (ruta, texto) => {
     await mkdir(join(raiz, ruta, '..'), { recursive: true });
     await writeFile(join(raiz, ruta), texto);

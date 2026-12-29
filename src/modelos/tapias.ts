@@ -7,7 +7,9 @@ import type { ZonaSinTapias } from './contrato';
  * y las mal formadas.
  */
 export function resolverZonas(
-  zonas: ZonaSinTapias[], origen: OrigenEscena, aceptada: (pieza: string) => boolean,
+  zonas: ZonaSinTapias[],
+  origen: OrigenEscena,
+  aceptada: (pieza: string) => boolean,
 ): number[][] {
   return zonas.flatMap((zona) => {
     if (Array.isArray(zona)) return [zona];
@@ -30,9 +32,11 @@ export function resolverZonas(
 // comprobado que no existen. Parte los tramos en piezas de 1 m como máximo.
 export function despejarTapias(datos: Datos, zonas: number[][] = []): Datos {
   if (!zonas.length || !datos.tapias) return datos;
-  const tapias: number[][] = [], tipos: NonNullable<Datos['tapiaTipos']> = [];
+  const tapias: number[][] = [],
+    tipos: NonNullable<Datos['tapiaTipos']> = [];
   datos.tapias.forEach((t, n) => {
-    let tramo: number[] = [], tocada = false;
+    let tramo: number[] = [],
+      tocada = false;
     const antes = tapias.length;
     const cerrar = () => {
       if (tramo.length >= 4) {
@@ -46,9 +50,11 @@ export function despejarTapias(datos: Datos, zonas: number[][] = []): Datos {
       const piezas = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)));
       for (let i = 0; i < piezas; i++) {
         const en = (u: number) => [ax + (bx - ax) * u, az + (bz - az) * u];
-        const [mx, mz] = en((i + .5) / piezas);
-        if (zonas.some(z => dentro(mx, mz, z))) { tocada = true; cerrar(); }
-        else {
+        const [mx, mz] = en((i + 0.5) / piezas);
+        if (zonas.some((z) => dentro(mx, mz, z))) {
+          tocada = true;
+          cerrar();
+        } else {
           if (!tramo.length) tramo.push(...en(i / piezas));
           tramo.push(...en((i + 1) / piezas));
         }

@@ -12,7 +12,10 @@ const ALCANCE = 20;
 /** Metros por delante de la cámara donde se centra la elección, para gastar luces en lo que se ve. */
 const ADELANTE = 8;
 
-const suave = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const suave = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
 
 /** De 0 a 1, cuánto alumbran las farolas según `noche`: empiezan con el sol ya puesto. */
 export const encendido = (noche: number) => suave(0.05, 0.6, noche);
@@ -21,10 +24,18 @@ export const encendido = (noche: number) => suave(0.05, 0.6, noche);
  * Deja en `out` los índices de las `n` farolas más cercanas a (x, y, z) con su peso. El peso baja a cero
  * al acercarse la siguiente de la lista y a lo lejos, para que ninguna se encienda o apague de golpe.
  */
-export function elegir(faroles: Farol[], x: number, y: number, z: number, n: number, out: { i: number; d: number; peso: number }[]) {
+export function elegir(
+  faroles: Farol[],
+  x: number,
+  y: number,
+  z: number,
+  n: number,
+  out: { i: number; d: number; peso: number }[],
+) {
   out.length = 0;
   for (let i = 0; i < faroles.length; i++) {
-    const f = faroles[i], d = Math.hypot(f[0] - x, f[1] - y, f[2] - z);
+    const f = faroles[i],
+      d = Math.hypot(f[0] - x, f[1] - y, f[2] - z);
     if (out.length > n && d >= out[n].d) continue;
     let k = out.length;
     while (k > 0 && out[k - 1].d > d) k--;
