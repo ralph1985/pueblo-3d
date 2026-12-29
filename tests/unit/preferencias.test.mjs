@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { leerAjustes } from '../../src/ajustes.ts';
-import { borrarPreferencias, guardarPreferencias, leerPreferencias, recordarRecorrido, recordarTutorial, recorridoVisto, tutorialVisto } from '../../src/preferencias.ts';
+import { borrarPreferencias, guardarColaborador, guardarPreferencias, leerColaborador, leerPreferencias, recordarRecorrido, recordarTutorial, recorridoVisto, tutorialVisto } from '../../src/preferencias.ts';
 
 const memoria = (datos = {}) => ({ datos, getItem: (k) => datos[k] ?? null, setItem(k, v) { datos[k] = v; }, removeItem(k) { delete datos[k]; } });
 const bloqueado = { getItem() { throw new Error('bloqueado'); }, setItem() { throw new Error('bloqueado'); }, removeItem() { throw new Error('bloqueado'); } };
@@ -55,4 +55,21 @@ test('cada tutorial del modo campo se recuerda por separado y sin tocar el gener
   recordarRecorrido('muros', a);
   recordarRecorrido('muros', a);
   assert.equal(a.datos['pueblo-campo-tutorial'], 'camara muros');
+});
+
+test('el nombre para los créditos se recuerda, se quita al desmarcar y se borra con lo demás', () => {
+  const a = memoria();
+  assert.equal(leerColaborador(a), null);
+  // Marcada y todavía sin nombre.
+  guardarColaborador('', a);
+  assert.equal(leerColaborador(a), '');
+  guardarColaborador('Vecina Inventada', a);
+  assert.equal(leerColaborador(a), 'Vecina Inventada');
+  guardarColaborador(null, a);
+  assert.deepEqual(a.datos, {});
+  guardarColaborador('Vecina Inventada', a);
+  borrarPreferencias(a);
+  assert.deepEqual(a.datos, {});
+  guardarColaborador('x', bloqueado);
+  assert.equal(leerColaborador(bloqueado), null);
 });
