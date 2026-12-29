@@ -11,8 +11,8 @@
 .excluir p, .excluir ul, .excluir label { margin: 0; font-size: 14px; line-height: 1.4; }
 .excluir ul { padding-left: 18px; }
 .excluir p:empty { display: none; }
-.excluir button, .excluir a { font: inherit; font-size: 14px; font-weight: 700; min-height: 44px; padding: 4px 12px; border: 0; border-radius: var(--radio); background: var(--control); color: var(--tinta); cursor: pointer; touch-action: manipulation; }
-.excluir a.principal, .excluir button.principal { display: flex; align-items: center; justify-content: center; background: var(--anil); color: var(--cal); text-decoration: none; }
+.excluir button, .excluir a { font: inherit; font-size: 14px; font-weight: 700; min-height: 44px; padding: 4px 12px; border: 0; border-radius: var(--radio-boton); background: var(--control); color: var(--tinta); cursor: pointer; touch-action: manipulation; }
+.excluir a.principal, .excluir button.principal { display: flex; align-items: center; justify-content: center; background: var(--anil); color: var(--sobre-principal); text-decoration: none; }
 .excluir button:focus-visible, .excluir a:focus-visible, .excluir svg:focus-visible, .excluir textarea:focus-visible { outline: 3px solid var(--tinta); outline-offset: 1px; }
 .excluir-botones { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 6px; }
 .excluir .excluir-botones button { padding: 4px; }
@@ -20,6 +20,6 @@
 .excluir-direccion strong, .excluir textarea { -webkit-user-select: text; user-select: text; }
 .excluir strong { overflow-wrap: anywhere; }
 .excluir textarea { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 16px; padding: 6px; border: 1px solid var(--tenue); border-radius: var(--radio); resize: vertical; }
-.excluir-croquis { width: 100%; height: clamp(120px, 26vh, 260px); height: clamp(120px, 20dvh, 260px); border-radius: var(--radio); background: #e6edf8; touch-action: manipulation; }
-.excluir-croquis polygon { fill: #5b7cc0; stroke: #fff; stroke-width: 0.6; cursor: pointer; }
+.excluir-croquis { width: 100%; height: clamp(120px, 26vh, 260px); height: clamp(120px, 20dvh, 260px); border-radius: var(--radio); background: var(--plano-fondo); touch-action: manipulation; }
+.excluir-croquis polygon { fill: var(--plano-casa); stroke: #fff; stroke-width: 0.6; cursor: pointer; }
 .excluir-croquis polygon.elegida { fill: #e8890c; stroke: var(--tinta); stroke-width: 1.2; }

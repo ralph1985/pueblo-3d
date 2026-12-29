@@ -2,7 +2,7 @@
 .campo { --mx: 0px; --my: 50%; }
 @media (orientation: landscape) { .campo { --mx: 50%; --my: 0px; } }
 .campo-maqueta { position: fixed; left: var(--mx); top: var(--my); right: 0; bottom: 0; }
-.campo-camara { position: fixed; left: 0; top: 0; width: 100%; height: var(--my); z-index: 6; background: #0c1430; border-bottom: 3px solid var(--anil); }
+.campo-camara { position: fixed; left: 0; top: 0; width: 100%; height: var(--my); z-index: 6; background: var(--camara); border-bottom: 3px solid var(--anil); }
 .campo-camara video { display: block; width: 100%; height: 100%; object-fit: contain; }
 @media (orientation: landscape) { .campo-camara { width: var(--mx); height: 100%; border-bottom: 0; border-right: 3px solid var(--anil); } }
 .campo-sin-camara { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; text-align: center; color: var(--cal); }
@@ -22,10 +22,10 @@
 
 .campo-mandos { position: fixed; left: var(--mx); top: var(--my); right: 0; bottom: 0; z-index: 9; pointer-events: none; }
 .campo-mandos button, .campo-hoja button, .campo-sin-camara button { font: inherit; font-size: 15px; font-weight: 700; min-height: 44px; min-width: 44px; padding: 0 14px;
-  border: 0; border-radius: var(--radio); background: var(--cal); color: var(--anil); box-shadow: var(--azulejo); cursor: pointer; pointer-events: auto; touch-action: manipulation; }
+  border: 0; border-radius: var(--radio-boton); background: var(--cal); color: var(--anil); box-shadow: var(--azulejo); cursor: pointer; pointer-events: auto; touch-action: manipulation; }
 .campo-mandos button:focus-visible, .campo-hoja button:focus-visible, .campo-hoja a:focus-visible, .campo-hoja summary:focus-visible, .campo-hoja input:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
 .campo-mandos button:disabled, .campo-hoja button:disabled { opacity: 0.5; cursor: default; }
-.campo-mandos button.campo-toca-enviar { background: var(--anil); color: var(--cal); }
+.campo-mandos button.campo-toca-enviar { background: var(--anil); color: var(--sobre-principal); }
 .campo-mira { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; border: 2px solid var(--cal); box-shadow: 0 0 0 1px var(--tinta); }
 .campo-arriba { position: absolute; left: 8px; top: 8px; max-width: calc(100% - 118px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 @media (orientation: landscape) { .campo-arriba { top: max(8px, env(safe-area-inset-top)); } }
@@ -34,13 +34,14 @@
 .campo-sensores { position: fixed; right: max(8px, env(safe-area-inset-right)); bottom: calc(100% - var(--my) + 8px); display: flex; gap: 4px; }
 @media (orientation: landscape) { .campo-sensores { right: calc(100% - var(--mx) + 8px); bottom: max(8px, env(safe-area-inset-bottom)); } }
 .campo-mandos .campo-sensores button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 48px; min-height: 48px; padding: 0; border: 2px solid var(--anil); box-shadow: none; font-size: 10.5px; line-height: 1; }
+.campo-mandos .campo-sensores button { border-radius: var(--radio); }
 .campo-sensores .icono { width: 20px; height: 20px; }
-.campo-mandos .campo-sensores button[aria-pressed="true"] { background: var(--anil); color: var(--cal); }
+.campo-mandos .campo-sensores button[aria-pressed="true"] { background: var(--anil); color: var(--sobre-principal); }
 .campo-casa p { margin: 0; padding: 6px 10px; border-radius: var(--radio); background: var(--cal); line-height: 1.3; }
 .campo-casa strong { display: block; font-size: 15px; overflow-wrap: anywhere; }
 .campo-casa span { font-size: 13px; color: var(--tenue); }
 .campo-palanca { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: calc(env(safe-area-inset-bottom) + 46px); width: 104px; height: 104px;
-  border-radius: 50%; background: rgba(251, 252, 254, 0.55); border: 3px solid var(--cal); outline: 2px solid var(--anil); pointer-events: auto; touch-action: none; }
+  border-radius: 50%; background: rgba(var(--cal-rgb), 0.55); border: 3px solid var(--cal); outline: 2px solid var(--anil); pointer-events: auto; touch-action: none; }
 .campo-palanca .pomo { background: var(--anil); pointer-events: none; }
 .campo-palanca span { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); font-size: 11px; font-weight: 700; color: var(--tinta); pointer-events: none; }
 @media (orientation: landscape) { .campo-palanca { left: 10px; } }
@@ -59,7 +60,7 @@
 /* Con menos de 16 px, Safari amplía la página al escribir. */
 .campo-nota input { display: block; width: 100%; min-height: 44px; margin-top: 4px; font: inherit; font-size: 16px; padding: 8px; border: 1px solid var(--tenue); border-radius: var(--radio); -webkit-user-select: text; user-select: text; }
 
-.campo-fondo { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(20, 38, 79, 0.6);
+.campo-fondo { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(var(--tinta-rgb), 0.6);
   padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
 .campo-hoja { width: min(480px, 100%); max-height: 100%; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--radio); background: var(--cal); }
 .campo-hoja > * { flex: none; }
@@ -69,7 +70,7 @@
 .campo-hoja p { margin: 0; font-size: 14px; line-height: 1.4; }
 .campo-hoja p:empty { display: none; }
 .campo-hoja button { background: var(--control); box-shadow: none; color: var(--tinta); }
-.campo-hoja button.principal { background: var(--anil); color: var(--cal); }
+.campo-hoja button.principal { background: var(--anil); color: var(--sobre-principal); }
 .campo-hoja ul { list-style: none; margin: 0; padding: 0; }
 .campo-hoja li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--control); font-size: 13px; }
 .campo-hoja li img { flex: none; object-fit: cover; border-radius: var(--radio); background: var(--control); }
@@ -88,7 +89,7 @@
 .campo-nombre { overflow-wrap: anywhere; }
 .campo-direccion { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 4px 4px 4px 10px; border: 1px solid var(--control); border-radius: var(--radio); }
 .campo-direccion strong { font-size: 15px; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
-.campo-hoja a.boton { justify-content: center; min-height: 44px; padding: 0 14px; border-radius: var(--radio); background: var(--anil); color: var(--cal); font-size: 15px; font-weight: 700; text-decoration: none; }
+.campo-hoja a.boton { justify-content: center; min-height: 44px; padding: 0 14px; border-radius: var(--radio-boton); background: var(--anil); color: var(--sobre-principal); font-size: 15px; font-weight: 700; text-decoration: none; }
 .campo-inicio { overflow-y: auto; align-content: safe center; padding-bottom: calc(env(safe-area-inset-bottom) + 34px); }
 .campo-inicio button { width: 100%; }
 .campo-inicio a { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 4px; color: var(--anil); }
@@ -117,15 +118,15 @@
 .campo-plano i { flex: none; width: 15px; height: 15px; border: 2px solid var(--tenue); border-radius: 3px; font-style: normal; font-size: 11px; font-weight: 700; line-height: 11px; text-align: center; color: #fff; }
 .campo-plano i.punto { border: 2px solid #fff; border-radius: 50%; background: #1668c7; box-shadow: 0 0 0 1px var(--tenue); width: 12px; height: 12px; }
 .campo-segmentos { display: flex; gap: 4px; pointer-events: auto; }
-.campo-segmentos button { flex: 1; min-width: 0; min-height: 44px; padding: 0 4px; font: inherit; font-size: 14px; font-weight: 700; border: 2px solid var(--anil); border-radius: var(--radio); background: var(--cal); color: var(--anil); cursor: pointer; touch-action: manipulation; }
-.campo-segmentos button[aria-pressed="true"] { background: var(--anil); color: var(--cal); }
+.campo-segmentos button { flex: 1; min-width: 0; min-height: 44px; padding: 0 4px; font: inherit; font-size: 14px; font-weight: 700; border: 2px solid var(--anil); border-radius: var(--radio-boton); background: var(--cal); color: var(--anil); cursor: pointer; touch-action: manipulation; }
+.campo-segmentos button[aria-pressed="true"] { background: var(--anil); color: var(--sobre-principal); }
 @media (orientation: landscape) { .campo-plano { right: auto; margin: 0; max-width: 300px; max-height: calc(100% - 56px); } }
 
 /* Qué se anota: casa o muro, a lo ancho sobre la maqueta. */
 .campo-arriba { right: 110px; max-width: none; align-items: stretch; }
 .campo-arriba > :not(.campo-modos) { align-self: flex-start; }
 .campo-mandos .campo-modos button { min-height: 44px; padding: 0 2px; border: 2px solid var(--anil); box-shadow: none; }
-.campo-mandos .campo-modos button[aria-pressed="true"] { background: var(--anil); color: var(--cal); }
+.campo-mandos .campo-modos button[aria-pressed="true"] { background: var(--anil); color: var(--sobre-principal); }
 .campo-pista { margin: 0; padding: 6px 10px; border-radius: var(--radio); background: var(--cal); font-size: 13px; line-height: 1.3; }
 .campo-muro { position: absolute; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom) + 30px); display: flex; flex-direction: column; gap: 6px;
   padding: 8px; border-radius: var(--radio); background: var(--cal); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); pointer-events: auto; max-height: calc(100% - 36px); overflow-y: auto; }
@@ -134,7 +135,7 @@
 .campo-fila { display: flex; gap: 4px; }
 .campo-fila button { flex: 1; min-width: 0; padding: 0 4px; }
 .campo-muro button { box-shadow: none; background: var(--control); color: var(--tinta); }
-.campo-mandos .campo-muro button.principal, .campo-mandos .campo-muro button[aria-pressed="true"] { background: var(--anil); color: var(--cal); }
+.campo-mandos .campo-muro button.principal, .campo-mandos .campo-muro button[aria-pressed="true"] { background: var(--anil); color: var(--sobre-principal); }
 .campo-muro .campo-segmentos button { min-height: 44px; }
 /* Con menos de 16 px, Safari amplía la página al escribir. */
 .campo-muro select, .campo-muro input { width: 100%; min-height: 44px; font: inherit; font-size: 16px; padding: 0 8px; border: 1px solid var(--tenue); border-radius: var(--radio); background: var(--cal); color: var(--tinta); -webkit-user-select: text; user-select: text; }

@@ -7,6 +7,7 @@ import { setCasa, useCasa } from '../campo/estado';
 import { CONTACTO } from '../contacto';
 import type { Datos } from '../datos';
 import { entrada, girar, mirada, setUi, useUi } from '../entrada';
+import { colorTema } from './colorTema';
 import { centro, mailtoPeticion, peticion, vecina } from '../exclusion';
 import { edificioEn } from '../notas';
 import './excluir.css';
@@ -35,14 +36,17 @@ export default function Excluir({ datos, municipio }: { datos: Datos; municipio:
 
   useEffect(() => { titulo.current?.focus(); }, [paso, tapado]);
   useEffect(() => () => { setCasa({ tocada: undefined }); entrada.capa = null; }, []);
-  useEffect(() => { entrada.capa = casa ? (g, esc, ox, oz) => {
-    g.fillStyle = '#e8890c'; g.strokeStyle = '#14264f'; g.lineWidth = 1;
-    g.beginPath();
-    for (let k = 0; k < casa.p.length; k += 2) g[k ? 'lineTo' : 'moveTo'](ox + casa.p[k] * esc, oz + casa.p[k + 1] * esc);
-    g.closePath(); g.fill(); g.stroke();
-    // Con el pueblo entero en pantalla una casa mide dos píxeles: se le añade un punto.
-    g.beginPath(); g.arc(ox + casa.p[0] * esc, oz + casa.p[1] * esc, 4, 0, 7); g.fill(); g.stroke();
-  } : null; }, [casa]);
+  useEffect(() => {
+    const tinta = colorTema('--tinta');
+    entrada.capa = casa ? (g, esc, ox, oz) => {
+      g.fillStyle = '#e8890c'; g.strokeStyle = tinta; g.lineWidth = 1;
+      g.beginPath();
+      for (let k = 0; k < casa.p.length; k += 2) g[k ? 'lineTo' : 'moveTo'](ox + casa.p[k] * esc, oz + casa.p[k + 1] * esc);
+      g.closePath(); g.fill(); g.stroke();
+      // Con el pueblo entero en pantalla una casa mide dos píxeles: se le añade un punto.
+      g.beginPath(); g.arc(ox + casa.p[0] * esc, oz + casa.p[1] * esc, 4, 0, 7); g.fill(); g.stroke();
+    } : null;
+  }, [casa]);
 
   useEffect(() => {
     entrada.alTocarPlano = (x, z) => elegir(edificioEn(datos.edificios, x, z, 25));
