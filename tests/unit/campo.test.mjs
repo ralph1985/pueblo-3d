@@ -167,6 +167,9 @@ test('la aceptación se recuerda y se borra con lo demás', () => {
   const datos = new Map();
   const almacen = { getItem: (k) => datos.get(k) ?? null, setItem: (k, v) => datos.set(k, v), removeItem: (k) => datos.delete(k) };
   assert.equal(envioAceptado(almacen), false);
+  // Lo aceptado con las condiciones anteriores (sin el límite de 18 años) no vale.
+  datos.set('pueblo-campo-envio', '1');
+  assert.equal(envioAceptado(almacen), false);
   aceptarEnvio(almacen);
   assert.equal(envioAceptado(almacen), true);
   borrarPreferencias(almacen);

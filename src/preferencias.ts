@@ -38,9 +38,13 @@ export const recordarRecorrido = (r: Recorrido, almacen?: Almacen) => probar((a)
 export const sabeMirar = (almacen?: Almacen) => probar((a) => a.getItem(MIRA) === '1', false, almacen);
 export const recordarMira = (almacen?: Almacen) => probar((a) => a.setItem(MIRA, '1'), undefined, almacen);
 
-/** Ya se han aceptado las condiciones para enviar fotos. */
-export const envioAceptado = (almacen?: Almacen) => probar((a) => a.getItem(ENVIO) === '1', false, almacen);
-export const aceptarEnvio = (almacen?: Almacen) => probar((a) => a.setItem(ENVIO, '1'), undefined, almacen);
+/**
+ * Ya se han aceptado las condiciones para enviar fotos. El valor es su versión: al cambiarlas se sube y vuelven
+ * a verse. La 2 es la de los mayores de 18 años.
+ */
+const CONDICIONES = '2';
+export const envioAceptado = (almacen?: Almacen) => probar((a) => a.getItem(ENVIO) === CONDICIONES, false, almacen);
+export const aceptarEnvio = (almacen?: Almacen) => probar((a) => a.setItem(ENVIO, CONDICIONES), undefined, almacen);
 
 /** Olvida todo lo anterior. Las notas de corrección son trabajo de quien las escribe y no se tocan. */
 export const borrarPreferencias = (almacen?: Almacen) => probar((a) => [AJUSTES, TUTORIAL, MIRA, ENVIO, CAMPO_TUTORIAL].forEach((k) => a.removeItem(k)), undefined, almacen);

@@ -85,8 +85,9 @@ test('aceptar, compartir un correo y dejar el resto pendiente; marcar y borrar l
     await abrir(page, 3);
     await boton(page, 'Enviar por correo').tap();
     await expect(hoja(page)).toContainText('Procura que no salgan personas ni matrículas.');
+    await expect(hoja(page)).toContainText('Solo pueden enviar los mayores de 18 años.');
     await expect(boton(page, 'Compartir')).toHaveCount(0);
-    await boton(page, 'Acepto, continuar').tap();
+    await boton(page, 'Tengo 18 años o más y acepto').tap();
     await expect(estado(page, 'Preparación')).toContainText('2 fotos, 17 MB');
     await expect(hoja(page)).toContainText('Queda 1 foto pendiente para el siguiente correo.');
 
@@ -140,13 +141,30 @@ test('aceptar, compartir un correo y dejar el resto pendiente; marcar y borrar l
   } finally { await context.close(); }
 });
 
+test('lo aceptado antes del límite de 18 años obliga a ver las condiciones otra vez', async ({ browser }) => {
+  const { context, page, errores } = await movil(browser, TODO);
+  try {
+    await sembrar(page, [1]);
+    await page.evaluate(() => localStorage.setItem('pueblo-campo-envio', '1'));
+    await page.reload();
+    await abrir(page, 1);
+    await boton(page, 'Enviar por correo').tap();
+    await expect(hoja(page).getByRole('heading', { name: 'Antes de enviar' })).toBeVisible();
+    await boton(page, 'Tengo 18 años o más y acepto').tap();
+    await boton(page, 'Volver').tap();
+    await boton(page, 'Enviar por correo').tap();
+    await expect(hoja(page).getByRole('heading', { name: 'Enviar por correo' })).toBeVisible();
+    expect(errores).toEqual([]);
+  } finally { await context.close(); }
+});
+
 test('la copia que se envía se reduce y la original sigue entera', async ({ browser }) => {
   const { context, page, errores } = await movil(browser, ['image/jpeg', 'text/plain']);
   try {
     await sembrar(page, [0], 4032, 3024);
     await abrir(page, 1);
     await boton(page, 'Enviar por correo').tap();
-    await boton(page, 'Acepto, continuar').tap();
+    await boton(page, 'Tengo 18 años o más y acepto').tap();
     await boton(page, 'Compartir').tap();
     await expect(estado(page, 'Envío')).toContainText('Compartidas');
     const [{ archivos }] = await leer(page, '__compartido');
@@ -199,7 +217,7 @@ test('sin compartir archivos: descarga, mailto y confirmación a mano', async ({
     await sembrar(page, [1]);
     await abrir(page, 1);
     await boton(page, 'Enviar por correo').tap();
-    await boton(page, 'Acepto, continuar').tap();
+    await boton(page, 'Tengo 18 años o más y acepto').tap();
     await expect(hoja(page).getByRole('link', { name: 'Abrir el correo' })).toHaveCount(0);
     const descarga = page.waitForEvent('download');
     await boton(page, 'Descargar las fotos').tap();
@@ -224,7 +242,7 @@ test('sin ZIP compartible, van las fotos sueltas', async ({ browser }) => {
     await sembrar(page, Array(11).fill(0));
     await abrir(page, 11);
     await boton(page, 'Enviar por correo').tap();
-    await boton(page, 'Acepto, continuar').tap();
+    await boton(page, 'Tengo 18 años o más y acepto').tap();
     await expect(estado(page, 'Preparación')).toContainText('9 fotos');
     await expect(hoja(page)).toContainText('Quedan 2 fotos pendientes');
     await boton(page, 'Compartir').tap();
@@ -242,7 +260,7 @@ test('si compartir falla, se pasa a descargar', async ({ browser }) => {
     await sembrar(page, [1]);
     await abrir(page, 1);
     await boton(page, 'Enviar por correo').tap();
-    await boton(page, 'Acepto, continuar').tap();
+    await boton(page, 'Tengo 18 años o más y acepto').tap();
     await fin(page, 'NotAllowedError');
     await boton(page, 'Compartir').tap();
     await expect(estado(page, 'Envío')).toContainText('no ha podido compartir');
