@@ -97,3 +97,10 @@ Quien pide no salir no tiene estado propio ni lista: su referencia se quita con 
 El lote puede llevar `respuestas` (con `formatoRespuestas: 1`), y entonces quizá ninguna foto. Cada una tiene `id`, `tipo`, `fecha`, `nota` y `punto` (metros de la escena y coordenadas). En las de `tipo: muro`, `respuesta` es `no-existe`, `distinto`, `bien` o `falta`; `clase` es `tapia`, `contencion` o nula; `linea` es el trozo tocado en metros de la escena y `geo` el mismo en coordenadas; `material` acompaña a `distinto`. Las de `tipo: punto` llevan `categoria` (`parque`, `arbol`, `mobiliario`, `calle` u `otro`). Las fotos de una respuesta llevan su `id` en `respuesta`.
 
 En el móvil de quien responde, lo marcado como `no-existe` deja de verse con la misma función que usa `sinTapias`; los datos no cambian. Nada se aplica solo: se aplica lo que se apruebe. Los tramos no tienen identificador, así que se trabaja con la línea. `zonasSinTapias(linea)` de `src/campo/muros.ts` da los polígonos para `sinTapias`, estrechos para no llevarse otro muro (si el origen ha cambiado, antes `enEscena(origen, geo)`). `retoque(linea)` da el equivalente para `scripts/cerramientos.json`; `build.py` actúa sobre el cerramiento más cercano a menos de 2,5 m, así que tras regenerar comprueba que es el mismo. Un muro de contención se quita con `retoque(linea, true)`.
+
+`scripts/aplicar-muros.mjs` hace ese paso con las tapias. Sin el último argumento solo informa; con él, añade las zonas a un JSON que el modelo del municipio pasa a `sinTapias`. También quita los cabos de menos de 2,5 m que queden de un muro tocado y señala con «VECINO» cualquier otro muro afectado.
+
+```sh
+node scripts/aplicar-muros.mjs lote.json public/data/pueblo.json config.json
+node scripts/aplicar-muros.mjs lote.json public/data/pueblo.json config.json src/modelos/<id>/sin-tapias.json
+```
