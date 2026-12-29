@@ -57,7 +57,10 @@ test('en el móvil, arrastrar desde un botón mira sin pulsarlo y «Atrás» vue
     for (const d of [15, 40, 70]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: ax - d, y: ay, id: 1 }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    // Tras un arrastre, el visor descarta los clics durante 60 ms: nadie toca tan rápido, pero la prueba sí.
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 100)));
     await page.getByRole('button', { name: 'Abrir plano' }).tap();
+    await expect(page.getByRole('button', { name: 'Cerrar plano' })).toBeVisible();
     await page.goBack();
     await expect(page.getByRole('button', { name: 'Abrir plano' })).toBeVisible();
     await page.goBack();
