@@ -63,7 +63,7 @@ function ejecutar(motor, id, dibujar) {
   return { resumen: { estado, ...(motivo && { motivo }) }, pos: [] };
 }
 
-function ejecutarPiezas(motor, modelo, datos) {
+export function ejecutarPiezas(motor, modelo, datos) {
   const edificios = {};
   for (const id of Object.keys(modelo.edificios ?? {}).sort()) {
     const edificio = datos.edificios.find(e => e.id === id);

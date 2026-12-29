@@ -6,7 +6,7 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default defineConfig(
-  globalIgnores(['dist/', '.playwright-dist/', 'public/', 'data/', 'playwright-report/', 'test-results/', '.venv/']),
+  globalIgnores(['dist/', '.playwright-dist/', '.capturas-dist/', 'capturas/', 'public/', 'data/', 'playwright-report/', 'test-results/', '.venv/']),
   js.configs.recommended,
   { files: ['**/*.{js,mjs}'], languageOptions: { globals: globals.node } },
   {
