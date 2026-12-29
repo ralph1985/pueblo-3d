@@ -9,10 +9,11 @@ import { reducir } from '../campo/reducir';
 import { leerImagen } from '../campo/fotos';
 import { archivoDe, documentoLote, type Ficha } from '../campo/lote';
 import { respuestasDelEnvio, type Respuesta } from '../campo/respuestas';
+import { LARGO_NOMBRE, limpiarNombre } from '../colaboradores';
 import { crearZip } from '../campo/zip';
 import { CONTACTO } from '../contacto';
 import type { OrigenEscena } from '../geografia';
-import { aceptarEnvio, envioAceptado } from '../preferencias';
+import { aceptarEnvio, envioAceptado, guardarColaborador, leerColaborador } from '../preferencias';
 
 export function entregar(archivo: File) {
   const url = URL.createObjectURL(archivo), a = document.createElement('a');
@@ -54,16 +55,19 @@ export default function CampoEnvio(props: Props) {
           <li className="paso">Las fotos no se publican.</li>
           <li className="paso">Pueden analizarse con herramientas de inteligencia artificial de terceros.</li>
           <li className="paso">Se borran como mucho a los 12 meses. Para retirarlas antes, escribe a {CONTACTO}.</li>
-          <li className="paso">Si tienes menos de 14 años, que las envíe un adulto.</li>
+          <li className="paso">Solo pueden enviar los mayores de 18 años.</li>
           <li className="paso">Respetamos a quien no quiere que salga su casa: puede pedirlo en los ajustes.</li>
         </ul>
-        <button type="button" className="principal" onClick={() => { aceptarEnvio(); setAceptado(true); }}>Acepto, continuar</button>
+        <button type="button" className="principal" onClick={() => { aceptarEnvio(); setAceptado(true); }}>Tengo 18 años o más y acepto</button>
       </>}
     </>
   );
 }
 
-type Preparado = { fotos: Ficha[]; respuestas: Respuesta[]; adjuntos: File[]; modo: Modo };
+type Preparado = { fotos: Ficha[]; respuestas: Respuesta[]; adjuntos: File[]; modo: Modo; colaborador: string };
+
+/** Sin teclear durante este rato, se vuelve a preparar el archivo con el nombre. */
+const PAUSA = 600;
 
 function Pasos({ municipio, pueblo, origen, fotos, todasLasFotos, respuestas, alCompartir }: Props) {
   const posible = useMemo(modoPosible, []);
@@ -78,6 +82,23 @@ function Pasos({ municipio, pueblo, origen, fotos, todasLasFotos, respuestas, al
   const [copia, setCopia] = useState('');
   const [fallo, setFallo] = useState(false);
   const [intento, setIntento] = useState(0);
+  const [recordado] = useState(() => leerColaborador());
+  const [salir, setSalir] = useState(recordado !== null);
+  const [escrito, setEscrito] = useState(recordado ?? '');
+  const nombre = salir ? limpiarNombre(escrito) : '';
+  // El nombre que va dentro del archivo: sigue a lo escrito con una pausa.
+  const [colaborador, setColaborador] = useState(nombre);
+  // Un archivo ya descargado no se pisa: si luego cambia el nombre, el nuevo se llama de otra forma.
+  const [repeticion, setRepeticion] = useState(1);
+
+  useEffect(() => {
+    if (nombre === colaborador) return;
+    const t = setTimeout(() => {
+      setColaborador(nombre);
+      if (descargado) { setDescargado(false); setRepeticion((n) => n + 1); }
+    }, PAUSA);
+    return () => clearTimeout(t);
+  }, [nombre, colaborador, descargado]);
 
   useEffect(() => {
     let vivo = true;
@@ -98,8 +119,8 @@ function Pasos({ municipio, pueblo, origen, fotos, todasLasFotos, respuestas, al
       const { fecha } = lote.current;
       const van = respuestasDelEnvio(lote.current.respuestas, lote.current.todasLasFotos, copias.map((c) => c.ficha), true);
       const sello = fecha.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
-      const datos = JSON.stringify(documentoLote(municipio, origen, copias.map((c) => c.ficha), fecha, modo === 'sueltas', van), null, 1);
-      const nombre = `fotos-${municipio}-${sello}`;
+      const datos = JSON.stringify(documentoLote(municipio, origen, copias.map((c) => c.ficha), fecha, modo === 'sueltas', van, colaborador), null, 1);
+      const nombre = `fotos-${municipio}-${sello}${repeticion > 1 ? `-${repeticion}` : ''}`;
       let adjuntos: File[];
       if (modo === 'sueltas') {
         adjuntos = [new File([datos], `${nombre}.txt`, { type: 'text/plain' })];
@@ -112,10 +133,10 @@ function Pasos({ municipio, pueblo, origen, fotos, todasLasFotos, respuestas, al
         ], fecha);
         adjuntos = [new File([zip], `${nombre}.zip`, { type: 'application/zip' })];
       }
-      if (vivo) setPreparado({ fotos: copias.map((c) => c.ficha), respuestas: van, adjuntos, modo });
+      if (vivo) setPreparado({ fotos: copias.map((c) => c.ficha), respuestas: van, adjuntos, modo, colaborador });
     })().catch((e) => { console.error(e); if (vivo) setFallo(true); });
     return () => { vivo = false; };
-  }, [copias, modo, municipio, origen]);
+  }, [copias, modo, municipio, origen, colaborador, repeticion]);
 
   if (fallo) return (
     <>
@@ -123,9 +144,10 @@ function Pasos({ municipio, pueblo, origen, fotos, todasLasFotos, respuestas, al
       <button type="button" className="principal" onClick={() => { setFallo(false); setIntento((n) => n + 1); }}>Reintentar</button>
     </>
   );
-  const listo = preparado && preparado.modo === modo ? preparado : undefined;
+  // Mientras no coincida con lo escrito, no se puede enviar.
+  const listo = preparado && preparado.modo === modo && preparado.colaborador === nombre ? preparado : undefined;
   const titulo = listo ? asunto(pueblo, listo.fotos.length, listo.respuestas.length) : '';
-  const quedan = listo ? lote.current.fotos.length - listo.fotos.length : 0;
+  const quedan = copias ? lote.current.fotos.length - copias.length : 0;
   const anotar = () => {
     if (!listo) return;
     setEnviado(true);
@@ -158,6 +180,27 @@ function Pasos({ municipio, pueblo, origen, fotos, todasLasFotos, respuestas, al
       <p role="status" aria-label="Preparación">{!listo ? 'Preparando las fotos…'
         : `${[listo.fotos.length && contar(listo.fotos.length), listo.respuestas.length && contar(listo.respuestas.length, 'respuesta')].filter(Boolean).join(' y ')}, ${(listo.adjuntos.reduce((n, a) => n + a.size, 0) / 1e6).toLocaleString('es', { maximumFractionDigits: 1 })} MB`}</p>
       {quedan > 0 && <p><strong>{quedan === 1 ? 'Queda 1 foto pendiente' : `Quedan ${quedan} fotos pendientes`} para el siguiente correo.</strong></p>}
+      <div className="campo-colaborador">
+        <label className="campo-casilla">
+          <input type="checkbox" checked={salir} onChange={(e) => {
+            const marcada = e.target.checked;
+            setSalir(marcada);
+            guardarColaborador(marcada ? escrito : null);
+          }} />Quiero salir en los créditos
+        </label>
+        {salir && <>
+          <label className="campo-texto">Nombre o apodo
+            <input type="text" value={escrito} maxLength={LARGO_NOMBRE} autoComplete="nickname" autoCapitalize="words" enterKeyHint="done"
+              aria-describedby="campo-colaborador-aviso"
+              // El teclado tapa media pantalla: el campo sube arriba de la hoja.
+              onFocus={(e) => e.currentTarget.parentElement!.scrollIntoView({ block: 'start' })}
+              onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+              onChange={(e) => { setEscrito(e.target.value); guardarColaborador(e.target.value); }} />
+          </label>
+          <p id="campo-colaborador-aviso">Será público en la web y en el historial del proyecto en GitHub. Puedes retirarlo escribiendo a {CONTACTO}, aunque en el historial seguirá.</p>
+          {!nombre && <p><strong>Sin nombre no saldrás en los créditos. Puedes enviar igual.</strong></p>}
+        </>}
+      </div>
       {suelta ? (
         <ol>
           <li className="paso">Pulsa «Compartir» y elige tu correo (Mail, Gmail…).</li>

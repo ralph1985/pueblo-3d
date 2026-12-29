@@ -190,7 +190,7 @@ test('un envío puede llevar solo respuestas y queda marcado', async ({ browser 
     await page.getByRole('button', { name: 'Enviar · 1' }).tap();
     await expect(page.getByText('Con 1 respuesta sobre muros y otros sitios.')).toBeVisible();
     await page.getByRole('button', { name: 'Enviar por correo' }).tap();
-    await page.getByRole('button', { name: 'Acepto, continuar' }).tap();
+    await page.getByRole('button', { name: 'Tengo 18 años o más y acepto' }).tap();
     await expect(page.getByRole('status', { name: 'Preparación' })).toContainText('1 respuesta');
     await page.getByRole('button', { name: 'Compartir' }).tap();
     await expect(page.getByText('No queda nada por compartir')).toBeVisible();

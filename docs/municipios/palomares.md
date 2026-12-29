@@ -145,3 +145,20 @@ La torre con reloj se representa con cubierta de teja y esfera simplificada. Su 
 El cruce de Catastro con PNOA sitúa la parte `4321017VK3242S_part4` en la construcción con cubierta azul al sur de la plaza. La asignación provisional al bar era incorrecta y se ha retirado. Las fotos de calle no bastan por sí solas para asignar con seguridad el bar y el edificio con terraza a sus partes catastrales.
 
 El dibujo estrellado de la fuente y el mástil con altavoces de la torre se representan de forma simplificada a partir de las fotos.
+
+## Tema visual
+
+El bloque `tema` de `config.json` toma sus valores de la [web de Palomares del Campo](https://palomaresdelcampo.conquense.dev/), en concreto de `src/styles/tokens.css` y `docs/design-system.md` de su repositorio, consultados en diciembre de 2026.
+
+| Claves | Token de la web |
+| --- | --- |
+| `texto`, `portada`, `accionTexto` | `--color-ink` `#19342d` |
+| `principal` | `--color-forest` `#2f6652` |
+| `textoSuave` | `--color-muted` `#4a685b` |
+| `fondo`, `portadaTexto` | `--color-paper` `#f4f1e9` |
+| `sobrePrincipal` | `--color-surface` `#fffdf8` |
+| `control` | `--color-sage` `#d8e6d6` |
+| `portadaTextoSuave` | `--color-sage-light` `#b7d0bc` |
+| `portadaAcento`, `accion` | `--color-ochre` `#e5b77e` |
+
+El título en Georgia a dos colores y los botones de pastilla siguen la portada de la web. Todas las parejas de texto y fondo superan el contraste AA de WCAG; la más ajustada es `textoSuave` sobre `control`, con 4,74:1. El escudo es `public/favicon.png`, con la atribución que ya figura en `creditos`. Georgia no viene instalada en todos los sistemas; donde falte se usa la letra con serifa que ofrezca el navegador.
