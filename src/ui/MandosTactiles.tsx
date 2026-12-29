@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { entrada, getUi, girarDedo, setUi, useUi } from '../entrada';
 import { recordarMira, sabeMirar } from '../preferencias';
 import { ANDAR, palanca } from './joystick';
+import { CAMPO } from '../parametros';
 
 /** Botones que siguen funcionando con un toque, pero desde los que también se puede empezar a arrastrar. */
 const BOTONES = '.boton-mando, .mapa:not(.grande), .creditos:not(.abierto)';
@@ -57,7 +58,8 @@ export default function MandosTactiles() {
       d.x = x; d.y = y;
     };
     const coger = (id: number, x: number, y: number) => {
-      if (!guiado && x < innerWidth / 2 && !mueve) {
+      // El modo campo trae su propia palanca: aquí solo se mira.
+      if (!guiado && !CAMPO && x < innerWidth / 2 && !mueve) {
         // Cerca del borde, el aro se mete hacia dentro para que quepa entero.
         mueve = dron ? { id, x, y } : { id, x: Math.max(MARGEN, x), y: Math.min(innerHeight - MARGEN, Math.max(MARGEN, y)) };
         mover(x, y);
@@ -123,7 +125,7 @@ export default function MandosTactiles() {
     if (!history.state?.paseo) history.pushState({ paseo: true }, '');
     const atras = () => {
       const u = getUi();
-      if (u.mapa || u.nota || u.panel) { setUi({ mapa: false, nota: false, panel: false }); history.pushState({ paseo: true }, ''); }
+      if (u.mapa || u.nota || u.panel || u.excluir) { setUi({ mapa: false, nota: false, panel: false, excluir: false }); history.pushState({ paseo: true }, ''); }
       else setUi({ dentro: false });
     };
     addEventListener('popstate', atras);
@@ -133,7 +135,7 @@ export default function MandosTactiles() {
   if (!dentro) return null;
   return (
     <div className="tactil">
-      <div className={dron ? 'joy fantasma dron' : 'joy fantasma'} ref={izquierdo} hidden={guiado}><div className="pomo" /></div>
+      <div className={dron ? 'joy fantasma dron' : 'joy fantasma'} ref={izquierdo} hidden={guiado || CAMPO}><div className="pomo" /></div>
       {dron && <div className="joy fantasma derecho" ref={derecho}><div className="pomo" /></div>}
     </div>
   );

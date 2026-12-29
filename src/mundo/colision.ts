@@ -5,7 +5,16 @@ const CELDA = 8;
 export class Paredes {
   private celdas = new Map<number, Segmento[]>();
 
-  constructor(segs: Segmento[]) {
+  constructor(segs: Segmento[]) { this.poner(segs); }
+
+  /** Cambia unos segmentos, los mismos objetos que se pusieron, por otros. */
+  sustituir(viejos: Segmento[], nuevos: Segmento[]) {
+    const fuera = new Set(viejos);
+    for (const [k, l] of this.celdas) this.celdas.set(k, l.filter((s) => !fuera.has(s)));
+    this.poner(nuevos);
+  }
+
+  private poner(segs: Segmento[]) {
     for (const s of segs) {
       const i0 = Math.floor(Math.min(s[0], s[2]) / CELDA), i1 = Math.floor(Math.max(s[0], s[2]) / CELDA);
       const j0 = Math.floor(Math.min(s[1], s[3]) / CELDA), j1 = Math.floor(Math.max(s[1], s[3]) / CELDA);

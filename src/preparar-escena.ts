@@ -14,6 +14,7 @@ export type ConfiguracionEscena = {
   modeloLidar?: string;
   modeloEdificio?: string;
   inventarioEdificios?: string;
+  estadoCampo?: string;
 };
 
 export type EscenaPreparada = {

@@ -41,6 +41,14 @@ Para una tarea sencilla abre una sola sesión con `codex -m gpt-6-luna` o `claud
 6. Comprueba el diff integrado y el workflow `quality` para el SHA de la PR.
    Publicar requiere autorización y fusionar, aprobación explícita de Rafa.
 
+### Encargos de arquitectura y modelos municipales
+
+Para un refactor, el orquestador consulta la [hoja de ruta arquitectónica](architecture-roadmap.md#siguiente-ciclo-modelos-municipales-y-calidad-del-código), revalida los SHA y selecciona una fase acotada. El plan no autoriza realizar todas las fases de oficio.
+
+- Propón primero una caracterización con QA. Encarga al motor 3D cambios compartidos o por inmueble; al GIS/LiDAR el cotejo de huellas, anclajes y procedencia, sin regeneración de oficio.
+- Delega tareas paralelas solo si no cambian los mismos archivos o datos. El revisor decide sobre cambios en el contrato, precedencias, coordenadas y colisiones a partir de las pruebas, no de la estructura de carpetas por sí sola.
+- Añade al traspaso el ID de la fase, los SHA municipales usados, las invariantes medidas y los permisos/bloqueos de integración. Distingue pruebas por inmueble de fixtures sintéticos y del estado de CI. No declares una fase terminada hasta cumplir su criterio de aceptación.
+
 ## Traspaso entre proveedores
 
 El estado de la tarea vive en la descripción de su PR, en borrador si aún está en curso. Si todavía no hay PR, usa `HANDOFF.md` en la raíz del worktree. Git lo ignora, así que solo sirve en ese equipo y se borra al pasar su contenido a la PR.

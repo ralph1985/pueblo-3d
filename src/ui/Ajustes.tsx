@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { EFECTOS, getAjustes, setAjustes, useAjustes, type Calidad, type Efecto } from '../ajustes';
-import { INCLINACIONES, alternarAereo, alternarBrujula, alternarDron, alternarGps, alternarModoVuelo, alternarRapido, cerrarPanel, setUi, useUi, verTutorial, volverALaCalle } from '../entrada';
+import { INCLINACIONES, abrirExcluir, alternarAereo, alternarBrujula, alternarDron, alternarGps, alternarModoVuelo, alternarRapido, cerrarPanel, setUi, useUi, verTutorial, volverALaCalle } from '../entrada';
 import { cieloDelDia, horaLocal } from '../mundo/hora';
-import { TACTIL } from '../parametros';
+import { CAMPO, TACTIL } from '../parametros';
 import type { Datos } from '../datos';
 import { BRUJULA, texto } from './Avisos';
 import Creditos from './Creditos';
@@ -86,6 +86,8 @@ function Panel({ atribucion, ...lugar }: Props) {
         <Hora {...lugar} />
         <Imagen />
         <button type="button" className="ajustes-enlace" onClick={verTutorial}><Icono nombre="ayuda" />Ver tutorial</button>
+        <Fotografiar />
+        <button type="button" className="ajustes-enlace ajustes-hoja ajustes-fuera" onClick={abrirExcluir}>No quiero que salga mi casa<Icono nombre="siguiente" /></button>
         <Privacidad />
         {(Object.keys(HOJAS) as Hoja[]).map((h) => (
           <button key={h} type="button" className="ajustes-enlace ajustes-hoja" data-hoja={h} onClick={() => setHoja(h)}>{HOJAS[h]}<Icono nombre="siguiente" /></button>
@@ -94,6 +96,20 @@ function Panel({ atribucion, ...lugar }: Props) {
       </div>
     </div>
   );
+}
+
+/** La entrada al modo campo, solo donde se puede usar: táctil, con cámara y en un contexto seguro. */
+function Fotografiar() {
+  const [hay, setHay] = useState(false);
+  useEffect(() => {
+    if (CAMPO || !TACTIL || !window.isSecureContext || !navigator.mediaDevices?.getUserMedia) return;
+    navigator.mediaDevices.enumerateDevices().then((d) => setHay(d.some((x) => x.kind === 'videoinput')), () => {});
+  }, []);
+  if (!hay) return null;
+  const url = new URL(location.href);
+  url.searchParams.set('campo', '1');
+  url.searchParams.delete('inspector');
+  return <a className="ajustes-enlace ajustes-hoja ajustes-fuera" href={url.href}>Fotografiar casas<Icono nombre="siguiente" /></a>;
 }
 
 function Moverse() {
