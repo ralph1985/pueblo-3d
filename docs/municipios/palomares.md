@@ -54,6 +54,10 @@ El 29 de diciembre de 2026 Rafa señaló en el modo campo 21 muros que no existe
 
 La cartografía sigue siendo una aproximación y queda vinculada al [procedimiento GIS común](../municipios.md).
 
+## Avance del pueblo
+
+`public/data/estado-campo.json`, declarado como `estadoCampo` en `config.json`, marca como terminadas las referencias `4718001VK3241N` (edificio auxiliar de la piscina y plaza de toros), `4818602VK3241N` (nave al este del camino) y `4323502VK3242S` (iglesia). No hay referencias propuestas ni con fotos. El archivo es público y se actualiza con `scripts/estado-campo.mjs` según la [guía de enriquecimiento](../enriquecimiento-edificios.md#avance-del-pueblo).
+
 ## Prueba local LiDAR de Nuestra Señora de la Asunción
 
 El catálogo del CNIG identifica una única tesela de tercera cobertura para la iglesia y su entorno inmediato, `PNOA_2025_CLM-ESTE_534-4422_H30_NPC01.LAZ` (1 × 1 km, 32,67 MB, 5 puntos/m² nominales). La descarga desde el entorno de trabajo cerró la conexión. Esta versión usa el producto oficial normalizado de edificación `mdsn_e025` de 2,5 m. El WCS no informa del vuelo de origen en el recorte. [Ficha de la tesela de 2025](https://centrodedescargas.cnig.es/CentroDescargas/detalleArchivo?sec=12800314) · [Modelo normalizado del IGN](https://pnoa.ign.es/pnoa-lidar/modelo-digital-de-superficie-normalizado)

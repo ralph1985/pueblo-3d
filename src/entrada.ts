@@ -27,6 +27,16 @@ export const entrada = {
   lecturaGps: null as Lectura | null,
   /** Hacia dónde apunta el móvil, mientras la brújula está activa. */
   orientacion: null as Quaternion | null,
+  /** Corrección a mano sobre el destino del GPS, en el modo campo. */
+  corregir: null as ((gps: [number, number], dt: number) => [number, number]) | null,
+  /** Capa que pinta el plano encima de los edificios: recibe la escala y el origen en pantalla, en metros de escena. */
+  capa: null as ((g: CanvasRenderingContext2D, esc: number, ox: number, oz: number) => void) | null,
+  /** Metros de ancho del plano grande cuando no enseña el pueblo entero. */
+  planoAncho: null as number | null,
+  /** Sin nombres de sitios en el plano grande, para que no tapen la capa. */
+  planoSinNombres: false,
+  /** Mientras se señala una casa, tocar el plano grande la elige en vez de solo cerrarlo. */
+  alTocarPlano: null as ((x: number, z: number) => void) | null,
   alCambiarModo: () => alternarModoVuelo(),
 };
 
@@ -36,8 +46,8 @@ export type EstadoGps = Situacion | { estado: 'buscando' | ErrorGps };
 
 export type EstadoBrujula = 'buscando' | 'activa' | 'sin-norte' | ErrorBrujula;
 
-type Ui = { dentro: boolean; lugar: string; cargado: boolean; error: string | null; aereo: boolean; mapa: boolean; rapido: boolean; raton: boolean; dron: boolean; modoVuelo: 'acro' | 'nivelado'; camara: number; gps: EstadoGps | null; guiado: boolean; brujula: EstadoBrujula | null; nota: boolean; panel: boolean; tutorial: boolean; perdido: boolean; avance: number };
-const almacen = crearAlmacen<Ui>({ dentro: URL_.has('go'), lugar: '', cargado: false, error: null, aereo: false, mapa: false, rapido: false, raton: false, dron: false, modoVuelo: TACTIL ? 'nivelado' : 'acro', camara: 25, gps: null, guiado: false, brujula: null, nota: false, panel: false, tutorial: false, perdido: false, avance: 0 });
+type Ui = { dentro: boolean; lugar: string; cargado: boolean; error: string | null; aereo: boolean; mapa: boolean; rapido: boolean; raton: boolean; dron: boolean; modoVuelo: 'acro' | 'nivelado'; camara: number; gps: EstadoGps | null; guiado: boolean; brujula: EstadoBrujula | null; nota: boolean; panel: boolean; excluir: boolean; tutorial: boolean; perdido: boolean; avance: number };
+const almacen = crearAlmacen<Ui>({ dentro: URL_.has('go'), lugar: '', cargado: false, error: null, aereo: false, mapa: false, rapido: false, raton: false, dron: false, modoVuelo: TACTIL ? 'nivelado' : 'acro', camara: 25, gps: null, guiado: false, brujula: null, nota: false, panel: false, excluir: false, tutorial: false, perdido: false, avance: 0 });
 export const getUi = almacen.leer, setUi = almacen.poner, useUi = almacen.usar;
 
 const MOVIMIENTO = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
@@ -67,9 +77,9 @@ export function capturarRaton() {
   } catch { }
 }
 /** Con una nota o los ajustes abiertos, el ratón se suelta a propósito y no se vuelve a la portada. */
-export const ventanaAbierta = () => getUi().nota || getUi().panel;
+export const ventanaAbierta = () => getUi().nota || getUi().panel || getUi().excluir;
 /** Punto y edificio que se están mirando. Lo pone la escena. */
-export const mirada: { leer: (() => Mirada) | null } = { leer: null };
+export const mirada: { leer: ((x?: number, y?: number) => Mirada) | null } = { leer: null };
 export function abrirNota() {
   entrada.teclas.clear();
   setUi({ nota: true });
@@ -78,17 +88,22 @@ export function abrirNota() {
 
 export function abrirPanel() {
   entrada.teclas.clear();
-  setUi({ panel: true, mapa: false });
+  setUi({ panel: true, mapa: false, excluir: false });
   if (document.pointerLockElement) document.exitPointerLock();
 }
 export const cerrarPanel = () => setUi({ panel: false });
+/** Abre «No quiero que salga mi casa», con la maqueta a la vista para señalarla. */
+export function abrirExcluir() {
+  entrada.teclas.clear();
+  setUi({ panel: false, mapa: false, excluir: true });
+}
 
 /** Repite el tutorial, que se explica andando: el dron, el GPS y la brújula moverían la vista por su cuenta. */
 export function verTutorial() {
   volverALaCalle();
   apagarGps();
   apagarBrujula();
-  setUi({ panel: false, tutorial: true });
+  setUi({ panel: false, excluir: false, tutorial: true });
 }
 /** Al terminarlo o saltarlo no vuelve a salir solo. */
 export function cerrarTutorial() {
@@ -132,7 +147,11 @@ export function alternarGps() {
 }
 let detenerBrujula: (() => void) | null = null;
 // Giro horizontal que se suma al sensor: lo corrige el dedo, porque las brújulas se desvían.
-let ajuste = 0;
+let ajuste = 0, ajusteInicial = 0;
+/** Lo que se le está sumando a la brújula, en radianes. */
+export const ajusteBrujula = () => ajuste;
+/** Deshace la corrección hecha con el dedo. */
+export const centrarBrujula = () => { ajuste = ajusteInicial; };
 const VERTICAL = new Vector3(0, 1, 0);
 function apagarBrujula() {
   detenerBrujula?.();
@@ -154,7 +173,7 @@ export function alternarBrujula() {
         conNorte = l.norte;
         // Sin norte se parte de donde se estaba mirando.
         const frente = new Vector3(0, 0, -1).applyQuaternion(movil);
-        ajuste = l.norte ? 0 : entrada.yaw - Math.atan2(-frente.x, -frente.z);
+        ajuste = ajusteInicial = l.norte ? 0 : entrada.yaw - Math.atan2(-frente.x, -frente.z);
         setUi({ brujula: l.norte ? 'activa' : 'sin-norte' });
       }
       entrada.orientacion = (entrada.orientacion ?? new Quaternion()).copy(giro.setFromAxisAngle(VERTICAL, ajuste)).multiply(movil);

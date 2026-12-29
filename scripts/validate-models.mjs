@@ -1,5 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
 import { MAX_BYTES_INVENTARIO, nombreInventario, validarInventario } from '../src/inventario.ts';
+import { MAX_BYTES_AVANCE, nombreAvance, validarAvance } from '../src/campo/estados.ts';
 import { MAX_BYTES_LIDAR, nombreArchivoLidar, validarModeloLidar } from '../src/lidar.ts';
 
 const fallar = mensaje => {
@@ -50,4 +51,14 @@ if (config.inventarioEdificios !== undefined) {
   if (acceder(clave, archivo, remedio, url => statSync(url)).size > MAX_BYTES_INVENTARIO) throw new Error('Inventario demasiado grande');
   const { fichas } = validarInventario(leer(clave, archivo, remedio), escena('inventarioEdificios'), config.id);
   console.log(`Inventario válido en ${fichas.size} partes vigentes`);
+}
+
+if (config.estadoCampo !== undefined) {
+  if (!nombreAvance(config.estadoCampo)) throw new Error('Nombre del avance inválido');
+  const archivo = `public/data/${config.estadoCampo}`;
+  const clave = `config.json "estadoCampo": "${config.estadoCampo}"`;
+  const remedio = 'Genéralo con scripts/estado-campo.mjs (docs/enriquecimiento-edificios.md), corrige el nombre o retira la clave.';
+  if (acceder(clave, archivo, remedio, url => statSync(url)).size > MAX_BYTES_AVANCE) throw new Error('Avance del pueblo demasiado grande');
+  const avance = validarAvance(leer(clave, archivo, remedio), escena('estadoCampo'), config.id);
+  console.log(`Avance válido: ${avance.terminadas.length} terminadas`);
 }

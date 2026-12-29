@@ -40,6 +40,7 @@ Lee la guía que corresponda a la tarea antes de cambiar nada:
 | Anotar novedades y subir versión | [Versiones](docs/versiones.md) |
 | Delegación, modelos, traspaso y escalado | [Agentes](docs/agentes.md) |
 | Decisiones arquitectónicas | [`docs/adr/`](docs/adr/) |
+| Refactorización, prioridades y deuda técnica | [Hoja de ruta](docs/architecture-roadmap.md) |
 | Añadir o regenerar un municipio | [Municipios](docs/municipios.md) |
 | Modelos propios y mallas LiDAR | [Modelos personalizados](docs/modelos-personalizados.md) |
 | Mejorar edificios con fotos y ortofotos | [Enriquecimiento](docs/enriquecimiento-edificios.md) |
@@ -59,6 +60,7 @@ Vale para Codex y Claude Code. «Ejecutor» es Luna (`gpt-6-luna`) o Sonnet y «
 - Acota el contexto al objetivo, SHA o rama base, worktree, archivos relevantes y criterio de aceptación. Comparte el diff y los resultados de validación evitando reenviar el historial completo.
 - Al retomar una tarea, lee antes el bloque «Traspaso» de su PR o el `HANDOFF.md` del worktree y reutiliza lo ya comprobado. Al dejarla a medias, actualízalo.
 - Registra las decisiones arquitectónicas duraderas en `docs/adr/`. No guardes en Git conversaciones, credenciales ni datos privados.
+- Antes de planificar un refactor, consulta la hoja de ruta y contrasta sus hallazgos con los SHA actuales. Ejecuta solo la fase autorizada y mantén separadas las pruebas de caracterización, los cambios de comportamiento, el formato y los renombrados.
 - Usa las suscripciones existentes. Una API de pago requiere autorización de Rafa.
 
 Los subagentes leen solo la ficha de su rol en `docs/agentes/`. El orquestador consulta la [guía de agentes](docs/agentes.md) para el reparto, el traspaso, la revisión cruzada y la configuración de cada proveedor.
@@ -76,6 +78,9 @@ Los subagentes leen solo la ficha de su rol en `docs/agentes/`. El orquestador c
 9. Prepara las PR compartidas y municipales en ese orden. Conserva `experiment/*` como respaldo durante la integración.
 
 Consulta la [guía de modelos personalizados](docs/modelos-personalizados.md) para el contrato del visor y la reproducción GIS.
+
+- Antes de reorganizar un modelo existente, caracteriza su geometría, materiales, origen, huella y colisiones con pruebas por inmueble. Conserva el resultado validado; no actualices referencias visuales para ocultar regresiones.
+- Mantén separadas las definiciones y evidencias del inmueble, las primitivas reutilizables y su integración en el motor. Revisa las condiciones de aplicación de las correcciones geográficas y el fallback cuando una pieza no sea válida.
 
 ## Enriquecimiento progresivo
 

@@ -1,23 +1,81 @@
-import { Color } from 'three';
+import { type BufferGeometry, Color } from 'three';
 import { azar, caja, dentro, type Datos, type TipoTapia } from '../datos';
+import { despejarTapias } from '../modelos/tapias';
 import { prisma } from './piezas';
+import { trocear } from './trocear';
 import { Malla, TEJA_T, matiz, type V3 } from './malla';
 
 const PIEDRAS = ['#b49a72', '#a89070', '#b8a07a', '#a8957a', '#b09670'];
 const ENCALADO = '#ebe6dc', TEJA = '#9a5c46', MADERA = '#6a4a32';
 const GRUESO = 0.5;
 
-export function mallaTapias(d: Datos, suelo: (x: number, z: number) => number) {
-  const m = new Malla();
-  const segmentos: [number, number, number, number][] = [];
-  (d.tapias ?? []).forEach((t, n) => {
-    const pts: [number, number][] = [];
-    for (let k = 0; k < t.length; k += 2) pts.push([t[k], t[k + 1]]);
+/** Muros que se quitan a la vista: polígonos para los tramos dibujados y [x, z, radio] para los de contención. */
+export type SinMuros = { zonas: number[][]; contencion: number[][] };
+
+const solapan = (a: ReturnType<typeof caja>, b: ReturnType<typeof caja>) => a.x0 <= b.x1 && a.x1 >= b.x0 && a.z0 <= b.z1 && a.z1 >= b.z0;
+
+/** Lo que queda de un muro. Si no se le quita nada, el mismo, para que no cambie de aspecto. */
+function restos(t: number[], zonas: number[][]) {
+  const b = caja(t);
+  zonas = zonas.filter((z) => solapan(caja(z), b));
+  if (!zonas.length) return [t];
+  const largo = (l: number[]) => { let n = 0; for (let k = 0; k + 3 < l.length; k += 2) n += Math.hypot(l[k + 2] - l[k], l[k + 3] - l[k + 1]); return n; };
+  const quedan = despejarTapias({ tapias: [t] } as Datos, zonas).tapias!;
+  return quedan.length === 1 && Math.abs(largo(quedan[0]) - largo(t)) < 0.01 ? [t] : quedan;
+}
+
+type Suelo = (x: number, z: number) => number;
+
+/** Dibuja los muros `cuales` sin lo que cae en `zonas`. */
+function ponerMuros(m: Malla, segmentos: Seg[], d: Datos, suelo: Suelo, cuales: Iterable<number>, zonas: number[][] = []) {
+  for (const n of cuales) {
     const tt = d.tapiaTipos?.[n] ?? {};
-    tapia(m, suelo, tt.porton_en ? simplificar(pts, 0.3) : pts, tt, 'tapia' + n, segmentos);
-  });
+    for (const resto of restos(d.tapias![n], zonas)) {
+      const pts: [number, number][] = [];
+      for (let k = 0; k < resto.length; k += 2) pts.push([resto[k], resto[k + 1]]);
+      tapia(m, suelo, tt.porton_en ? simplificar(pts, 0.3) : pts, tt, 'tapia' + n, segmentos);
+    }
+  }
+}
+
+export function mallaTapias(d: Datos, suelo: Suelo) {
+  const m = new Malla(), segmentos: Seg[] = [];
+  ponerMuros(m, segmentos, d, suelo, (d.tapias ?? []).keys());
   contencion(d, suelo, m, segmentos);
   return { malla: m, segmentos };
+}
+
+/**
+ * Los mismos muros por cuadros de `lado` metros. Al quitar algo solo se rehace su cuadro; los demás salen
+ * con la geometría que ya tenían.
+ */
+export function murosPorCuadros(d: Datos, suelo: Suelo, lado = 90) {
+  type Hecho = { clave: string; geometrias: BufferGeometry[]; segmentos: Seg[] };
+  const cuadros = new Map<string, { muros: number[]; b: ReturnType<typeof caja>; hecho?: Hecho }>();
+  (d.tapias ?? []).forEach((t, n) => {
+    const k = `${Math.floor(t[0] / lado)},${Math.floor(t[1] / lado)}`, b = caja(t), c = cuadros.get(k);
+    if (!c) { cuadros.set(k, { muros: [n], b }); return; }
+    c.muros.push(n);
+    c.b = { x0: Math.min(c.b.x0, b.x0), x1: Math.max(c.b.x1, b.x1), z0: Math.min(c.b.z0, b.z0), z1: Math.max(c.b.z1, b.z1) };
+  });
+  let deContencion: Hecho | undefined;
+  const hacer = (clave: string, antes: Hecho | undefined, poner: (m: Malla, s: Seg[]) => void): Hecho => {
+    if (antes?.clave === clave) return antes;
+    const m = new Malla(), segmentos: Seg[] = [];
+    poner(m, segmentos);
+    return { clave, geometrias: trocear(m.geometria()), segmentos };
+  };
+  return (sin: SinMuros) => {
+    for (const c of cuadros.values()) {
+      const zonas = sin.zonas.filter((z) => solapan(caja(z), c.b));
+      c.hecho = hacer(JSON.stringify(zonas), c.hecho, (m, s) => ponerMuros(m, s, d, suelo, c.muros, zonas));
+    }
+    // Con las tapias completas: quitar una no hace aparecer un muro de contención en su sitio.
+    deContencion = hacer(JSON.stringify(sin.contencion), deContencion,
+      (m, s) => contencion({ ...d, sinContencion: [...d.sinContencion ?? [], ...sin.contencion] }, suelo, m, s));
+    const hechos = [...[...cuadros.values()].map((c) => c.hecho!), deContencion];
+    return { geometrias: hechos.flatMap((h) => h.geometrias), segmentos: hechos.flatMap((h) => h.segmentos) };
+  };
 }
 
 type Seg = [number, number, number, number];
