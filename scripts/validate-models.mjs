@@ -3,6 +3,7 @@ import { MAX_BYTES_INVENTARIO, nombreInventario, validarInventario } from '../sr
 import { MAX_BYTES_AVANCE, nombreAvance, validarAvance } from '../src/campo/estados.ts';
 import { MAX_BYTES_LIDAR, nombreArchivoLidar, validarModeloLidar } from '../src/lidar.ts';
 import { validarTema } from '../src/tema.ts';
+import { validarColaboradores } from '../src/colaboradores.ts';
 
 const fallar = mensaje => {
   console.error(mensaje);
@@ -33,6 +34,11 @@ if (config.tema !== undefined) {
     if (!info.isFile()) fallar(`${clave}: no es un archivo`);
   }
   console.log('Tema válido');
+}
+if (config.colaboradores !== undefined) {
+  let nombres;
+  try { nombres = validarColaboradores(config.colaboradores); } catch (error) { fallar(error.message); }
+  console.log(`Colaboradores válidos: ${nombres.length}`);
 }
 if (config.modeloEdificio !== undefined) {
   const invalido = 'El módulo municipal configurado no es válido';

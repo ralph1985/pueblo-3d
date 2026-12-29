@@ -87,6 +87,11 @@
 .campo-hoja ul.campo-condiciones { list-style: disc; }
 .campo-hoja li.paso { display: list-item; border: 0; padding: 2px 0; font-size: 14px; line-height: 1.4; }
 .campo-nombre { overflow-wrap: anywhere; }
+.campo-colaborador { display: flex; flex-direction: column; gap: 6px; }
+.campo-colaborador p { overflow-wrap: anywhere; }
+/* Con menos de 16 px, Safari amplía la página al escribir. El margen deja ver la cabecera fija al subirlo. */
+.campo-texto { display: block; scroll-margin-top: 64px; font-size: 14px; font-weight: 700; }
+.campo-texto input { display: block; width: 100%; min-height: 44px; margin-top: 4px; font: inherit; font-weight: 400; font-size: 16px; padding: 8px; border: 1px solid var(--tenue); border-radius: var(--radio); background: var(--cal); color: var(--tinta); -webkit-user-select: text; user-select: text; }
 .campo-direccion { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 4px 4px 4px 10px; border: 1px solid var(--control); border-radius: var(--radio); }
 .campo-direccion strong { font-size: 15px; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 .campo-hoja a.boton { justify-content: center; min-height: 44px; padding: 0 14px; border-radius: var(--radio-boton); background: var(--anil); color: var(--sobre-principal); font-size: 15px; font-weight: 700; text-decoration: none; }

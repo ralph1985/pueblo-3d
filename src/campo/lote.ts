@@ -65,11 +65,12 @@ export function crearFicha(t: Toma, fecha = new Date(), azar = Math.random()): F
 
 export const archivoDe = (f: Ficha) => `fotos/${f.id}${f.parte ? `-${f.parte.replace(/[^\w-]/g, '_')}` : ''}.jpg`;
 
-/** `sueltas`: las fotos van como adjuntos sueltos, sin carpeta. */
-export function documentoLote(municipio: string, origen: OrigenEscena, fichas: Ficha[], fecha = new Date(), sueltas = false, respuestas: Respuesta[] = []) {
+/** `sueltas`: las fotos van como adjuntos sueltos, sin carpeta. `colaborador`: quien ha pedido salir en los créditos. */
+export function documentoLote(municipio: string, origen: OrigenEscena, fichas: Ficha[], fecha = new Date(), sueltas = false, respuestas: Respuesta[] = [], colaborador = '') {
   return {
     version: VERSION_LOTE, tipo: 'pueblo-3d/lote-campo', municipio, exportado: fecha.toISOString(),
     origen: { lat: origen.lat, lon: origen.lon, alt: origen.alt },
+    ...(colaborador && { colaborador: { nombre: colaborador, permiso: true, fecha: fecha.toISOString() } }),
     ...(respuestas.length && { formatoRespuestas: FORMATO_RESPUESTAS, respuestas: respuestas.map(({ compartida: _, ...r }) => r) }),
     fotos: fichas.map(({ compartida: _, ...f }) => ({ archivo: sueltas ? archivoDe(f).slice('fotos/'.length) : archivoDe(f), ...f })),
   };
