@@ -12,8 +12,8 @@
 .campo .rotulo, .campo .botones { display: none; }
 .campo .mapa:not(.grande) { top: calc(var(--my) + 8px); right: max(8px, env(safe-area-inset-right)); width: 92px; height: 92px; }
 @media (orientation: landscape) { .campo .mapa:not(.grande) { top: max(8px, env(safe-area-inset-top)); } }
-.campo .avisos { left: 8px; transform: none; align-items: flex-start; top: auto; bottom: calc(100% - var(--my) + 8px); max-width: calc(100% - 16px); }
-@media (orientation: landscape) { .campo .avisos { left: max(8px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); max-width: calc(var(--mx) - 16px); } }
+.campo .avisos { left: 8px; transform: none; align-items: flex-start; top: auto; bottom: calc(100% - var(--my) + 8px); max-width: calc(100% - 124px); }
+@media (orientation: landscape) { .campo .avisos { left: max(8px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); max-width: calc(var(--mx) - 124px); } }
 .campo .rendimiento { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); max-width: min(300px, 80vw); }
 .campo .rendimiento pre { max-height: 28vh; }
 .campo .notas-boton { display: none; }
@@ -30,8 +30,12 @@
 .campo-arriba { position: absolute; left: 8px; top: 8px; max-width: calc(100% - 118px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 @media (orientation: landscape) { .campo-arriba { top: max(8px, env(safe-area-inset-top)); } }
 .campo-casa { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.campo-permisos { display: flex; flex-wrap: wrap; gap: 6px; }
-.campo-mandos .campo-permisos button { padding: 0 8px; font-size: 13px; }
+/* GPS y brújula: al pie de la cámara, junto a los avisos de los sensores. */
+.campo-sensores { position: fixed; right: max(8px, env(safe-area-inset-right)); bottom: calc(100% - var(--my) + 8px); display: flex; gap: 4px; }
+@media (orientation: landscape) { .campo-sensores { right: calc(100% - var(--mx) + 8px); bottom: max(8px, env(safe-area-inset-bottom)); } }
+.campo-mandos .campo-sensores button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 48px; min-height: 48px; padding: 0; border: 2px solid var(--anil); box-shadow: none; font-size: 10.5px; line-height: 1; }
+.campo-sensores .icono { width: 20px; height: 20px; }
+.campo-mandos .campo-sensores button[aria-pressed="true"] { background: var(--anil); color: var(--cal); }
 .campo-casa p { margin: 0; padding: 6px 10px; border-radius: var(--radio); background: var(--cal); line-height: 1.3; }
 .campo-casa strong { display: block; font-size: 15px; overflow-wrap: anywhere; }
 .campo-casa span { font-size: 13px; color: var(--tenue); }
@@ -143,6 +147,8 @@
 .campo-entera .campo-camara { display: none; }
 .campo-entera .campo-arriba { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); }
 .campo-entera .mapa:not(.grande) { top: max(8px, env(safe-area-inset-top)); }
+/* Sin cámara, debajo del plano pequeño. */
+.campo-entera .campo-sensores { top: calc(max(8px, env(safe-area-inset-top)) + 98px); right: max(8px, env(safe-area-inset-right)); bottom: auto; }
 .campo-entera .campo-aviso { position: static; max-width: 100%; }
 .campo-entera .avisos { bottom: calc(env(safe-area-inset-bottom) + 160px); max-width: calc(100% - 16px); }
 .campo-entera:has(.campo-muro) .avisos { display: none; }

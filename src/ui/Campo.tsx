@@ -12,6 +12,7 @@ import { borrarFotos, borrarRespuestas, guardarFoto, guardarRespuesta, leerImage
 import { largoDe, lineaDe, muroEn, puntoDe, respuestaEn } from '../campo/muros';
 import { CATEGORIAS, geoDe, idNuevo, lugar, RESPUESTAS, type Respuesta } from '../campo/respuestas';
 import CampoMuro from './CampoMuro';
+import Icono from './Icono';
 import { archivoDe, crearFicha, documentoLote, referenciaDe, type Ficha } from '../campo/lote';
 import { crearZip } from '../campo/zip';
 import CampoEnvio, { entregar } from './CampoEnvio';
@@ -23,6 +24,7 @@ const OJOS = 1.65;
 const SOLTAR = 12;
 /** Desde estas fotos de la misma casa se avisa: más no suelen aportar. */
 const BASTAN = 3;
+const APAGADOS = 'GPS y brújula apagados. Si estás en el pueblo, enciéndelos.';
 const MODOS = { casa: 'Casa', muro: 'Muro', otro: 'Otra cosa' } as const;
 const PRIVACIDAD = 'Las fotos y las respuestas se quedan en este móvil y solo salen si tú las envías o las guardas fuera. Envíalas al terminar: el navegador puede borrar lo guardado.';
 
@@ -152,7 +154,9 @@ function useMaqueta(escena: Escena | undefined, activo: boolean) {
     };
   }, [activo, escena]);
   const centrar = () => { corrector.current?.centrar(); centrarBrujula(); };
-  return { mando, centrar };
+  /** Al volver a encender el GPS se parte de la lectura, sin la corrección de antes. */
+  const olvidar = () => corrector.current?.centrar();
+  return { mando, centrar, olvidar };
 }
 
 /** Palanca fija. Con GPS corrige la posición; sin él, anda. */
@@ -256,15 +260,21 @@ function compartir(archivo: File) {
   navigator.share(datos).catch((e) => { if ((e as DOMException).name !== 'AbortError') entregar(archivo); });
 }
 
-/** Permisos denegados: se vuelven a pedir sin recargar. iOS puede seguir diciendo que no hasta recargar. */
-function Permisos() {
+/** Enciende y apaga el GPS y la brújula. Tras un fallo, el mismo botón lo reintenta sin recargar. */
+function Sensores({ alEncenderGps, alTocar }: { alEncenderGps: () => void; alTocar: () => void }) {
   const gps = useUi((u) => u.gps?.estado), brujula = useUi((u) => u.brujula);
-  if (gps !== 'denegado' && brujula !== 'denegado' && brujula !== 'sin-sensor') return null;
+  const falloGps = gps === 'denegado' || gps === 'sin-https' || gps === 'sin-soporte';
+  const falloBrujula = brujula === 'denegado' || brujula === 'sin-https' || brujula === 'sin-sensor';
   // Se llama directamente desde el toque: iOS solo pide la orientación así.
   return (
-    <div className="campo-permisos">
-      {gps === 'denegado' && <button type="button" aria-label="Reintentar ubicación" onClick={alternarGps}>↻ Ubicación</button>}
-      {(brujula === 'denegado' || brujula === 'sin-sensor') && <button type="button" aria-label="Reintentar orientación" onClick={alternarBrujula}>↻ Brújula</button>}
+    <div className="campo-sensores" role="group" aria-label="Sensores">
+      <button type="button" aria-label={falloGps ? 'Reintentar GPS' : 'GPS'} aria-pressed={!!gps && !falloGps}
+        onClick={() => { if (!gps || falloGps) alEncenderGps(); alternarGps(); alTocar(); }}>
+        <Icono nombre={falloGps ? 'reiniciar' : 'ubicacion'} /><span>GPS</span>
+      </button>
+      <button type="button" aria-label={falloBrujula ? 'Reintentar brújula' : 'Brújula'} aria-pressed={!!brujula && !falloBrujula} onClick={() => { alternarBrujula(); alTocar(); }}>
+        <Icono nombre={falloBrujula ? 'reiniciar' : 'brujula'} /><span>Brújula</span>
+      </button>
     </div>
   );
 }
@@ -278,7 +288,7 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
   // Los muros se repasan a pantalla completa y sin cámara, salvo para hacerles una foto.
   const entera = modo === 'muro' && !fotoDe;
   const { video, estado, reintentar } = useCamara(activo && !entera);
-  const { mando, centrar } = useMaqueta(escena, activo);
+  const { mando, centrar, olvidar } = useMaqueta(escena, activo);
   const [fotos, setFotos] = useState<Ficha[]>([]);
   const [aviso, setAviso] = useState('');
   /** Lo último quitado, mientras siga a la vista su aviso. */
@@ -311,12 +321,11 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
   }, [municipio]);
   const elegida = muro && muro.clase !== undefined ? respuestaEn(respuestas, muro.x, muro.z) : undefined;
 
-  const empezar = () => {
+  const empezar = (sensores = true) => {
     if (!cargado) return;
     if (!iniciado) {
       // iOS solo da permiso de orientación dentro del gesto: va lo primero.
-      alternarBrujula();
-      alternarGps();
+      if (sensores) { alternarBrujula(); alternarGps(); }
       void navigator.storage?.persist?.().catch(() => {});
       setIniciado(true);
     }
@@ -436,13 +445,13 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
         <div className="tarjeta">
           <h1>Fotografiar casas</h1>
           <p>Ayuda a que la maqueta del pueblo se parezca más a la de verdad: haz fotos a las fachadas y envíalas por correo.</p>
-          <p>Verás la cámara y la maqueta a la vez. El navegador pedirá permiso para la orientación, la ubicación y la cámara.</p>
+          <p>«Empezar» enseña la cámara y la maqueta a la vez, y pide permiso para la cámara, la ubicación y la orientación.</p>
           <p>{PRIVACIDAD}</p>
           <div className="campo-empezar">
-          <button type="button" disabled={!cargado} onClick={empezar}>
+          <button type="button" disabled={!cargado} onClick={() => empezar()}>
             {error ? 'No se ha podido cargar el pueblo' : !cargado ? `Cargando ${Math.round(avance * 100)} %` : iniciado ? 'Continuar' : 'Empezar'}
           </button>
-          {!iniciado && !error && <button type="button" className="secundario" disabled={!cargado} onClick={() => { setCasa({ modo: 'muro' }); empezar(); }}>Solo muros, sin cámara</button>}
+          {!iniciado && !error && <button type="button" className="secundario" disabled={!cargado} onClick={() => { setCasa({ modo: 'muro' }); empezar(false); }}>Solo muros, sin cámara</button>}
           </div>
           <a href={salida()}>Volver a la maqueta</a>
         </div>
@@ -469,11 +478,12 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
       </section>
       {!tapado && (
         <div className="campo-mandos">
+          <Sensores alEncenderGps={olvidar} alTocar={() => setAviso((a) => a === APAGADOS ? '' : a)} />
           <div className="campo-mira" aria-hidden="true" />
           <div className="campo-arriba">
             <div className="campo-segmentos campo-modos" role="group" aria-label="Qué vas a anotar">
               {(Object.keys(MODOS) as (keyof typeof MODOS)[]).map((m) => (
-                <button type="button" key={m} aria-pressed={modo === m} onClick={() => { setCasa({ modo: m, muro: undefined, punto: undefined, fotoDe: undefined }); setAviso(''); }}>{MODOS[m]}</button>
+                <button type="button" key={m} aria-pressed={modo === m} onClick={() => { setCasa({ modo: m, muro: undefined, punto: undefined, fotoDe: undefined }); setAviso(m !== 'muro' && !getUi().gps && !getUi().brujula ? APAGADOS : ''); }}>{MODOS[m]}</button>
               ))}
             </div>
             {modo === 'casa' && <Casa refs={refs} avance={publicado} />}
@@ -486,7 +496,6 @@ export default function Campo({ municipio, pueblo, escena, avance: archivo }: { 
                 <p className="campo-pista">{punto ? 'Punto marcado. Haz la foto.' : 'Toca el sitio y haz la foto.'}</p>
               </div>
             )}
-            <Permisos />
             {entera && avisos}
           </div>
           {nota !== null && modo !== 'muro' && (

@@ -259,3 +259,73 @@ test('otra cosa: foto y nota con su categoría', async ({ browser }) => {
     expect(errores).toEqual([]);
   } finally { await context.close(); }
 });
+
+test('solo muros empieza sin pedir ubicación ni orientación, y se encienden y apagan a mano', async ({ browser }) => {
+  const context = await browser.newContext({ ...devices['iPhone 13'], permissions: ['camera', 'geolocation', 'accelerometer', 'gyroscope', 'magnetometer'], geolocation: { latitude: 40, longitude: -1.9999, accuracy: 8 } });
+  const page = await context.newPage();
+  const errores: string[] = [];
+  page.on('pageerror', (e) => errores.push(e.message));
+  try {
+    await instalarFixture(page);
+    await page.addInitScript(() => {
+      const w = window as any, seguir = navigator.geolocation.watchPosition.bind(navigator.geolocation);
+      w.__pedidos = [];
+      navigator.geolocation.watchPosition = (...a) => { w.__pedidos.push('gps'); return seguir(...a); };
+      (DeviceOrientationEvent as any).requestPermission = async () => { w.__pedidos.push('brujula'); return 'granted'; };
+    });
+    const pedidos = () => page.evaluate(() => (window as any).__pedidos);
+    const sitio = () => page.evaluate(() => { const { x, z } = (window as any).__jugador; return { x, z } as { x: number; z: number }; });
+    const x = async () => (await sitio()).x;
+    const girar = (alpha: number) => page.evaluate((a) => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: a, beta: 90, gamma: 0, absolute: true })), alpha);
+    await page.goto(`${scene}/?campo&go&calidad=baja`);
+    await page.getByRole('button', { name: 'Solo muros, sin cámara' }).tap();
+    const gps = page.getByRole('button', { name: 'GPS', exact: true }), brujula = page.getByRole('button', { name: 'Brújula', exact: true });
+    await expect(gps).toHaveAttribute('aria-pressed', 'false');
+    await expect(brujula).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('group', { name: 'Andar' })).toBeVisible();
+    expect(await pedidos()).toEqual([]);
+    const inicio = await x();
+
+    await gps.tap();
+    await expect(gps).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('group', { name: 'Corregir la posición' })).toBeVisible();
+    await expect.poll(async () => (await x()) - inicio).toBeGreaterThan(5);
+    await page.waitForTimeout(1500);
+    // Al apagarlo se sigue en el mismo sitio, aunque el móvil se mueva.
+    const antes = await x();
+    await gps.tap();
+    await expect(page.getByRole('group', { name: 'Andar' })).toBeVisible();
+    await expect(page.getByText('precisión ±8 m')).toHaveCount(0);
+    await context.setGeolocation({ latitude: 40, longitude: -1.9998, accuracy: 8 });
+    await page.waitForTimeout(1000);
+    expect(Math.abs((await x()) - antes)).toBeLessThan(0.5);
+
+    await brujula.tap();
+    await expect(async () => {
+      await girar(90);
+      await expect(page.getByText('arrastra para ajustar')).toBeVisible({ timeout: 500 });
+    }).toPass();
+    // Unos fotogramas para que la vista llegue al oeste.
+    await page.waitForTimeout(1500);
+    await brujula.tap();
+    await expect(brujula).toHaveAttribute('aria-pressed', 'false');
+    // Ya no gira con el móvil: la palanca hacia delante sigue andando al oeste.
+    await girar(0);
+    const caja = (await page.getByRole('group', { name: 'Andar' }).boundingBox())!, cdp = await context.newCDPSession(page);
+    const px = caja.x + caja.width / 2, py = caja.y + caja.height / 2, desde = await sitio();
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: px, y: py, id: 1 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: px, y: py - 40, id: 1 }] });
+    try {
+      await expect.poll(async () => desde.x - (await sitio()).x, { timeout: 30_000 }).toBeGreaterThan(1.5);
+    } finally { await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+    expect(Math.abs((await sitio()).z - desde.z)).toBeLessThan(1);
+    expect(await pedidos()).toEqual(['gps', 'brujula']);
+
+    // Al pasar a las fotos se recuerda que están apagados.
+    await page.getByRole('button', { name: 'Casa', exact: true }).tap();
+    await expect(aviso(page)).toContainText('GPS y brújula apagados');
+    await gps.tap();
+    await expect(aviso(page)).toBeEmpty();
+    expect(errores).toEqual([]);
+  } finally { await context.close(); }
+});

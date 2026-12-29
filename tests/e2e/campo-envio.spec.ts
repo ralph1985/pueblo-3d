@@ -282,13 +282,13 @@ test('los permisos denegados se pueden reintentar sin recargar', async ({ browse
     await page.goto(`${scene}/?campo&go&calidad=baja`);
     await page.getByRole('button', { name: 'Empezar' }).tap();
     // Sin permiso de ubicación en el contexto, el GPS también se deniega.
-    for (const name of ['Reintentar ubicación', 'Reintentar orientación']) await expect(page.getByRole('button', { name })).toBeVisible();
-    await page.getByRole('button', { name: 'Reintentar orientación' }).tap();
+    for (const name of ['Reintentar GPS', 'Reintentar brújula']) await expect(page.getByRole('button', { name })).toBeVisible();
+    await page.getByRole('button', { name: 'Reintentar brújula' }).tap();
     await expect.poll(() => page.evaluate(() => (window as any).__pedidas)).toBe(2);
-    await expect(page.getByRole('button', { name: 'Reintentar orientación' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reintentar brújula' })).toBeVisible();
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: 40, longitude: -2, accuracy: 8 });
-    await page.getByRole('button', { name: 'Reintentar ubicación' }).tap();
+    await page.getByRole('button', { name: 'Reintentar GPS' }).tap();
     await expect(page.getByText('precisión ±8 m')).toBeVisible();
   } finally { await context.close(); }
 });
