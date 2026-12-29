@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { estadosDe, recuento, type Avance, type Referencia } from '../campo/estados';
 import { entrada } from '../entrada';
+import { colorTema } from './colorTema';
 
 type Refs = Map<string, Referencia>;
 export type AvanceCargado = Avance | 'sin-datos' | 'fallo' | undefined;
@@ -18,7 +19,6 @@ export const ASPECTO = {
   conFotos: { relleno: '#f2c14e', borde: '#6b4a00', marca: '•', detalle: 'Con fotos', vecino: 'Faltan fotos' },
   sinDatos: { relleno: '#ffffff', borde: '#c2410c', marca: '', detalle: 'Sin datos', vecino: 'Faltan fotos' },
 } as const;
-const OTROS = '#aab4c8';
 
 function caminos(refs: Refs, avance: AvanceCargado, equipo: boolean) {
   const estados = typeof avance === 'object' ? estadosDe(avance) : null;
@@ -48,12 +48,13 @@ export function useCapaPlano(refs: Refs | null, avance: AvanceCargado, propias: 
   useEffect(() => {
     if (!refs || !grupos) return;
     const mios = [...propias].flatMap((id) => { const p = refs.get(id)?.partes[0].p; return p ? [[p[0], p[1]] as const] : []; });
+    const otros = colorTema('--plano-otros');
     entrada.capa = (g, esc, ox, oz) => {
       g.save();
       g.translate(ox, oz); g.scale(esc, esc);
       for (const [estado, { camino }] of grupos) {
         const a = ASPECTO[estado as keyof typeof ASPECTO];
-        g.fillStyle = a?.relleno ?? OTROS; g.fill(camino);
+        g.fillStyle = a?.relleno ?? otros; g.fill(camino);
         if (a) { g.strokeStyle = a.borde; g.lineWidth = Math.min(1.5 / esc, 1.2); g.stroke(camino); }
       }
       g.restore();
@@ -104,7 +105,7 @@ export default function CampoPlano({ refs, avance, equipo, locales }: {
         <ul>
           {(equipo ? ['terminada', 'propuesta', 'conFotos', 'sinDatos'] as const : ['terminada', 'sinDatos'] as const).map((e) =>
             <li key={e}><Muestra e={e} />{equipo ? `${ASPECTO[e].detalle} ${r.casas[e]}` : ASPECTO[e].vecino}</li>)}
-          <li><i aria-hidden="true" style={{ background: OTROS }} />Otros edificios</li>
+          <li><i aria-hidden="true" style={{ background: 'var(--plano-otros)' }} />Otros edificios</li>
           <li><i aria-hidden="true" className="punto" />Tus fotos</li>
         </ul>
         {equipo && <p>Otros edificios terminados: {r.otros.terminada} de {r.otros.total}</p>}

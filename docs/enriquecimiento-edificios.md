@@ -82,6 +82,17 @@ El apartado de privacidad de la web compromete a dos cosas:
 - Una persona mira cada foto antes de pasarla a cualquier herramienta de inteligencia artificial, y borra o recorta las que muestren personas reconocibles o matrículas. Un agente no abre un lote recibido hasta que Rafa confirme esa revisión.
 - Las fotos, el correo y sus copias se borran como mucho 12 meses después de recibirlos. Anota la fecha de llegada junto a los originales. El catálogo de huellas y las observaciones se conservan.
 
+### Nombre para los créditos
+
+Al enviar, el vecino puede marcar «Quiero salir en los créditos» y escribir un nombre o apodo. El lote lleva entonces `colaborador: { "nombre": "…", "permiso": true, "fecha": "…" }`, con la fecha en que se preparó el envío; sin permiso o sin nombre, la clave no existe. El ZIP de «Opciones avanzadas» no la lleva. El nombre no va en el nombre del archivo ni en el asunto.
+
+Nada se publica solo. Para que un nombre salga en los créditos:
+
+1. Rafa lo revisa y lo confirma. Un agente no publica nombres por iniciativa propia.
+2. Se añade a `colaboradores` en el `config.json` de la rama municipal ([municipios](municipios.md#colaboradores)) y se ejecuta `npm run validate:models`.
+
+Quien pida retirarlo: quítalo de la lista y publica de nuevo. El historial de Git puede conservarlo, y así se le avisa antes de enviar.
+
 ## Avance del pueblo
 
 `public/data/<avance>.json`, declarado como `estadoCampo` en `config.json`, es opcional y apunta referencias catastrales en tres listas: `terminadas`, `propuestas` y `conFotos`. El resto está sin datos. Terminada significa aprobada a mano: ni los datos del inventario ni su confianza bastan. Los edificios con modelo propio ya validado se apuntan igual, uno a uno.
