@@ -86,6 +86,35 @@
       ]
     }
   ],
+  "tema": {
+    "colores": {
+      "principal": "#2f6652",
+      "sobrePrincipal": "#fffdf8",
+      "fondo": "#f4f1e9",
+      "texto": "#19342d",
+      "textoSuave": "#4a685b",
+      "control": "#d8e6d6",
+      "portada": "#19342d",
+      "portadaTexto": "#f4f1e9",
+      "portadaTextoSuave": "#b7d0bc",
+      "portadaAcento": "#e5b77e",
+      "accion": "#e5b77e",
+      "accionTexto": "#19342d"
+    },
+    "titulo": {
+      "letra": "georgia",
+      "peso": 500,
+      "partir": "del Campo"
+    },
+    "esquinas": "pastilla",
+    "portada": "titular",
+    "escudo": "favicon.png",
+    "bienvenida": "Recorre el pueblo a pie o míralo desde el aire.",
+    "web": {
+      "nombre": "Web de Palomares del Campo",
+      "url": "https://palomaresdelcampo.conquense.dev/"
+    }
+  },
   "creditos": [
     {
       "nombre": "Escudo municipal: Asqueladd, Wikimedia Commons",
