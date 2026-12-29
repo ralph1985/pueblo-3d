@@ -9,3 +9,9 @@ test('despeja el tramo de tapia dentro de una zona y conserva su tipo', () => {
   assert.deepEqual(salida.tapiaTipos, [{ tipo: 'muro' }, { tipo: 'muro' }]);
   assert.equal(despejarTapias(datos, []), datos);
 });
+
+test('la tapia que no se recorta queda como estaba', () => {
+  const lejos = [0, 20, 10, 20];
+  const salida = despejarTapias({ tapias: [[0, 0, 10, 0], lejos] }, [[3, -1, 7, -1, 7, 1, 3, 1]]);
+  assert.equal(salida.tapias.at(-1), lejos);
+});

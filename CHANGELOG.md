@@ -4,6 +4,10 @@ Historia de Pueblo 3D contada para quien lo visita. La versión 1.0.0 es el proy
 
 ## [Sin publicar]
 
+## [2.8.3] - 2026-12-29
+### Corregido
+- Los pueblos en los que se han quitado muros que no existen ya no gastan de más en dibujar los demás muros.
+
 ## [2.8.2] - 2026-12-28
 ### Corregido
 - El apartado de privacidad ya dice quién es el responsable de la web y cómo escribirle.
