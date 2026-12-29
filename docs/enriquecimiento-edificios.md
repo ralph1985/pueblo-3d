@@ -77,6 +77,11 @@ Cada envío es un solo correo, con 15 fotos como mucho y menos de 18 MB. Las fot
 
 Guarda los originales fuera de Git. Quien envía autoriza a usar las fotos para mejorar la maqueta, no a publicarlas, y puede retirarlas escribiendo a la dirección de contacto.
 
+El apartado de privacidad de la web compromete a dos cosas:
+
+- Una persona mira cada foto antes de pasarla a cualquier herramienta de inteligencia artificial, y borra o recorta las que muestren personas reconocibles o matrículas. Un agente no abre un lote recibido hasta que Rafa confirme esa revisión.
+- Las fotos, el correo y sus copias se borran como mucho 12 meses después de recibirlos. Anota la fecha de llegada junto a los originales. El catálogo de huellas y las observaciones se conservan.
+
 ## Avance del pueblo
 
 `public/data/<avance>.json`, declarado como `estadoCampo` en `config.json`, es opcional y apunta referencias catastrales en tres listas: `terminadas`, `propuestas` y `conFotos`. El resto está sin datos. Terminada significa aprobada a mano: ni los datos del inventario ni su confianza bastan. Los edificios con modelo propio ya validado se apuntan igual, uno a uno.
