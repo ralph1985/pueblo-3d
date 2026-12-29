@@ -1,5 +1,7 @@
 * { box-sizing: border-box; }
 @font-face { font-family: 'Alegreya SC'; src: url('./ui/alegreya-sc.woff2') format('woff2'); font-weight: 800; font-display: swap; }
+/* Solo la descarga el municipio cuyo tema la pide. Un único peso (700): así no se engorda artificialmente. */
+@font-face { font-family: 'Source Serif 4'; src: url('./ui/source-serif-4.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
 /* Cal y añil, como las fachadas encaladas con zócalo azul. Los rótulos imitan las placas de cerámica de las calles.
    Un municipio puede cambiar estos valores con `tema` en config.json (src/tema.ts): --cal es el fondo de los paneles
    y --anil el color principal. */
