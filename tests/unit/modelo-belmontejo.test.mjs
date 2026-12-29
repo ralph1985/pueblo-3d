@@ -1,4 +1,4 @@
-// Red de seguridad del modelo de Belmontejo antes de separar `casas.ts` (M3).
+// Red de seguridad del modelo de Belmontejo para reorganizar o corregir un inmueble sin tocar los demás.
 // La referencia describe lo que hace hoy; no certifica que sea fiel al edificio.
 // Ojo: dos paños (6083004WK5068S_part2 y 6183811WK5068S_part1) cambian de triángulos con
 // diferencias de 1e-11 en sus vértices, así que reordenar operaciones puede hacerla saltar.
@@ -11,27 +11,56 @@ import { comprobarReferencia } from '../caracterizacion/referencia.mjs';
 const RAIZ = new URL('../..', import.meta.url);
 const REFERENCIA = new URL('../fixtures/modelo-belmontejo.json', import.meta.url);
 
-// Qué partes del modelo forman cada inmueble. El municipio no define `elementos`.
-const INMUEBLES = {
-  'Vivienda encalada con porche': ['6083004WK5068S_part1', '6083004WK5068S_part2', '6083004WK5068S_part3'],
-  'Vivienda de ladrillo con patio': ['6083010WK5068N_part1', '6083010WK5068N_part2', '6083010WK5068N_part3'],
-  'Vivienda con balaustrada': ['6183811WK5068S_part1'],
-  'Casa Consistorial y consultorio': ['6183022WK5068S_part1'],
-  'Iglesia de la Asunción': ['6185602WK5068N_part1', '6185602WK5068N_part2'],
-};
+const fichas = await (async () => {
+  const { cargar, cerrar } = await abrirMotor(RAIZ);
+  try {
+    return (await cargar('/src/modelos/belmontejo/index.ts')).fichas;
+  } finally {
+    await cerrar();
+  }
+})();
 
 test('el modelo municipal no cambia', async () => {
   const actual = await caracterizarMunicipio(RAIZ);
-  assert.deepEqual(Object.keys(actual.edificios), Object.values(INMUEBLES).flat().sort(),
-    'las piezas del modelo ya no coinciden con INMUEBLES');
+  assert.deepEqual(Object.keys(actual.edificios), fichas.flatMap(f => f.partes).sort(),
+    'las piezas del modelo ya no coinciden con las partes de las fichas');
   try {
     await comprobarReferencia(REFERENCIA, actual);
   } catch (error) {
-    const afectados = Object.entries(INMUEBLES)
-      .filter(([, partes]) => partes.some(id => error.message.includes(id))).map(([nombre]) => nombre);
+    const afectados = fichas.filter(f => f.partes.some(id => error.message.includes(id))).map(f => f.nombre);
     if (afectados.length) error.message = `Inmuebles afectados: ${afectados.join(', ')}.\n${error.message}`;
     throw error;
   }
+  for (const { nombre, partes, maxTriangulos } of fichas) {
+    const triangulos = partes.reduce((n, id) => n + actual.edificios[id].pieza.triangulos, 0);
+    assert.ok(triangulos <= maxTriangulos, `${nombre}: ${triangulos} triángulos, el presupuesto es ${maxTriangulos}`);
+  }
+});
+
+test('cada ficha declara identidad y procedencia', () => {
+  assert.equal(new Set(fichas.map(f => f.id)).size, fichas.length, 'hay identificadores repetidos');
+  for (const { id, nombre, fuentes, medidas } of fichas) {
+    assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+    for (const [clave, { valor, condicion, fuente }] of Object.entries(medidas)) {
+      assert.ok(Number.isFinite(valor), `${nombre}, ${clave}: valor no numérico`);
+      assert.ok(['verificada', 'estimada'].includes(condicion), `${nombre}, ${clave}: condición desconocida`);
+      assert.ok(Object.hasOwn(fuentes, fuente), `${nombre}, ${clave}: la fuente «${fuente}» no está declarada`);
+    }
+  }
+});
+
+test('la iglesia se reconoce aunque el Catastro intercambie los números de sus partes', async (t) => {
+  const { motor, cargar, cerrar } = await abrirMotor(RAIZ);
+  t.after(cerrar);
+  const { datos } = await cargarMunicipio(motor, RAIZ);
+  const { default: { edificios } } = await cargar('/src/modelos/belmontejo/index.ts');
+  const partes = ['6185602WK5068N_part1', '6185602WK5068N_part2'];
+  const dibujar = (id, como) => {
+    const malla = new motor.Malla();
+    assert.ok(motor.integrarModelo(malla, id, m => edificios[como](m, datos, { ...datos.edificios.find(e => e.id === id), id: como })));
+    return malla.pos;
+  };
+  partes.forEach((id, i) => assert.deepEqual(dibujar(id, partes[1 - i]), dibujar(id, id)));
 });
 
 // --- Colisiones con el pueblo montado como en el visor. ---

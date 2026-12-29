@@ -1,10 +1,14 @@
 // Casa Consistorial y consultorio (6183022WK5068S). Medidas estimadas sobre
 // fotografías propias rectificadas. Los paños sin fotografía quedan lisos.
-import type { Malla, V3 } from '../../mundo/malla';
-import { Pared } from '../../mundo/pared';
-import { ARRIBA, faldon, fachada, vertice, type Altura, type Punto, type Vano } from './geometria';
-import { cota } from './referencia';
+import type { Malla } from '../../../mundo/malla';
+import { cota } from '../referencia';
+import {
+  ARRIBA, barra, faldon, fachada, lienzo, reja, ventana, vertice, type Altura, type Lienzo, type Punto, type Vano,
+} from '../primitivas';
+import { plantaEscalinata } from './colisiones';
+import { ficha } from './ficha';
 
+const { medidas } = ficha;
 const CAL = '#e9e6de';
 const PIEDRAS = ['#a9705a', '#b89a74', '#a88c6c'];
 const JUNTA = '#77746a';
@@ -14,57 +18,13 @@ const CANALON = '#b9bcbb';
 const PERSIANA = '#c2a676';
 const CRISTAL = '#35424a';
 
-// Cota de la acera ante la portada y del alero (LiDAR, 855,6 m).
-const ACERA = cota(848.9);
-const ALERO = cota(855.6);
+// Cota de la acera ante la portada y del alero.
+const ACERA = cota(medidas.cotaAcera.valor);
+const ALERO = cota(medidas.cotaAlero.valor);
 const h = (metros: number) => ACERA + metros;
 
-// Pared vista desde fuera entre su esquina izquierda y derecha. Las medidas
-// `x` se cuentan desde la izquierda, como en las fotografías.
-export function lienzo(izquierda: Punto, derecha: Punto) {
-  const dx = izquierda[0] - derecha[0], dz = izquierda[1] - derecha[1], L = Math.hypot(dx, dz);
-  const p = new Pared(derecha[0], derecha[1], dx / L, dz / L, L);
-  return {
-    p,
-    s: (x: number) => L - x,
-    caja(m: Malla, x0: number, x1: number, y0: number, y1: number, d0: number, d1: number, c: string) {
-      p.caja(m, L - x1, L - x0, y0, y1, d0, d1, c);
-    },
-  };
-}
-export type Lienzo = ReturnType<typeof lienzo>;
-
-export function barra(m: Malla, a: V3, b: V3, r: number, c: string) {
-  const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz);
-  const lado: V3 = l > .001 ? [-dz / l * r, 0, dx / l * r] : [r, 0, 0];
-  const otro: V3 = l > .001 ? [0, r, 0] : [0, 0, r];
-  for (const [u, v] of [[lado, otro], [otro, lado]] as [V3, V3][]) {
-    for (const s of [1, -1]) {
-      const en = (p: V3, t: number): V3 => [p[0] + s * u[0] + t * v[0], p[1] + s * u[1] + t * v[1], p[2] + s * u[2] + t * v[2]];
-      m.quad(en(a, -1), en(b, -1), en(b, 1), en(a, 1), c, [s * u[0], s * u[1], s * u[2]]);
-    }
-  }
-}
-
-export function ventana(m: Malla, f: Lienzo, x: number, ancho: number, pie: number, cima: number, persiana: number) {
-  const x0 = x - ancho / 2, x1 = x + ancho / 2, bajo = cima - (cima - pie) * persiana;
-  f.caja(m, x0 + .04, x1 - .04, bajo, cima - .03, -.2, -.14, PERSIANA);
-  f.caja(m, x - .03, x + .03, pie, bajo, -.21, -.17, MADERA);
-  for (const e of [x0 + .03, x1 - .03]) f.caja(m, e - .03, e + .03, pie, bajo, -.21, -.17, MADERA);
-  f.caja(m, x0, x1, pie, pie + .06, -.21, -.16, MADERA);
-}
-
-export function reja(m: Malla, f: Lienzo, x: number, ancho: number, pie: number, cima: number) {
-  const n = Math.round(ancho / .14);
-  for (let i = 0; i <= n; i++) {
-    const s = f.s(x - ancho / 2 + i * ancho / n);
-    f.p.caja(m, s - .012, s + .012, pie, cima, .02, .045, HIERRO);
-  }
-  for (const y of [pie + .08, cima - .18, cima]) f.caja(m, x - ancho / 2, x + ancho / 2, y - .015, y + .015, .02, .05, HIERRO);
-}
-
 function balcon(m: Malla, f: Lienzo, x0: number, x1: number, vuelo: number) {
-  const suelo = h(3.9), cima = h(4.98);
+  const suelo = h(medidas.alturaPisoBalcon.valor), cima = h(4.98);
   f.caja(m, x0, x1, suelo - .1, suelo, 0, vuelo, '#8d877b');
   const poste = (x: number, d: number) => barra(m, f.p.en(f.s(x), suelo, d), f.p.en(f.s(x), cima, d), .014, HIERRO);
   const n = Math.round((x1 - x0) / .15);
@@ -146,14 +106,14 @@ function rotulos(m: Malla, f: Lienzo) {
 
 function frente(m: Malla, f: Lienzo, base: number) {
   const balcones = [4.3, 8.33];
-  const puerta: Vano = { centro: f.s(4.37), ancho: 1.5, pie: h(.4), cima: h(2.42), fondo: .3, cierre: '#4a2c19' };
-  const vanos = balcones.map((x): Vano => ({ centro: f.s(x), ancho: 1.25, pie: h(3.9), cima: h(6.3), fondo: .22, cierre: CRISTAL }));
+  const puerta: Vano = { centro: f.s(4.37), ancho: medidas.anchoPuerta.valor, pie: h(.4), cima: h(medidas.alturaCimaPuerta.valor), fondo: .3, cierre: '#4a2c19' };
+  const vanos = balcones.map((x): Vano => ({ centro: f.s(x), ancho: 1.25, pie: h(medidas.alturaPisoBalcon.valor), cima: h(medidas.alturaCimaBalcon.valor), fondo: .22, cierre: CRISTAL }));
   fachada(m, f.p, base, [[0, ALERO], [f.p.L, ALERO]], [puerta, ...vanos], CAL, 3);
   portada(m, f);
   f.caja(m, 3.7, 4.9, h(3.95), h(6.27), -.19, -.13, '#d6d2c8');
   f.caja(m, 7.73, 8.93, h(3.95), h(6.27), -.19, -.13, PERSIANA);
-  balcon(m, f, 3.5, 5.92, .5);
-  balcon(m, f, 7.55, 9.85, .5);
+  balcon(m, f, 3.5, 5.92, medidas.vueloBalconPortada.valor);
+  balcon(m, f, 7.55, 9.85, medidas.vueloBalconPortada.valor);
   bandera(m, f, 4.07, ['#a3173a', '#ece9e2']);
   bandera(m, f, 5.9, ['#b5202c', '#e8b52a', '#b5202c']);
   bandera(m, f, 8.45, ['#1f3a7a']);
@@ -180,7 +140,7 @@ function escalones(m: Malla, f: Lienzo, base: number) {
     tramos.slice(1).forEach(([x, y], i) => barra(m, p(tramos[i][0], h(tramos[i][1] + alza - .25), 1.1), p(x, h(y + alza - .25), 1.1), .022, HIERRO));
   }
   for (const [x, y] of [...tramos, [8, .7]]) barra(m, p(x, h(y - .25), 1.1), p(x, h(y + .65), 1.1), .022, HIERRO);
-  return [p(2.6, 0, 0), p(10, 0, 0), p(10, 0, 1.2), p(2.6, 0, 1.2)].flatMap(([x, , z]) => [x, z]);
+  return plantaEscalinata(p);
 }
 
 function lateral(m: Malla, f: Lienzo, base: number) {
@@ -192,7 +152,7 @@ function lateral(m: Malla, f: Lienzo, base: number) {
   fachada(m, f.p, base, [[0, ALERO], [f.p.L, ALERO]], [
     ...rejas.map(x => vano(x, 1.15, 1.45, 3.05)),
     ...altas.map(x => vano(x, .95, 5.0, 6.3)),
-    ...balcones.map(x => vano(x, 1.0, 3.9, 6.15)),
+    ...balcones.map(x => vano(x, 1.0, medidas.alturaPisoBalcon.valor, 6.15)),
     vano(4.85, 1.2, .76, 3.15, MADERA), vano(18.2, 1.2, .7, 3.0, '#8b847a'),
   ], CAL, 3);
   for (const x of rejas) {
@@ -205,7 +165,7 @@ function lateral(m: Malla, f: Lienzo, base: number) {
     f.caja(m, x - .58, x + .58, h(4.9), h(5.0), -.02, .08, '#b8a78c');
   }
   for (const x of balcones) {
-    ventana(m, f, x, 1.0, h(3.9), h(6.15), .3);
+    ventana(m, f, x, 1.0, h(medidas.alturaPisoBalcon.valor), h(6.15), .3);
     balcon(m, f, x - .65, x + .65, .42);
   }
   // Rótulo del consultorio.
@@ -231,13 +191,13 @@ function cubiertaAguas(m: Malla, planta: Punto[]) {
   const medio = (p: Punto, q: Punto, t: number): Punto => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
   const testero = medio(b, c, .5), fondo = medio(a, d, .5);
   const largo = Math.hypot(fondo[0] - testero[0], fondo[1] - testero[1]);
-  const retiro = 5.2 / largo, cumbrera = ALERO + 1.95;
+  const retiro = medidas.retiroCumbrera.valor / largo, cumbrera = ALERO + medidas.alzaCumbrera.valor;
   const r1 = vertice(medio(testero, fondo, retiro), cumbrera), r2 = vertice(medio(testero, fondo, 1 - retiro), cumbrera);
   const centro: Punto = medio(testero, fondo, .5);
-  // Alero volado 35 cm sobre cada paño.
+  // Alero volado sobre cada paño.
   const volado = ([x, z]: Punto): Punto => {
     const dx = x - centro[0], dz = z - centro[1], l = Math.hypot(dx, dz);
-    return [x + dx / l * .5, z + dz / l * .5];
+    return [x + dx / l * medidas.vueloAlero.valor, z + dz / l * medidas.vueloAlero.valor];
   };
   const v = [a, b, c, d, e].map(volado);
   const [va, vb, vc, vd, ve] = v.map(p => vertice(p, ALERO));

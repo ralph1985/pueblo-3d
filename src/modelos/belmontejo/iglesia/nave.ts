@@ -1,30 +1,35 @@
-import type { Pared } from '../../mundo/pared';
-import type { Malla, V3 } from '../../mundo/malla';
-import { cota } from './referencia';
+import type { Pared } from '../../../mundo/pared';
+import { marcoCubierta, type Malla, type V3 } from '../../../mundo/malla';
+import { cota } from '../referencia';
 import {
-  ARRIBA, PIEDRA, SILLAR, cubierta, fachada, faldon, interpolar, muro,
-  triangulos, vertice, type Altura, type Punto, type Vano,
-} from './geometria';
+  ARRIBA, PIEDRA, SILLAR, TEJA, envolvente, fachada, faldon, interpolar, recorte, triangulos, vertice,
+  type Altura, type Punto, type Vano,
+} from '../primitivas';
+import { plantaContrafuerte } from './colisiones';
+import { ficha } from './ficha';
+import { muro } from './muro';
 
-const CUMBRERA = cota(886.6);
+const { medidas } = ficha;
+const CUMBRERA = cota(medidas.cotaCumbreraNave.valor);
 const u = ([x, z]: Punto) => .998 * (x + 105) - .06 * (z + 70);
 const v = ([x, z]: Punto) => .06 * (x + 105) + .998 * (z + 70);
 // Dos faldones longitudinales y lima hacia la cabecera este.
 const planos: Altura[] = [
-  p => CUMBRERA + .29 * (v(p) - 1.8),
-  p => CUMBRERA - .31 * (v(p) - 1.8),
-  p => CUMBRERA - .35 * (u(p) - 7.5),
+  p => CUMBRERA + medidas.pendienteFaldonNorte.valor * (v(p) - 1.8),
+  p => CUMBRERA - medidas.pendienteFaldonSur.valor * (v(p) - 1.8),
+  p => CUMBRERA - medidas.pendienteFaldonCabecera.valor * (u(p) - 7.5),
 ];
-const techo: Altura = p => Math.min(...planos.map(f => f(p)));
+const techo = envolvente(planos);
 
-function recorte(poligono: Punto[], diferencia: Altura) {
-  const puntos: Punto[] = [];
-  poligono.forEach((a, i) => {
-    const b = poligono[(i + 1) % poligono.length], av = diferencia(a), bv = diferencia(b);
-    if (av <= 0) puntos.push(a);
-    if (av * bv < 0) puntos.push(interpolar(a, b, av / (av - bv)));
-  });
-  return puntos;
+function cubierta(m: Malla, poligono: Punto[], altura: Altura) {
+  const gx = altura([1, 0]) - altura([0, 0]);
+  const gz = altura([0, 1]) - altura([0, 0]);
+  marcoCubierta(m, -105, -70, gx, gz);
+  for (let i = 1; i < poligono.length - 1; i++) {
+    const [a, b, c] = [poligono[0], poligono[i], poligono[i + 1]];
+    m.tri(vertice(a, altura(a)), vertice(b, altura(b)), vertice(c, altura(c)), TEJA, ARRIBA);
+  }
+  m.marco = null;
 }
 
 function quiebres(a: Punto, b: Punto) {
@@ -52,8 +57,8 @@ function tejado(m: Malla, planta: Punto[]) {
   // Saliente norte. El faldón interior encuentra la pendiente de la nave
   // en el tramo que une los vértices 2 y 5.
   const [a, b, c, d] = [planta[2], planta[3], planta[4], planta[5]];
-  const alero = cota(883.2);
-  const cresta = vertice(interpolar(interpolar(b, c, .5), interpolar(a, d, .5), .55), cota(886.1));
+  const alero = cota(medidas.cotaAleroSaliente.valor);
+  const cresta = vertice(interpolar(interpolar(b, c, .5), interpolar(a, d, .5), .55), cota(medidas.cotaCrestaSaliente.valor));
   const bajoB = vertice(b, alero), bajoC = vertice(c, alero);
   const union = quiebres(a, d).map(t => {
     const p = interpolar(a, d, t);
@@ -66,9 +71,9 @@ function tejado(m: Malla, planta: Punto[]) {
 }
 
 function contrafuerte(m: Malla, p: Pared, centro: number, ancho: number, salida: number,
-  suelo: Altura, cima: number): number[] {
+  suelo: Altura, cima: number): V3[] {
   const s = [centro - ancho / 2, centro + ancho / 2];
-  const planta: V3[] = [p.en(s[0], 0, -.05), p.en(s[1], 0, -.05), p.en(s[1], 0, salida), p.en(s[0], 0, salida)];
+  const planta = plantaContrafuerte(p, s, salida);
   const base = planta.map(([x, , z]) => vertice([x, z], suelo([x, z]) - .3));
   const alto = [p.en(s[0], cima, -.05), p.en(s[1], cima, -.05),
     p.en(s[1], cima - .15, .30), p.en(s[0], cima - .15, .30)];
@@ -78,7 +83,7 @@ function contrafuerte(m: Malla, p: Pared, centro: number, ancho: number, salida:
     m.quad(base[i], base[j], alto[j], alto[i], i === 2 ? SILLAR : PIEDRA, normales[i - 1]);
   }
   m.quad(alto[0], alto[1], alto[2], alto[3], SILLAR, ARRIBA);
-  return planta.flatMap(([x, , z]) => [x, z]);
+  return planta;
 }
 
 function portada(m: Malla, p: Pared, vano: Vano) {
@@ -106,7 +111,7 @@ function portada(m: Malla, p: Pared, vano: Vano) {
 
 export function nave(m: Malla, planta: Punto[], suelo: Altura) {
   tejado(m, planta);
-  const salientes: number[][] = [];
+  const salientes: V3[][] = [];
   planta.forEach((a, i) => {
     // Bordes interiores con la torre. Solo se ve la torre en estos tramos.
     if (i === 0 || i === 13) return;
@@ -114,7 +119,7 @@ export function nave(m: Malla, planta: Punto[], suelo: Altura) {
     const annex = i >= 2 && i <= 4;
     const base = Math.min(suelo(a), suelo(b)) - 1.4;
     const altura = annex
-      ? (q: Punto) => q === planta[2] || q === planta[5] ? techo(q) : cota(883.2)
+      ? (q: Punto) => q === planta[2] || q === planta[5] ? techo(q) : cota(medidas.cotaAleroSaliente.valor)
       : techo;
     const perfil: Punto[] = annex
       ? [[0, altura(b)], [p.L, altura(a)]]
@@ -123,7 +128,7 @@ export function nave(m: Malla, planta: Punto[], suelo: Altura) {
     const [xVano, , zVano] = p.en(centro, 0, 0);
     const nivel = suelo([xVano, zVano]);
     const vanos: Vano[] = [];
-    if (i === 9) vanos.push({ centro, ancho: 1.65, pie: nivel + .24, cima: nivel + 2.64, fondo: .24, cierre: '#624534' });
+    if (i === 9) vanos.push({ centro, ancho: medidas.anchoPortada.valor, pie: nivel + .24, cima: nivel + medidas.altoCimaPortada.valor, fondo: .24, cierre: '#624534' });
     if (i === 6 || i === 8 || i === 11) {
       vanos.push({ centro, ancho: Math.min(.85, p.L * .3), pie: nivel + 2.85, cima: nivel + 3.65 });
     }
@@ -142,7 +147,9 @@ export function nave(m: Malla, planta: Punto[], suelo: Altura) {
     const centros = i === 9 ? [p.L * .22, p.L * .46] : i === 11 ? [p.L * .21, p.L * .72] : i === 12 ? [p.L * .79] : [];
     for (const s of centros) {
       const [x, , z] = p.en(s, 0, 0);
-      salientes.push(contrafuerte(m, p, s, i === 12 ? 1.35 : .93, i === 12 ? 1.65 : 1.23, suelo, techo([x, z]) - .66));
+      salientes.push(contrafuerte(m, p, s, i === 12 ? medidas.anchoContrafuerteEsquina.valor : medidas.anchoContrafuerte.valor,
+        i === 12 ? medidas.salidaContrafuerteEsquina.valor : medidas.salidaContrafuerte.valor, suelo,
+        techo([x, z]) - medidas.bajoAleroContrafuerte.valor));
     }
   });
   return salientes;

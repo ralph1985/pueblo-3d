@@ -1,11 +1,14 @@
-import { prisma, revolucion } from '../../mundo/piezas';
-import type { Malla, V3 } from '../../mundo/malla';
-import type { Pared } from '../../mundo/pared';
-import { cota } from './referencia';
-import { SILLAR, fachada, faldon, interpolar, muro, vertice, type Altura, type Punto, type Vano } from './geometria';
+import { prisma, revolucion } from '../../../mundo/piezas';
+import type { Malla, V3 } from '../../../mundo/malla';
+import type { Pared } from '../../../mundo/pared';
+import { cota } from '../referencia';
+import { SILLAR, fachada, faldon, interpolar, vertice, type Altura, type Punto, type Vano } from '../primitivas';
+import { ficha } from './ficha';
+import { muro } from './muro';
 
-const ALERO = cota(887.9);
-const CIMA = cota(889.6);
+const { medidas } = ficha;
+const ALERO = cota(medidas.cotaAleroTorre.valor);
+const CIMA = cota(medidas.cotaCumbreraTorre.valor);
 const METAL = '#413e36';
 
 function dovelas(m: Malla, p: Pared, v: Vano) {
@@ -35,7 +38,7 @@ export function torre(m: Malla, planta: Punto[], suelo: Altura) {
   const centro = interpolar(interpolar(planta[0], planta[2], .5), interpolar(planta[1], planta[3], .5), .5);
   const exterior = planta.map(p => interpolar(centro, p, 1.06));
   const vanoArco = (centro: number): Vano => ({
-    centro, ancho: 1.20, pie: ALERO - 2.85, cima: ALERO - .63, arco: true, fondo: .83,
+    centro, ancho: medidas.anchoArcoCampanas.valor, pie: ALERO - 2.85, cima: ALERO - .63, arco: true, fondo: .83,
   });
   const cumbrera = [
     vertice(interpolar(centro, interpolar(exterior[0], exterior[1], .5), .18), CIMA),
@@ -82,5 +85,5 @@ export function torre(m: Malla, planta: Punto[], suelo: Altura) {
     }
   });
   // Varilla que sobresale en la silueta diurna. El remate no se distingue.
-  prisma(m, centro[0], centro[1], 1, 0, .045, .045, CIMA, CIMA + .62, METAL);
+  prisma(m, centro[0], centro[1], 1, 0, .045, .045, CIMA, CIMA + medidas.altoVarilla.valor, METAL);
 }
