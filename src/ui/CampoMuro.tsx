@@ -7,7 +7,9 @@ import { MATERIALES, RESPUESTAS, type Respuesta } from '../campo/respuestas';
 
 type Muro = Respuesta & { tipo: 'muro' };
 type Props = {
-  seleccion: Seleccion; respuesta?: Muro; tapias: number[][];
+  seleccion: Seleccion;
+  respuesta?: Muro;
+  tapias: number[][];
   alResponder: (r: Muro['respuesta'], extra?: { material?: Muro['material']; nota?: string }) => Promise<string | null>;
   alQuitar: (id: string) => Promise<void>;
 };
@@ -26,44 +28,117 @@ export default function CampoMuro({ seleccion, respuesta, tapias, alResponder, a
     setDistinto(false);
     if (foto) fotografiar(id);
   };
-  const titulo = seleccion.clase === null && !respuesta ? 'Aquí no hay muro dibujado'
-    : distinto ? '¿Cómo es?' : respuesta ? `Anotado: ${RESPUESTAS[respuesta.respuesta].toLowerCase()}` : 'Muro elegido';
+  const titulo =
+    seleccion.clase === null && !respuesta
+      ? 'Aquí no hay muro dibujado'
+      : distinto
+        ? '¿Cómo es?'
+        : respuesta
+          ? `Anotado: ${RESPUESTAS[respuesta.respuesta].toLowerCase()}`
+          : 'Muro elegido';
   return (
     <section className="campo-muro" aria-label="Muro">
-      <header><strong>{titulo}</strong><button type="button" aria-label="Cerrar" onClick={cerrar}>✕</button></header>
-      {distinto ? <>
-        <select aria-label="Tipo de muro" value={material} onChange={(e) => setMaterial(e.target.value as keyof typeof MATERIALES)}>
-          {Object.entries(MATERIALES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-        <input type="text" aria-label="Nota sobre el muro" placeholder="Nota (opcional)" value={nota} enterKeyHint="done"
-          onChange={(e) => setNota(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
-        <div className="campo-fila">
-          <button type="button" className="principal" onClick={() => void guardarDistinto(true)}>Guardar con foto</button>
-          <button type="button" onClick={() => void guardarDistinto(false)}>Sin foto</button>
-        </div>
-      </> : seleccion.clase === null ? (
-        respuesta ? <div className="campo-fila">
-          <button type="button" onClick={() => fotografiar(respuesta.id)}>Añadir foto</button>
-          <button type="button" onClick={() => void alQuitar(respuesta.id)}>Quitar</button>
-        </div> : <button type="button" className="principal" onClick={() => void alResponder('falta')}>Aquí hay un muro</button>
-      ) : <>
-        {sel && !respuesta && (
-          <div className="campo-segmentos" role="group" aria-label="Cuánto muro">
-            {LARGOS.filter((l) => l === null || l < total).map((l) => <button type="button" key={l ?? 0} aria-pressed={sel.largo === l || l === null && sel.largo! >= total} onClick={() => setCasa({ muro: { ...sel, largo: l } })}>
-              {l === null ? `Todo (${total} m)` : `${l} m`}
-            </button>)}
+      <header>
+        <strong>{titulo}</strong>
+        <button type="button" aria-label="Cerrar" onClick={cerrar}>
+          ✕
+        </button>
+      </header>
+      {distinto ? (
+        <>
+          <select
+            aria-label="Tipo de muro"
+            value={material}
+            onChange={(e) => setMaterial(e.target.value as keyof typeof MATERIALES)}
+          >
+            {Object.entries(MATERIALES).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+          <input
+            type="text"
+            aria-label="Nota sobre el muro"
+            placeholder="Nota (opcional)"
+            value={nota}
+            enterKeyHint="done"
+            onChange={(e) => setNota(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
+            }}
+          />
+          <div className="campo-fila">
+            <button type="button" className="principal" onClick={() => void guardarDistinto(true)}>
+              Guardar con foto
+            </button>
+            <button type="button" onClick={() => void guardarDistinto(false)}>
+              Sin foto
+            </button>
           </div>
-        )}
-        <div className="campo-fila">
-          <button type="button" aria-pressed={respuesta?.respuesta === 'no-existe'} onClick={() => void alResponder('no-existe')}>No existe</button>
-          <button type="button" aria-pressed={respuesta?.respuesta === 'distinto'} onClick={() => setDistinto(true)}>Es distinto</button>
-          <button type="button" aria-pressed={respuesta?.respuesta === 'bien'} onClick={() => void alResponder('bien')}>Está bien</button>
-        </div>
-        {respuesta && <div className="campo-fila">
-          <button type="button" onClick={() => fotografiar(respuesta.id)}>Añadir foto</button>
-          <button type="button" onClick={() => void alQuitar(respuesta.id)}>Quitar</button>
-        </div>}
-      </>}
+        </>
+      ) : seleccion.clase === null ? (
+        respuesta ? (
+          <div className="campo-fila">
+            <button type="button" onClick={() => fotografiar(respuesta.id)}>
+              Añadir foto
+            </button>
+            <button type="button" onClick={() => void alQuitar(respuesta.id)}>
+              Quitar
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="principal" onClick={() => void alResponder('falta')}>
+            Aquí hay un muro
+          </button>
+        )
+      ) : (
+        <>
+          {sel && !respuesta && (
+            <div className="campo-segmentos" role="group" aria-label="Cuánto muro">
+              {LARGOS.filter((l) => l === null || l < total).map((l) => (
+                <button
+                  type="button"
+                  key={l ?? 0}
+                  aria-pressed={sel.largo === l || (l === null && sel.largo! >= total)}
+                  onClick={() => setCasa({ muro: { ...sel, largo: l } })}
+                >
+                  {l === null ? `Todo (${total} m)` : `${l} m`}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="campo-fila">
+            <button
+              type="button"
+              aria-pressed={respuesta?.respuesta === 'no-existe'}
+              onClick={() => void alResponder('no-existe')}
+            >
+              No existe
+            </button>
+            <button type="button" aria-pressed={respuesta?.respuesta === 'distinto'} onClick={() => setDistinto(true)}>
+              Es distinto
+            </button>
+            <button
+              type="button"
+              aria-pressed={respuesta?.respuesta === 'bien'}
+              onClick={() => void alResponder('bien')}
+            >
+              Está bien
+            </button>
+          </div>
+          {respuesta && (
+            <div className="campo-fila">
+              <button type="button" onClick={() => fotografiar(respuesta.id)}>
+                Añadir foto
+              </button>
+              <button type="button" onClick={() => void alQuitar(respuesta.id)}>
+                Quitar
+              </button>
+            </div>
+          )}
+        </>
+      )}
     </section>
   );
 }

@@ -39,7 +39,10 @@ function comprobarEscena(d) {
   assert.equal(d.colorCasco.length, casco.nx * casco.nz * 3);
 
   // Nodos interiores (el suavizado altera el borde): decímetros, orden de filas y signo de Z.
-  for (const [nombre, r] of [['casco', casco], ['entorno', entorno]]) {
+  for (const [nombre, r] of [
+    ['casco', casco],
+    ['entorno', entorno],
+  ]) {
     for (let j = 2; j < r.nz - 2; j++) {
       for (let i = 2; i < r.nx - 2; i++) {
         cerca(cota(r, i, j), suelo(r.x0 + i * r.paso, r.z0 + j * r.paso), 0.1, `${nombre}[${i},${j}]`);
@@ -47,7 +50,13 @@ function comprobarEscena(d) {
     }
   }
   // Dentro del casco y en el entorno exterior.
-  for (const [x, z] of [[20, -30], [-30, 20], [0, 0], [100, -80], [-90, 110]]) {
+  for (const [x, z] of [
+    [20, -30],
+    [-30, 20],
+    [0, 0],
+    [100, -80],
+    [-90, 110],
+  ]) {
     cerca(alturaTerreno(d, x, z), suelo(x, z), 0.1, `altura en ${x},${z}`);
   }
 
@@ -62,9 +71,11 @@ function comprobarEscena(d) {
   // Caja y orientación: exterior antihorario visto con el norte arriba, hueco al revés.
   const anillo = (p, caja, signo) => {
     assert.equal(p.length, 8);
-    const xs = p.filter((_, k) => k % 2 === 0), zs = p.filter((_, k) => k % 2 === 1);
-    [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
-      .forEach((v, k) => cerca(v, caja[k], 0.1, 'caja del anillo'));
+    const xs = p.filter((_, k) => k % 2 === 0),
+      zs = p.filter((_, k) => k % 2 === 1);
+    [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)].forEach((v, k) =>
+      cerca(v, caja[k], 0.1, 'caja del anillo'),
+    );
     const area = xs.reduce((s, x, k) => s + xs.at(k - 1) * -zs[k] - x * -zs.at(k - 1), 0);
     assert.equal(Math.sign(area), signo, 'orientación del anillo');
   };
@@ -91,8 +102,10 @@ function comprobarEscena(d) {
   cerca(d.inicio.z, 12, 0.1, 'z de la aparición');
   assert.equal(d.inicio.rumbo, 90);
 
-  assert.deepEqual(d.attribution.fuentes.map(f => f.licencia),
-    ['Uso libre citando la fuente', 'CC BY 4.0', 'ODbL 1.0']);
+  assert.deepEqual(
+    d.attribution.fuentes.map((f) => f.licencia),
+    ['Uso libre citando la fuente', 'CC BY 4.0', 'ODbL 1.0'],
+  );
   for (const nombre of ['Catastro', 'Instituto Geográfico Nacional', 'OpenStreetMap']) {
     assert.ok(d.attribution.texto.includes(nombre), `Falta la atribución a ${nombre}`);
   }
@@ -106,12 +119,20 @@ test('recorrido offline: build.py produce, validate_data.py acepta y el visor le
 });
 
 // La CI instala Pillow: allí su ausencia es un fallo y no un salto.
-test('recorrido offline con ortofoto real, sin dobles', {
-  skip: HAY_PILLOW || process.env.CI ? false : 'Pillow no está instalado',
-}, (t) => {
-  const d = recorrer(t, '--orto-real');
-  comprobarEscena(d);
-  const color = (rgb, esperado, mensaje) => esperado.forEach((v, k) => cerca(rgb[k], v, 8, mensaje));
-  color(d.edificios[0].color.match(/[0-9a-f]{2}/g).map(h => parseInt(h, 16)), [170, 60, 40], 'color del tejado');
-  color(d.colorCasco, [150, 120, 90], 'color del suelo');
-});
+test(
+  'recorrido offline con ortofoto real, sin dobles',
+  {
+    skip: HAY_PILLOW || process.env.CI ? false : 'Pillow no está instalado',
+  },
+  (t) => {
+    const d = recorrer(t, '--orto-real');
+    comprobarEscena(d);
+    const color = (rgb, esperado, mensaje) => esperado.forEach((v, k) => cerca(rgb[k], v, 8, mensaje));
+    color(
+      d.edificios[0].color.match(/[0-9a-f]{2}/g).map((h) => parseInt(h, 16)),
+      [170, 60, 40],
+      'color del tejado',
+    );
+    color(d.colorCasco, [150, 120, 90], 'color del suelo');
+  },
+);

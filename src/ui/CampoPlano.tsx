@@ -35,8 +35,12 @@ function caminos(refs: Refs, avance: AvanceCargado, equipo: boolean) {
       g.camino.closePath();
     }
     const p = r.partes[0].p;
-    let x = 0, z = 0;
-    for (let k = 0; k < p.length; k += 2) { x += p[k]; z += p[k + 1]; }
+    let x = 0,
+      z = 0;
+    for (let k = 0; k < p.length; k += 2) {
+      x += p[k];
+      z += p[k + 1];
+    }
     g.centros.push([(2 * x) / p.length, (2 * z) / p.length]);
   }
   return grupos;
@@ -47,74 +51,147 @@ export function useCapaPlano(refs: Refs | null, avance: AvanceCargado, propias: 
   const grupos = useMemo(() => refs && caminos(refs, avance, equipo), [refs, avance, equipo]);
   useEffect(() => {
     if (!refs || !grupos) return;
-    const mios = [...propias].flatMap((id) => { const p = refs.get(id)?.partes[0].p; return p ? [[p[0], p[1]] as const] : []; });
+    const mios = [...propias].flatMap((id) => {
+      const p = refs.get(id)?.partes[0].p;
+      return p ? [[p[0], p[1]] as const] : [];
+    });
     const otros = colorTema('--plano-otros');
     entrada.capa = (g, esc, ox, oz) => {
       g.save();
-      g.translate(ox, oz); g.scale(esc, esc);
+      g.translate(ox, oz);
+      g.scale(esc, esc);
       for (const [estado, { camino }] of grupos) {
         const a = ASPECTO[estado as keyof typeof ASPECTO];
-        g.fillStyle = a?.relleno ?? otros; g.fill(camino);
-        if (a) { g.strokeStyle = a.borde; g.lineWidth = Math.min(1.5 / esc, 1.2); g.stroke(camino); }
+        g.fillStyle = a?.relleno ?? otros;
+        g.fill(camino);
+        if (a) {
+          g.strokeStyle = a.borde;
+          g.lineWidth = Math.min(1.5 / esc, 1.2);
+          g.stroke(camino);
+        }
       }
       g.restore();
       // Las marcas solo caben con el plano de cerca.
       if (esc > 1) {
         const { width, height } = g.canvas;
-        g.font = '700 12px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '700 12px system-ui, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
         for (const [estado, { centros }] of grupos) {
           const marca = ASPECTO[estado as keyof typeof ASPECTO]?.marca;
           if (!marca) continue;
           g.fillStyle = estado === 'conFotos' ? '#3d2a00' : '#ffffff';
           for (const [x, z] of centros) {
-            const px = ox + x * esc, pz = oz + z * esc;
+            const px = ox + x * esc,
+              pz = oz + z * esc;
             if (px > 0 && pz > 0 && px < width && pz < height) g.fillText(marca, px, pz);
           }
         }
         g.textBaseline = 'alphabetic';
       }
-      g.fillStyle = '#1668c7'; g.strokeStyle = '#ffffff'; g.lineWidth = 1.5;
-      for (const [x, z] of mios) { g.beginPath(); g.arc(ox + x * esc, oz + z * esc, 4, 0, 7); g.fill(); g.stroke(); }
+      g.fillStyle = '#1668c7';
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = 1.5;
+      for (const [x, z] of mios) {
+        g.beginPath();
+        g.arc(ox + x * esc, oz + z * esc, 4, 0, 7);
+        g.fill();
+        g.stroke();
+      }
     };
     entrada.planoSinNombres = true;
-    return () => { entrada.capa = null; entrada.planoSinNombres = false; };
+    return () => {
+      entrada.capa = null;
+      entrada.planoSinNombres = false;
+    };
   }, [refs, grupos, propias]);
 }
 
 function Muestra({ e }: { e: keyof typeof ASPECTO }) {
   const a = ASPECTO[e];
-  return <i aria-hidden="true" style={{ background: a.relleno, borderColor: a.borde }}>{a.marca}</i>;
+  return (
+    <i aria-hidden="true" style={{ background: a.relleno, borderColor: a.borde }}>
+      {a.marca}
+    </i>
+  );
 }
 
 /** Recuento, leyenda y alcance, sobre el plano abierto. */
-export default function CampoPlano({ refs, avance, equipo, locales }: {
-  refs: Refs; avance: AvanceCargado; equipo: boolean;
+export default function CampoPlano({
+  refs,
+  avance,
+  equipo,
+  locales,
+}: {
+  refs: Refs;
+  avance: AvanceCargado;
+  equipo: boolean;
   /** Anotado en este móvil. */
   locales: { muros: number; puntos: number };
 }) {
   const [cerca, setCerca] = useState(true);
   useEffect(() => {
     entrada.planoAncho = cerca ? CERCA : null;
-    return () => { entrada.planoAncho = null; };
+    return () => {
+      entrada.planoAncho = null;
+    };
   }, [cerca]);
   const r = typeof avance === 'object' ? recuento(avance, refs) : null;
   return (
     <section className="campo-plano" aria-label="Avance del pueblo">
-      {r ? <>
-        <p><strong>Casas terminadas: {r.casas.terminada} · quedan {r.restantes}</strong></p>
-        <ul>
-          {(equipo ? ['terminada', 'propuesta', 'conFotos', 'sinDatos'] as const : ['terminada', 'sinDatos'] as const).map((e) =>
-            <li key={e}><Muestra e={e} />{equipo ? `${ASPECTO[e].detalle} ${r.casas[e]}` : ASPECTO[e].vecino}</li>)}
-          <li><i aria-hidden="true" style={{ background: 'var(--plano-otros)' }} />Otros edificios</li>
-          <li><i aria-hidden="true" className="punto" />Tus fotos</li>
-        </ul>
-        {equipo && <p>Otros edificios terminados: {r.otros.terminada} de {r.otros.total}</p>}
-      </> : <p><strong>{avance === 'fallo' ? 'No se ha podido cargar el avance del pueblo.'
-        : avance === 'sin-datos' ? 'Este pueblo todavía no publica su avance.' : 'Cargando el avance…'}</strong></p>}
-      <p>En este móvil · muros: {locales.muros} · espacios públicos: {locales.puntos}</p>
+      {r ? (
+        <>
+          <p>
+            <strong>
+              Casas terminadas: {r.casas.terminada} · quedan {r.restantes}
+            </strong>
+          </p>
+          <ul>
+            {(equipo
+              ? (['terminada', 'propuesta', 'conFotos', 'sinDatos'] as const)
+              : (['terminada', 'sinDatos'] as const)
+            ).map((e) => (
+              <li key={e}>
+                <Muestra e={e} />
+                {equipo ? `${ASPECTO[e].detalle} ${r.casas[e]}` : ASPECTO[e].vecino}
+              </li>
+            ))}
+            <li>
+              <i aria-hidden="true" style={{ background: 'var(--plano-otros)' }} />
+              Otros edificios
+            </li>
+            <li>
+              <i aria-hidden="true" className="punto" />
+              Tus fotos
+            </li>
+          </ul>
+          {equipo && (
+            <p>
+              Otros edificios terminados: {r.otros.terminada} de {r.otros.total}
+            </p>
+          )}
+        </>
+      ) : (
+        <p>
+          <strong>
+            {avance === 'fallo'
+              ? 'No se ha podido cargar el avance del pueblo.'
+              : avance === 'sin-datos'
+                ? 'Este pueblo todavía no publica su avance.'
+                : 'Cargando el avance…'}
+          </strong>
+        </p>
+      )}
+      <p>
+        En este móvil · muros: {locales.muros} · espacios públicos: {locales.puntos}
+      </p>
       <div className="campo-segmentos" role="group" aria-label="Parte del plano">
-        <button type="button" aria-pressed={!cerca} onClick={() => setCerca(false)}>Todo el pueblo</button>
-        <button type="button" aria-pressed={cerca} onClick={() => setCerca(true)}>Cerca de mí</button>
+        <button type="button" aria-pressed={!cerca} onClick={() => setCerca(false)}>
+          Todo el pueblo
+        </button>
+        <button type="button" aria-pressed={cerca} onClick={() => setCerca(true)}>
+          Cerca de mí
+        </button>
       </div>
     </section>
   );

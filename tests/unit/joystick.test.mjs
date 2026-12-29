@@ -20,7 +20,12 @@ test('andando hay zona muerta y en el dron el centro queda fijo', () => {
 });
 
 test('la ayuda de un solo pulgar llega tras un rato y se va al mirar con el otro dedo', () => {
-  const ayuda = ayudaPulgar(), pasar = (s, recorrido, mira) => { let f; for (let t = 0; t < s; t += 0.05) f = ayuda(0.05, recorrido, mira); return f; };
+  const ayuda = ayudaPulgar(),
+    pasar = (s, recorrido, mira) => {
+      let f;
+      for (let t = 0; t < s; t += 0.05) f = ayuda(0.05, recorrido, mira);
+      return f;
+    };
   assert.equal(pasar(11, 1, false), 0);
   assert.equal(pasar(60, 0, false), 0, 'parado no cuenta');
   assert.ok(pasar(6, 1, false) > 0.9);

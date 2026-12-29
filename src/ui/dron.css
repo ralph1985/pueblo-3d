@@ -1,31 +1,121 @@
-.osd { position: fixed; inset: 0; pointer-events: none; z-index: 6; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
-.osd-mira { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border: 2px solid #fff;
-  border-radius: 50%; box-shadow: 0 0 3px rgba(0, 0, 0, 0.6); }
-.osd-horizonte { position: absolute; left: 35%; right: 35%; top: 50%; height: 2px; margin-top: -1px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.75) 35%, transparent 35% 65%, rgba(255, 255, 255, 0.75) 65%); }
-.osd-dato { position: absolute; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 700; text-align: center; }
-.osd-dato strong { display: block; font-size: 28px; font-variant-numeric: tabular-nums; }
-.osd-dato.izquierda { left: 14%; }
-.osd-dato.derecha { right: 14%; }
-.osd-gas { position: absolute; left: 7%; top: 35%; height: 30%; width: 8px; display: flex; align-items: flex-end;
-  border: 1px solid rgba(255, 255, 255, 0.8); border-radius: 4px; background: rgba(0, 0, 0, 0.25); }
-.osd-gas div { width: 100%; background: #ffd98a; }
-.osd-aviso { position: absolute; left: 50%; top: 36%; transform: translateX(-50%); font-size: 28px; font-weight: 800; white-space: nowrap; }
-.dron-ayuda { position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 6; margin: 0; pointer-events: none;
-  font-size: 12px; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); text-align: center; width: max-content; max-width: 90vw; }
-.joy.fantasma.derecho { left: auto; right: 34px; }
-.joy.fantasma:not(.derecho).dron { left: 34px; }
+.osd {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+.osd-mira {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
+}
+.osd-horizonte {
+  position: absolute;
+  left: 35%;
+  right: 35%;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.75) 35%, transparent 35% 65%, rgba(255, 255, 255, 0.75) 65%);
+}
+.osd-dato {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+.osd-dato strong {
+  display: block;
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+.osd-dato.izquierda {
+  left: 14%;
+}
+.osd-dato.derecha {
+  right: 14%;
+}
+.osd-gas {
+  position: absolute;
+  left: 7%;
+  top: 35%;
+  height: 30%;
+  width: 8px;
+  display: flex;
+  align-items: flex-end;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.25);
+}
+.osd-gas div {
+  width: 100%;
+  background: #ffd98a;
+}
+.osd-aviso {
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  transform: translateX(-50%);
+  font-size: 28px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.dron-ayuda {
+  position: fixed;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  z-index: 6;
+  margin: 0;
+  pointer-events: none;
+  font-size: 12px;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  text-align: center;
+  width: max-content;
+  max-width: 90vw;
+}
+.joy.fantasma.derecho {
+  left: auto;
+  right: 34px;
+}
+.joy.fantasma:not(.derecho).dron {
+  left: 34px;
+}
 @media (orientation: landscape) and (max-height: 500px) {
-  .mapa:not(.grande) { width: 120px; height: 120px; }
+  .mapa:not(.grande) {
+    width: 120px;
+    height: 120px;
+  }
   /* El marcador se mete hacia el centro para no quedar bajo los pulgares. */
-  .osd-gas { left: calc(168px + env(safe-area-inset-left)); }
-  .osd-dato.izquierda { left: calc(188px + env(safe-area-inset-left)); }
-  .osd-dato.derecha { right: calc(170px + env(safe-area-inset-right)); }
+  .osd-gas {
+    left: calc(168px + env(safe-area-inset-left));
+  }
+  .osd-dato.izquierda {
+    left: calc(188px + env(safe-area-inset-left));
+  }
+  .osd-dato.derecha {
+    right: calc(170px + env(safe-area-inset-right));
+  }
 }
 /* Con poca altura, el altímetro quedaría bajo los botones: los dos datos bajan a la vez. */
 @media (max-height: 600px) {
-  .osd-dato { top: 59%; }
+  .osd-dato {
+    top: 59%;
+  }
 }
 @media (orientation: portrait) and (max-height: 500px) {
-  .osd-dato.derecha { right: 26%; }
+  .osd-dato.derecha {
+    right: 26%;
+  }
 }

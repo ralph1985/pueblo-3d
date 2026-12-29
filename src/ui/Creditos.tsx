@@ -16,7 +16,17 @@ const SOFTWARE = [
 
 /** La licencia va dentro del enlace: una sola fila que tocar. */
 function Enlace({ url, nota, children }: { url: string; nota?: string; children: string }) {
-  return <a href={url}><span>{children}</span>{nota && <> <small>{nota}</small></>}</a>;
+  return (
+    <a href={url}>
+      <span>{children}</span>
+      {nota && (
+        <>
+          {' '}
+          <small>{nota}</small>
+        </>
+      )}
+    </a>
+  );
 }
 
 /** La única lista de créditos: la usan el panel de ajustes y la atribución de abajo. */
@@ -26,29 +36,67 @@ export default function Creditos({ atribucion }: { atribucion: Datos['attributio
       <h3>Datos del mapa</h3>
       <p>{atribucion.texto}</p>
       <ul>
-        {atribucion.fuentes.map(({ nombre, licencia, url }) => <li key={nombre + url}><Enlace url={url} nota={licencia}>{nombre}</Enlace></li>)}
+        {atribucion.fuentes.map(({ nombre, licencia, url }) => (
+          <li key={nombre + url}>
+            <Enlace url={url} nota={licencia}>
+              {nombre}
+            </Enlace>
+          </li>
+        ))}
       </ul>
-      {COLABORADORES.length > 0 && <>
-        <h3>Colaboradores</h3>
-        <ul className="colaboradores">{COLABORADORES.map((n) => <li key={n}>{n}</li>)}</ul>
-      </>}
+      {COLABORADORES.length > 0 && (
+        <>
+          <h3>Colaboradores</h3>
+          <ul className="colaboradores">
+            {COLABORADORES.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        </>
+      )}
       <h3>Proyecto</h3>
       <ul>
-        <li><Enlace url="https://github.com/noentiendox/pueblo-3d">Proyecto original de noentiendox</Enlace></li>
-        <li><Enlace url="https://github.com/ralph1985/pueblo-3d">Esta adaptación, en GitHub</Enlace></li>
+        <li>
+          <Enlace url="https://github.com/noentiendox/pueblo-3d">Proyecto original de noentiendox</Enlace>
+        </li>
+        <li>
+          <Enlace url="https://github.com/ralph1985/pueblo-3d">Esta adaptación, en GitHub</Enlace>
+        </li>
       </ul>
       <h3>Licencia del código</h3>
       <p>{avisoLicencia.trim()}</p>
       <ul>
-        <li><Enlace url="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial 1.0.0</Enlace></li>
+        <li>
+          <Enlace url="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial 1.0.0</Enlace>
+        </li>
       </ul>
       <h3>Hecho con</h3>
       <ul>
-        {SOFTWARE.map(([nombre, licencia, url]) => <li key={url}><Enlace url={url} nota={licencia}>{nombre}</Enlace></li>)}
-        <li><Enlace url="./licencias/librerias.txt">Textos de estas licencias</Enlace></li>
-        <li><Enlace url="./licencias/phosphor-icons.txt" nota="MIT">Iconos Phosphor</Enlace></li>
-        <li><Enlace url="./licencias/alegreya-sc.txt" nota="OFL 1.1">Letra Alegreya SC</Enlace></li>
-        <li><Enlace url="./licencias/source-serif-4.txt" nota="OFL 1.1">Letra Source Serif 4</Enlace></li>
+        {SOFTWARE.map(([nombre, licencia, url]) => (
+          <li key={url}>
+            <Enlace url={url} nota={licencia}>
+              {nombre}
+            </Enlace>
+          </li>
+        ))}
+        <li>
+          <Enlace url="./licencias/librerias.txt">Textos de estas licencias</Enlace>
+        </li>
+        <li>
+          <Enlace url="./licencias/phosphor-icons.txt" nota="MIT">
+            Iconos Phosphor
+          </Enlace>
+        </li>
+        <li>
+          <Enlace url="./licencias/alegreya-sc.txt" nota="OFL 1.1">
+            Letra Alegreya SC
+          </Enlace>
+        </li>
+        <li>
+          <Enlace url="./licencias/source-serif-4.txt" nota="OFL 1.1">
+            Letra Source Serif 4
+          </Enlace>
+        </li>
       </ul>
     </div>
   );

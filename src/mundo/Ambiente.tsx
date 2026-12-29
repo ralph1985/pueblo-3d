@@ -1,8 +1,18 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
-  BackSide, DataTexture, Fog, LessEqualDepth, LinearFilter, LinearMipmapLinearFilter, RedFormat, RepeatWrapping,
-  type DirectionalLight, type HemisphereLight, type Mesh, ShaderMaterial,
+  BackSide,
+  DataTexture,
+  Fog,
+  LessEqualDepth,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  RedFormat,
+  RepeatWrapping,
+  type DirectionalLight,
+  type HemisphereLight,
+  type Mesh,
+  ShaderMaterial,
 } from 'three';
 import { getAjustes, useEfecto } from '../ajustes';
 import { TACTIL } from '../parametros';
@@ -15,8 +25,12 @@ const { alcance, mapa } = sombrasDe(TACTIL);
 
 /** Cielo y luz del pueblo a su hora, o a la fija de los ajustes. */
 export function useAmbiente({ lat, lon }: { lat: number; lon: number }): Estado {
-  const estado = useMemo(() => actualizarAmbiente(crearAmbiente(), instante(Date.now(), getAjustes().hora), lat, lon), [lat, lon]);
-  const reloj = useRef(0), puesta = useRef(getAjustes().hora);
+  const estado = useMemo(
+    () => actualizarAmbiente(crearAmbiente(), instante(Date.now(), getAjustes().hora), lat, lon),
+    [lat, lon],
+  );
+  const reloj = useRef(0),
+    puesta = useRef(getAjustes().hora);
   useFrame((_, dt) => {
     reloj.current += dt;
     const { hora } = getAjustes();
@@ -40,20 +54,34 @@ function texturaNubes() {
 
 function Cielo({ estado }: { estado: Estado }) {
   const nubes = useEfecto('nubes');
-  const ruido = useMemo(() => nubes ? texturaNubes() : null, [nubes]);
+  const ruido = useMemo(() => (nubes ? texturaNubes() : null), [nubes]);
   useEffect(() => () => ruido?.dispose(), [ruido]);
-  const mat = useMemo(() => new ShaderMaterial({
-    defines: ruido ? { NUBES: '' } : {},
-    side: BackSide, depthWrite: false, depthFunc: LessEqualDepth, fog: false,
-    uniforms: {
-      arriba: { value: estado.cenit }, medio: { value: estado.medio }, abajo: { value: estado.horizonte },
-      resplandor: { value: estado.resplandor }, sol: { value: estado.haciaSol }, noche: { value: 0 },
-      luna: { value: estado.haciaLuna }, fase: { value: 0 }, verLuna: { value: 0 },
-      ruido: { value: ruido }, nubeLuz: { value: estado.nubeLuz }, nubeSombra: { value: estado.nubeSombra },
-      cobertura: { value: 0 }, deriva: { value: 0 },
-    },
-    vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }`,
-    fragmentShader: `uniform vec3 arriba; uniform vec3 medio; uniform vec3 abajo; uniform vec3 resplandor; uniform vec3 sol; uniform float noche; uniform vec3 luna; uniform float fase; uniform float verLuna; varying vec3 vP;
+  const mat = useMemo(
+    () =>
+      new ShaderMaterial({
+        defines: ruido ? { NUBES: '' } : {},
+        side: BackSide,
+        depthWrite: false,
+        depthFunc: LessEqualDepth,
+        fog: false,
+        uniforms: {
+          arriba: { value: estado.cenit },
+          medio: { value: estado.medio },
+          abajo: { value: estado.horizonte },
+          resplandor: { value: estado.resplandor },
+          sol: { value: estado.haciaSol },
+          noche: { value: 0 },
+          luna: { value: estado.haciaLuna },
+          fase: { value: 0 },
+          verLuna: { value: 0 },
+          ruido: { value: ruido },
+          nubeLuz: { value: estado.nubeLuz },
+          nubeSombra: { value: estado.nubeSombra },
+          cobertura: { value: 0 },
+          deriva: { value: 0 },
+        },
+        vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }`,
+        fragmentShader: `uniform vec3 arriba; uniform vec3 medio; uniform vec3 abajo; uniform vec3 resplandor; uniform vec3 sol; uniform float noche; uniform vec3 luna; uniform float fase; uniform float verLuna; varying vec3 vP;
       #ifdef NUBES
       uniform sampler2D ruido; uniform vec3 nubeLuz; uniform vec3 nubeSombra; uniform float cobertura; uniform float deriva;
       #endif
@@ -93,14 +121,16 @@ function Cielo({ estado }: { estado: Estado }) {
         }
         #endif
         gl_FragColor = vec4(c, 1.); }`,
-  }), [estado, ruido]);
+      }),
+    [estado, ruido],
+  );
   useEffect(() => () => mat.dispose(), [mat]);
   const ref = useRef<Mesh>(null);
   const camera = useThree((s) => s.camera);
   useFrame(({ clock }) => {
     ref.current?.position.copy(camera.position);
     mat.uniforms.cobertura.value = estado.nubes;
-    mat.uniforms.deriva.value = quieto() ? 0 : clock.elapsedTime * .0012;
+    mat.uniforms.deriva.value = quieto() ? 0 : clock.elapsedTime * 0.0012;
     mat.uniforms.noche.value = estado.noche;
     mat.uniforms.fase.value = estado.fraccionLuna;
     // Bajo el horizonte no se pinta.
@@ -108,12 +138,25 @@ function Cielo({ estado }: { estado: Estado }) {
   });
   // El último de lo opaco y al fondo: donde tapan casas o terreno no se calcula el cielo. Lo
   // transparente (halos) va después y, como el cielo no escribe profundidad, no lo tapa.
-  return <mesh name="cielo" ref={ref} material={mat} renderOrder={1000} frustumCulled={false}><sphereGeometry args={[5000, 24, 12]} /></mesh>;
+  return (
+    <mesh name="cielo" ref={ref} material={mat} renderOrder={1000} frustumCulled={false}>
+      <sphereGeometry args={[5000, 24, 12]} />
+    </mesh>
+  );
 }
 
 /** Cielo, niebla y luces. `Jugador` coloca la luz directa alrededor de la cámara. */
-export function Ambiente({ estado, sol, sombras }: { estado: Estado; sol: React.RefObject<DirectionalLight | null>; sombras: boolean }) {
-  const hemi = useRef<HemisphereLight>(null), niebla = useRef<Fog>(null);
+export function Ambiente({
+  estado,
+  sol,
+  sombras,
+}: {
+  estado: Estado;
+  sol: React.RefObject<DirectionalLight | null>;
+  sombras: boolean;
+}) {
+  const hemi = useRef<HemisphereLight>(null),
+    niebla = useRef<Fog>(null);
   useFrame(() => {
     niebla.current?.color.copy(estado.niebla);
     if (hemi.current) {
@@ -131,10 +174,20 @@ export function Ambiente({ estado, sol, sombras }: { estado: Estado; sol: React.
       <fog ref={niebla} attach="fog" args={[estado.niebla.getHex(), 180, 3600]} />
       <Cielo estado={estado} />
       <hemisphereLight ref={hemi} />
-      <directionalLight ref={sol} castShadow={sombras}
-        shadow-mapSize={[mapa, mapa]} shadow-bias={-0.0004} shadow-normalBias={0.04} shadow-autoUpdate={false}
-        shadow-camera-left={-alcance} shadow-camera-right={alcance} shadow-camera-top={alcance} shadow-camera-bottom={-alcance}
-        shadow-camera-near={1} shadow-camera-far={500} />
+      <directionalLight
+        ref={sol}
+        castShadow={sombras}
+        shadow-mapSize={[mapa, mapa]}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.04}
+        shadow-autoUpdate={false}
+        shadow-camera-left={-alcance}
+        shadow-camera-right={alcance}
+        shadow-camera-top={alcance}
+        shadow-camera-bottom={-alcance}
+        shadow-camera-near={1}
+        shadow-camera-far={500}
+      />
     </>
   );
 }

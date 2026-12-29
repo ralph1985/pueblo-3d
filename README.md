@@ -90,6 +90,7 @@ Con `?notas` puedes apuntar lo que no coincide con la realidad mientras paseas. 
 ```sh
 npm run typecheck
 npm run lint
+npm run format:check
 npm run validate:data
 npm run validate:models
 npm run test:unit

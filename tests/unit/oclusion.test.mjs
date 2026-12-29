@@ -8,13 +8,18 @@ const cuadro = (x0, z0, x1, z1) => [x0, z0, x1, z0, x1, z1, x0, z1];
 const nada = { plantas: [], salas: [], tapias: [], copas: [] };
 /** Contacto y calle, de 0 a 1, en un punto del mundo. */
 const leer = ({ plano: { image } }, x, z) => {
-  const i = Math.floor(((x - casco.x0) / 40) * image.width), j = Math.floor(((z - casco.z0) / 20) * image.height), k = 2 * (j * image.width + i);
+  const i = Math.floor(((x - casco.x0) / 40) * image.width),
+    j = Math.floor(((z - casco.z0) / 20) * image.height),
+    k = 2 * (j * image.width + i);
   return [image.data[k] / 255, image.data[k + 1] / 255];
 };
 
 test('una casa tapa más cuanto más cerca, y solo la calle ancha llega lejos', () => {
   const o = planoOclusion(casco, { ...nada, plantas: [[cuadro(-10, -5, 0, 5)]] });
-  const dentro = leer(o, -5, 0), pie = leer(o, 0.5, 0), calle = leer(o, 4.5, 0), lejos = leer(o, 18, 0);
+  const dentro = leer(o, -5, 0),
+    pie = leer(o, 0.5, 0),
+    calle = leer(o, 4.5, 0),
+    lejos = leer(o, 18, 0);
   assert.equal(dentro[0], 1);
   assert.ok(pie[0] > 0.1 && pie[0] < dentro[0], `pie ${pie}`);
   assert.ok(calle[0] === 0 && calle[1] > 0.05 && calle[1] < pie[1], `calle ${calle}`);

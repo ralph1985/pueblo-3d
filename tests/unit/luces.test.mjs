@@ -13,13 +13,23 @@ test('se encienden tras la puesta de sol y siguen a la noche', () => {
 });
 
 test('elige las más cercanas por orden, sin pasarse del máximo', () => {
-  assert.deepEqual(elegir(fila, 52, 3, 0, 4, []).map((e) => e.i), [5, 6, 4, 7]);
-  assert.deepEqual(elegir(fila.slice(0, 2), 0, 3, 0, 4, []).map((e) => e.i), [0, 1]);
+  assert.deepEqual(
+    elegir(fila, 52, 3, 0, 4, []).map((e) => e.i),
+    [5, 6, 4, 7],
+  );
+  assert.deepEqual(
+    elegir(fila.slice(0, 2), 0, 3, 0, 4, []).map((e) => e.i),
+    [0, 1],
+  );
   assert.deepEqual(elegir([], 0, 0, 0, 4, []), []);
 });
 
 test('la luz no salta al andar ni al relevarse las farolas', () => {
-  const pesos = (x) => { const p = new Array(20).fill(0); for (const e of elegir(fila, x, 3, 0, 3, [])) p[e.i] = e.peso; return p; };
+  const pesos = (x) => {
+    const p = new Array(20).fill(0);
+    for (const e of elegir(fila, x, 3, 0, 3, [])) p[e.i] = e.peso;
+    return p;
+  };
   let antes = pesos(0);
   for (let x = 0.1; x < 190; x += 0.1) {
     const ahora = pesos(x);

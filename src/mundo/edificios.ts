@@ -2,16 +2,34 @@ import { Color } from 'three';
 import { alturaSuelo, azar, pares, type Datos, type Edificio, type Fachada } from '../datos.ts';
 import type { ModeloMunicipal } from '../modelos/contrato';
 import { Malla } from './malla.ts';
-import { abrirSala, cortePaso, interior, pasosDeSalas, puertasEntre, type AbrirSala, type CortePaso, type Sala } from './interiores.ts';
+import {
+  abrirSala,
+  cortePaso,
+  interior,
+  pasosDeSalas,
+  puertasEntre,
+  type AbrirSala,
+  type CortePaso,
+  type Sala,
+} from './interiores.ts';
 import { segmentosDeArista, type Segmento } from './colision.ts';
 import { Pared } from './pared.ts';
 import { fachada, type ContextoFachada } from './fachadas.ts';
 import { centro, esNave, fichas, medianeras } from './vecindad.ts';
-import { SILLAR_CLARO, cornisa, dibujarCubierta, ensanchar, formaCubierta, ponerChimenea, tejado } from './cubiertas.ts';
+import {
+  SILLAR_CLARO,
+  cornisa,
+  dibujarCubierta,
+  ensanchar,
+  formaCubierta,
+  ponerChimenea,
+  tejado,
+} from './cubiertas.ts';
 import { pintorParamentos, type Hueco } from './paramentos.ts';
 import { geometriaPropia, incorporarElementos } from './estrategia-edificio.ts';
 
-const PLANTA = 2.9, BAJA = 3.3;
+const PLANTA = 2.9,
+  BAJA = 3.3;
 const VUELO = 0.45;
 
 export type { Segmento } from './colision.ts';
@@ -45,7 +63,9 @@ export function mallaEdificios(escena: Datos, modelo?: ModeloMunicipal) {
   const fs = fichas(eds);
   const trozos = new Map<string, Detalle>();
   const detalle = (x: number, z: number) => {
-    const i = Math.floor(x / TROZO), j = Math.floor(z / TROZO), k = i + ',' + j;
+    const i = Math.floor(x / TROZO),
+      j = Math.floor(z / TROZO),
+      k = i + ',' + j;
     if (!trozos.has(k)) trozos.set(k, { x: (i + 0.5) * TROZO, z: (j + 0.5) * TROZO, malla: new Malla() });
     return trozos.get(k)!.malla;
   };
@@ -64,16 +84,29 @@ export function mallaEdificios(escena: Datos, modelo?: ModeloMunicipal) {
     if (geometriaPropia(m, datos, modelo, e, t, segmentos, plantasExtra)) return;
 
     const rasgos = e.rasgos;
-    const f: Fachada = rasgos ? {
-      m: rasgos.mamposteria ? 'm' : 'r', c: rasgos.fachada ?? '#c0b3a3', k: '#7b6d5f',
-    } : fs[idx];
+    const f: Fachada = rasgos
+      ? {
+          m: rasgos.mamposteria ? 'm' : 'r',
+          c: rasgos.fachada ?? '#c0b3a3',
+          k: '#7b6d5f',
+        }
+      : fs[idx];
     const rnd = (k: string) => azar(e.id + k);
     const nave = esNave(e);
     const ruina = e.estado === 'ruina' || f.e === 'ruina';
     const [cx, cz] = centro(ext);
     const dm = detalle(cx, cz);
     const ale = rasgos?.alero ?? e.h1 + alero(e);
-    const al = rasgos ? '' : f.al ?? (f.m === 'b' || nave ? '' : rnd('al') < (f.m === 'r' ? 0.45 : 0.25) ? 'ladrillo' : rnd('al') > 0.65 ? 'madera' : '');
+    const al = rasgos
+      ? ''
+      : (f.al ??
+        (f.m === 'b' || nave
+          ? ''
+          : rnd('al') < (f.m === 'r' ? 0.45 : 0.25)
+            ? 'ladrillo'
+            : rnd('al') > 0.65
+              ? 'madera'
+              : ''));
     const vuelo = nave ? 0.25 : al === 'madera' ? 0.62 : al === 'ladrillo' ? 0.32 : VUELO;
     const forma = formaCubierta(ext, nave, ale, rasgos?.cuatroAguas);
     const { k, sube } = forma;
@@ -87,22 +120,38 @@ export function mallaEdificios(escena: Datos, modelo?: ModeloMunicipal) {
       const [fx0, fz0, fx1, fz1] = f.frente;
       principal = ext.findIndex((p, a) => {
         const q = ext[(a + 1) % ext.length];
-        return (Math.hypot(p[0] - fx0, p[1] - fz0) < 0.3 && Math.hypot(q[0] - fx1, q[1] - fz1) < 0.3)
-          || (Math.hypot(p[0] - fx1, p[1] - fz1) < 0.3 && Math.hypot(q[0] - fx0, q[1] - fz0) < 0.3);
+        return (
+          (Math.hypot(p[0] - fx0, p[1] - fz0) < 0.3 && Math.hypot(q[0] - fx1, q[1] - fz1) < 0.3) ||
+          (Math.hypot(p[0] - fx1, p[1] - fz1) < 0.3 && Math.hypot(q[0] - fx0, q[1] - fz0) < 0.3)
+        );
       });
     }
     if (principal < 0) {
       let lm = 0;
       ext.forEach((p, a) => {
-        const q = ext[(a + 1) % ext.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
-        if (l > lm && !esMedianera(idx, p, q)) { lm = l; principal = a; }
+        const q = ext[(a + 1) % ext.length],
+          l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        if (l > lm && !esMedianera(idx, p, q)) {
+          lm = l;
+          principal = a;
+        }
       });
     }
 
     const ctx: ContextoFachada = {
-      baja: BAJA, planta: PLANTA,
-      e, f, ale, vuelo, rnd, suelo, carp: new Color(f.k), puerta: new Color(f.k),
-      piedra: f.m === 's' || f.m === 'm' || (f.m === 'x' && f.pb !== 2), alfeizar: '', hueco: null,
+      baja: BAJA,
+      planta: PLANTA,
+      e,
+      f,
+      ale,
+      vuelo,
+      rnd,
+      suelo,
+      carp: new Color(f.k),
+      puerta: new Color(f.k),
+      piedra: f.m === 's' || f.m === 'm' || (f.m === 'x' && f.pb !== 2),
+      alfeizar: '',
+      hueco: null,
       // Muchas casas de pueblo están vacías buena parte del año.
       habitada: !nave && !ruina && /^residen/.test(e.uso ?? '') && rnd('habitada') < 0.6,
     };
@@ -111,10 +160,15 @@ export function mallaEdificios(escena: Datos, modelo?: ModeloMunicipal) {
 
     for (const anillo of [ext, ...huecos]) {
       for (let a = 0; a < anillo.length; a++) {
-        const p = anillo[a], q = anillo[(a + 1) % anillo.length];
+        const p = anillo[a],
+          q = anillo[(a + 1) % anillo.length];
         const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
-        if (L < 1e-3) { segmentos.push([p[0], p[1], q[0], q[1]]); continue; }
-        const ux = (q[0] - p[0]) / L, uz = (q[1] - p[1]) / L;
+        if (L < 1e-3) {
+          segmentos.push([p[0], p[1], q[0], q[1]]);
+          continue;
+        }
+        const ux = (q[0] - p[0]) / L,
+          uz = (q[1] - p[1]) / L;
         const medianera = anillo === ext && esMedianera(idx, p, q);
         ctx.hueco = null;
         const conFachada = anillo === ext && !ruina && !medianera;
@@ -125,7 +179,8 @@ export function mallaEdificios(escena: Datos, modelo?: ModeloMunicipal) {
         segmentosDeArista(segmentos, p, q, ux, uz, hq);
         paramento(anillo, a, anillo === ext, ux, uz, L, hq, medianera);
         if (!conFachada) continue;
-        if (Math.abs(ux * k.tx + uz * k.tz) < 0.4 && al && L > 1.5) cornisa(dm, P, ale, al, vuelo, sube / k.semi, rnd('c' + a));
+        if (Math.abs(ux * k.tx + uz * k.tz) < 0.4 && al && L > 1.5)
+          cornisa(dm, P, ale, al, vuelo, sube / k.semi, rnd('c' + a));
       }
     }
 

@@ -21,5 +21,7 @@ test('el panel de rendimiento mide en el móvil y solo aparece al pedirlo', asyn
     for (const clave of ['frames', 'fps', 'p50', 'p95', 'triangulos']) expect(informe[clave]).toBeGreaterThan(0);
     expect(informe.p95).toBeGreaterThanOrEqual(informe.p50);
     await page.screenshot({ path: test.info().outputPath('panel.png') });
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });

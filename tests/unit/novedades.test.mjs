@@ -19,10 +19,16 @@ Introducción que no se muestra.
 ### Corregido
 - Un fallo.
 `;
-  assert.deepEqual(leerNovedades(texto), [{ version: '2.0.0', fecha: '2026-12-28', secciones: [
-    { nombre: 'Añadido', elementos: ['Una cosa con `?go`.', 'Otra.'] },
-    { nombre: 'Corregido', elementos: ['Un fallo.'] },
-  ] }]);
+  assert.deepEqual(leerNovedades(texto), [
+    {
+      version: '2.0.0',
+      fecha: '2026-12-28',
+      secciones: [
+        { nombre: 'Añadido', elementos: ['Una cosa con `?go`.', 'Otra.'] },
+        { nombre: 'Corregido', elementos: ['Un fallo.'] },
+      ],
+    },
+  ]);
 });
 
 test('omite «Sin publicar» y las versiones que se quedan vacías', () => {
@@ -37,11 +43,15 @@ test('omite «Sin publicar» y las versiones que se quedan vacías', () => {
 ### Eliminado\r
 - Algo.\r
 `;
-  assert.deepEqual(leerNovedades(texto).map((e) => e.version), ['1.1.0']);
+  assert.deepEqual(
+    leerNovedades(texto).map((e) => e.version),
+    ['1.1.0'],
+  );
 });
 
 test('cada dependencia publicada tiene su crédito y su licencia', () => {
   const { dependencies } = JSON.parse(leer('package.json'));
   const textos = leer('public/licencias/librerias.txt');
-  for (const nombre of Object.keys(dependencies)) assert.ok(textos.includes(`=== ${nombre} ===`), `Falta la licencia de ${nombre}`);
+  for (const nombre of Object.keys(dependencies))
+    assert.ok(textos.includes(`=== ${nombre} ===`), `Falta la licencia de ${nombre}`);
 });

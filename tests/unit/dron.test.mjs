@@ -5,7 +5,9 @@ import { Obstaculos, expulsarCopa } from '../../src/dron/choques.ts';
 import { crearDron, inclinar, paso } from '../../src/dron/fisica.ts';
 
 const quieto = { gas: 0, guinada: 0, cabeceo: 0, alabeo: 0 };
-const simular = (d, palancas, modo, segundos) => { for (let i = 0; i < segundos * 240; i++) paso(d, palancas, modo, 1 / 240); };
+const simular = (d, palancas, modo, segundos) => {
+  for (let i = 0; i < segundos * 240; i++) paso(d, palancas, modo, 1 / 240);
+};
 
 test('con el gas centrado el dron se mantiene en el aire', () => {
   const d = crearDron(0, 10, 0, 0);
@@ -40,7 +42,8 @@ const volar = (d, palancas, segundos, fps = 60, subpasos = 4, cadaFotograma = ()
 };
 /** Grados girados sobre el plano, sumados fotograma a fotograma (positivo: a la derecha). */
 const giro = (d, palancas, segundos, fps, subpasos) => {
-  let antes = actitud(d).y, total = 0;
+  let antes = actitud(d).y,
+    total = 0;
   volar(d, palancas, segundos, fps, subpasos, () => {
     const ahora = actitud(d).y;
     total -= Math.atan2(Math.sin(ahora - antes), Math.cos(ahora - antes));
@@ -63,7 +66,8 @@ test('en nivelado la guiñada gira a la velocidad prevista, sea cual sea el paso
 
 test('en nivelado girar no cambia la inclinación ni su autonivelado', () => {
   const palancas = { ...quieto, cabeceo: 0.6, alabeo: -0.4 };
-  const recto = crearDron(0, 100, 0, 0), girando = crearDron(0, 100, 0, 0);
+  const recto = crearDron(0, 100, 0, 0),
+    girando = crearDron(0, 100, 0, 0);
   const igual = () => {
     assert(Math.abs(actitud(recto).x - actitud(girando).x) < 1e-6);
     assert(Math.abs(actitud(recto).z - actitud(girando).z) < 1e-6);
@@ -85,7 +89,14 @@ test('en nivelado el rumbo no deriva al volar inclinado sin tocar la guiñada', 
   volar(d, { ...quieto, cabeceo: 1, alabeo: -1 }, 12);
   assert(Math.abs(actitud(d).y - 1) < 1e-6);
   // Tampoco cambiar de golpe de una esquina a otra.
-  for (const [cabeceo, alabeo] of [[1, 0], [0, 1], [-1, -1], [1, -1], [0, 0]]) volar(d, { ...quieto, cabeceo, alabeo }, 2);
+  for (const [cabeceo, alabeo] of [
+    [1, 0],
+    [0, 1],
+    [-1, -1],
+    [1, -1],
+    [0, 0],
+  ])
+    volar(d, { ...quieto, cabeceo, alabeo }, 2);
   assert(Math.abs(actitud(d).y - 1) < 1e-6, `${actitud(d).y * GRADOS}`);
 });
 

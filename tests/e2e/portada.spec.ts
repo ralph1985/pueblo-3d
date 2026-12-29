@@ -15,7 +15,8 @@ async function cargar(page: Page, params = '') {
     const vistas = new WeakSet<WebGLUniformLocation>();
     const alturas: number[] = [];
     Object.assign(window, { __alturas: alturas });
-    const localizar = gl.getUniformLocation, subir = gl.uniformMatrix4fv;
+    const localizar = gl.getUniformLocation,
+      subir = gl.uniformMatrix4fv;
     gl.getUniformLocation = function (programa, nombre) {
       const sitio = localizar.call(this, programa, nombre);
       if (sitio && nombre === 'viewMatrix') vistas.add(sitio);
@@ -32,8 +33,11 @@ async function cargar(page: Page, params = '') {
   // En calidad baja no hay sombras, así que no se cuela la cámara del sol.
   await page.goto(`${scene}/?calidad=baja&${params}`);
   // ?go arranca dentro; en los demás casos se espera al botón de la portada.
-  await expect(params === 'go' ? page.getByRole('button', { name: 'Abrir plano' })
-    : page.getByRole('button', { name: /^Bajar a la calle$/ })).toBeEnabled({ timeout: 60_000 });
+  await expect(
+    params === 'go'
+      ? page.getByRole('button', { name: 'Abrir plano' })
+      : page.getByRole('button', { name: /^Bajar a la calle$/ }),
+  ).toBeEnabled({ timeout: 60_000 });
   await expect.poll(() => altura(page), { timeout: 60_000 }).toEqual(expect.any(Number));
 }
 
@@ -68,6 +72,9 @@ test('con ?go, ?pos o ?perf la cámara está en la calle desde el principio', as
   for (const params of ['go', 'pos=0,8', 'perf']) {
     await cargar(page, params);
     await enLaCalle(page);
-    expect((await alturas(page)).every((y) => Math.abs(y - 1.65) < 0.1), params).toBe(true);
+    expect(
+      (await alturas(page)).every((y) => Math.abs(y - 1.65) < 0.1),
+      params,
+    ).toBe(true);
   }
 });
