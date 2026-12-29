@@ -167,8 +167,20 @@ test('la aceptación se recuerda y se borra con lo demás', () => {
   const datos = new Map();
   const almacen = { getItem: (k) => datos.get(k) ?? null, setItem: (k, v) => datos.set(k, v), removeItem: (k) => datos.delete(k) };
   assert.equal(envioAceptado(almacen), false);
+  // Lo aceptado con las condiciones anteriores (sin el límite de 18 años) no vale.
+  datos.set('pueblo-campo-envio', '1');
+  assert.equal(envioAceptado(almacen), false);
   aceptarEnvio(almacen);
   assert.equal(envioAceptado(almacen), true);
   borrarPreferencias(almacen);
   assert.equal(envioAceptado(almacen), false);
+});
+
+test('el nombre para los créditos viaja en el lote solo si lo hay', () => {
+  const fecha = new Date('2026-05-01T10:00:00.000Z');
+  assert.equal('colaborador' in documentoLote('fixture', origen, [], fecha), false);
+  assert.equal('colaborador' in documentoLote('fixture', origen, [], fecha, false, [], ''), false);
+  const lote = documentoLote('fixture', origen, [], fecha, true, [], 'Vecina Inventada');
+  assert.deepEqual(lote.colaborador, { nombre: 'Vecina Inventada', permiso: true, fecha: fecha.toISOString() });
+  assert.equal(lote.version, 1);
 });

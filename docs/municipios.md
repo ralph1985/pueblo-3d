@@ -23,6 +23,7 @@ Sigue los pasos en orden. `<id>` es el identificador del municipio y el nombre d
 2. Contrasta el centro con IGN o CartoCiudad y el perímetro real con PNOA, Catastro y OSM. Documenta las fuentes. Cuando la geografía esté verificada, registra `casco` y `entorno` con `sur`, `norte`, `oeste` y `este` en grados WGS84 y marca el estado `listo`. El entorno debe contener el casco. La extensión del horizonte se decide según el relieve.
 3. `origen` puede fijar la latitud y longitud del punto de referencia. `inicio` usa latitud, longitud y `rumbo` en grados horarios desde el norte. Comprueba que el jugador aparece fuera de los edificios. `puntosInteres` contiene registros verificados con `nombre`, `tipo`, `lat`, `lon` y, para un vaso de piscina, un `contorno` de cuatro pares `[lat, lon]`. `nombresOsm` permite corregir una grafía por identificador `tipo/id` sin variar la geometría. `creditos` añade a los créditos del visor fuentes propias del municipio con `nombre`, `licencia` y `url`.
    El icono de la web es genérico. Para usar el escudo del municipio, sustituye `favicon.ico` (16, 32 y 48 px), `favicon.png` (192 px) y `apple-touch-icon.png` (180 px, sin transparencia) en `public/`, dentro de su rama. Comprueba la licencia de la imagen y cita su autoría en `creditos` y en `docs/municipios/<id>.md`.
+   `tema` adapta el aspecto del visor a la web del pueblo (ver [Aspecto del municipio](#aspecto-del-municipio)).
 4. Genera en el worktree del municipio con un entorno virtual local. Usa Python 3.14, la versión de CI. Pillow requiere Python 3.11 o posterior.
 
 ```sh
@@ -45,3 +46,46 @@ El contrato de escena actual es v1. El lector conserva la compatibilidad con esc
 Versiona el JSON, el binario y el registro de generación con fechas, tamaños, recuentos, coordenadas, procedencia de ajustes y huellas SHA-256. Los brutos, las fotos opcionales, las dependencias y las cachés quedan fuera de Git. Comprueba la escena, los accesos, los puntos de interés, la navegación táctil, el plano, la aparición y las atribuciones antes de publicar.
 
 Conserva las condiciones de cada fuente y los créditos visibles. El relieve, las fachadas, las cubiertas y el mobiliario pueden ser aproximaciones. Una rama pendiente compila, pero el [flujo de despliegue](deployment.md) la mantiene sin publicar.
+
+## Aspecto del municipio
+
+`tema` en `config.json` es opcional: sin él, la web usa el aspecto de serie (cal y añil). Cada municipio declara en su rama solo lo que cambia; todas las claves son opcionales y una clave desconocida detiene el build y `npm run validate:models`.
+
+```json
+"tema": {
+  "colores": { "principal": "#2f5d50", "sobrePrincipal": "#ffffff", "portada": "#16302a", "portadaAcento": "#e0b070" },
+  "titulo": { "letra": "georgia", "peso": 400, "partir": "de Arriba" },
+  "esquinas": "pastilla",
+  "portada": "titular",
+  "escudo": "favicon.png",
+  "bienvenida": "Pasea por el pueblo desde el móvil.",
+  "web": { "nombre": "Web del ayuntamiento", "url": "https://example.org/" }
+}
+```
+
+| Clave | Valores |
+| --- | --- |
+| `colores` | Solo `#rrggbb`. `principal` (enlaces, iconos y botones) y `sobrePrincipal`; `fondo` (paneles, siempre claro), `texto`, `textoSuave` y `control`; `portada`, `portadaTexto`, `portadaTextoSuave` y `portadaAcento`; `accion` y `accionTexto` (botón «Bajar a la calle») |
+| `titulo.letra` | `alegreya-sc` (de serie, peso 800), `georgia` (la del sistema; en Android, Noto Serif) o `source-serif` (Source Serif 4, con un único peso, 700) |
+| `titulo.peso` | Entero de 400 a 900 |
+| `titulo.partir` | Final de `nombre`, desde el principio de una palabra: va en su propia línea y, en la portada `titular`, en `portadaAcento` |
+| `esquinas` | `rectas` (4 px, de serie), `suaves` (6 px) o `pastilla` (botones de texto redondos y paneles de 12 px) |
+| `portada` | `placa` (de serie) o `titular` (escudo y nombre sobre el bloque oscuro, sin azulejo) |
+| `escudo` | Imagen de `public/` (png, svg, webp o jpg) para la portada `titular`. Cita su autoría como la del icono |
+| `bienvenida` | Hasta 140 caracteres |
+| `web` | `nombre` (hasta 60 caracteres) y `url` https. Sale en la portada y en Ajustes |
+
+El contraste se comprueba con WCAG AA sobre el resultado de mezclar tu tema con el de serie: 4,5:1 en los textos (`texto` y `principal` sobre `fondo`, `textoSuave` sobre `fondo`, `texto` sobre `control`, `sobrePrincipal` sobre `principal`, `portadaTexto` y `portadaTextoSuave` sobre `portada`, `accionTexto` sobre `accion`) y 3:1 en `portadaAcento` sobre `portada` y en los iconos (`principal` sobre `control`). Por eso, al cambiar `portada` o `principal` hay que revisar también los colores que van encima.
+
+Los colores que significan algo (estados del avance, avisos, eje del dron, vegetación y agua del plano) y los de la escena 3D no cambian.
+
+## Colaboradores
+
+`colaboradores` en `config.json` es opcional: la lista de nombres o apodos de quienes han pedido salir en los créditos y Rafa ha aprobado ([cómo se aprueba](enriquecimiento-edificios.md#nombre-para-los-créditos)).
+
+```json
+"colaboradores": ["Nombre Inventado", "El de la plaza"]
+```
+
+Cada nombre va en una línea, sin `<` ni `>`, sin espacios de más y con 40 caracteres como mucho; no puede haber repetidos ni más de 300. Un error detiene el build y `npm run validate:models`. Los créditos los ordenan alfabéticamente; sin lista o vacía, el apartado no sale.
+

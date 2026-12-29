@@ -4,6 +4,13 @@ Historia de Pueblo 3D contada para quien lo visita. La versión 1.0.0 es el proy
 
 ## [Sin publicar]
 
+## [2.10.0] - 2026-12-29
+### Añadido
+- La maqueta de cada pueblo puede vestirse con sus colores, su letra y su escudo, como su web, y enlazar con ella desde la portada y los ajustes.
+- Al enviar fotos puedes pedir, si quieres, que tu nombre o apodo salga en los créditos.
+### Cambiado
+- Solo los mayores de 18 años pueden enviar fotos y respuestas sobre muros; las condiciones de envío vuelven a mostrarse una vez.
+
 ## [2.9.0] - 2026-12-29
 ### Añadido
 - Fotografiar casas: desde el móvil, haz fotos a las fachadas con la maqueta al lado y envíalas por correo para mejorarla.

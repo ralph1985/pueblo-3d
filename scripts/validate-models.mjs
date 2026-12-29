@@ -2,6 +2,8 @@ import { readFileSync, statSync } from 'node:fs';
 import { MAX_BYTES_INVENTARIO, nombreInventario, validarInventario } from '../src/inventario.ts';
 import { MAX_BYTES_AVANCE, nombreAvance, validarAvance } from '../src/campo/estados.ts';
 import { MAX_BYTES_LIDAR, nombreArchivoLidar, validarModeloLidar } from '../src/lidar.ts';
+import { validarTema } from '../src/tema.ts';
+import { validarColaboradores } from '../src/colaboradores.ts';
 
 const fallar = mensaje => {
   console.error(mensaje);
@@ -23,6 +25,21 @@ const escena = clave => leer(`config.json ("${clave}" necesita la escena)`, 'pub
   `Genera la escena con "npm run datos" (docs/municipios.md) o retira "${clave}" de config.json.`);
 
 const config = leer('Configuración municipal', 'config.json', 'Corrige el archivo en la raíz del repositorio.');
+if (config.tema !== undefined) {
+  let tema;
+  try { tema = validarTema(config.tema, config.nombre); } catch (error) { fallar(error.message); }
+  if (tema.escudo) {
+    const clave = `config.json "tema.escudo": "${tema.escudo}"`;
+    const info = acceder(clave, `public/${tema.escudo}`, 'Añade la imagen, corrige el nombre o retira la clave.', url => statSync(url));
+    if (!info.isFile()) fallar(`${clave}: no es un archivo`);
+  }
+  console.log('Tema válido');
+}
+if (config.colaboradores !== undefined) {
+  let nombres;
+  try { nombres = validarColaboradores(config.colaboradores); } catch (error) { fallar(error.message); }
+  console.log(`Colaboradores válidos: ${nombres.length}`);
+}
 if (config.modeloEdificio !== undefined) {
   const invalido = 'El módulo municipal configurado no es válido';
   if (typeof config.modeloEdificio !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(config.modeloEdificio)) {

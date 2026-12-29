@@ -36,6 +36,34 @@
     "way/998233835": "Pista deportiva de la piscina",
     "way/998233838": "Frontón"
   },
+  "tema": {
+    "colores": {
+      "principal": "#14566f",
+      "sobrePrincipal": "#ffffff",
+      "fondo": "#f5f7f3",
+      "texto": "#17333c",
+      "textoSuave": "#40575c",
+      "control": "#e8eee7",
+      "portada": "#17333c",
+      "portadaTexto": "#f8faf6",
+      "portadaTextoSuave": "#e2f0d8",
+      "portadaAcento": "#e2f0d8",
+      "accion": "#4c6d43",
+      "accionTexto": "#ffffff"
+    },
+    "titulo": {
+      "letra": "source-serif",
+      "peso": 700
+    },
+    "esquinas": "suaves",
+    "portada": "titular",
+    "escudo": "favicon.png",
+    "bienvenida": "Pasea por sus calles o míralas desde el aire.",
+    "web": {
+      "nombre": "Web de Belmontejo",
+      "url": "https://belmontejo.conquense.dev/"
+    }
+  },
   "creditos": [
     {
       "nombre": "Escudo municipal: belmontejo.conquense.dev",

@@ -1,6 +1,11 @@
 import type { Datos } from '../datos';
 import avisoLicencia from '../../NOTICE?raw';
+import { ordenarColaboradores } from '../colaboradores';
 import './creditos.css';
+
+/** Los que han pedido salir y se han aprobado, de config.json. */
+declare const __COLABORADORES__: string[];
+const COLABORADORES = ordenarColaboradores(__COLABORADORES__);
 
 /** Las dependencias de ejecución de package.json; la prueba unitaria avisa si falta alguna. */
 const SOFTWARE = [
@@ -23,6 +28,10 @@ export default function Creditos({ atribucion }: { atribucion: Datos['attributio
       <ul>
         {atribucion.fuentes.map(({ nombre, licencia, url }) => <li key={nombre + url}><Enlace url={url} nota={licencia}>{nombre}</Enlace></li>)}
       </ul>
+      {COLABORADORES.length > 0 && <>
+        <h3>Colaboradores</h3>
+        <ul className="colaboradores">{COLABORADORES.map((n) => <li key={n}>{n}</li>)}</ul>
+      </>}
       <h3>Proyecto</h3>
       <ul>
         <li><Enlace url="https://github.com/noentiendox/pueblo-3d">Proyecto original de noentiendox</Enlace></li>
@@ -39,6 +48,7 @@ export default function Creditos({ atribucion }: { atribucion: Datos['attributio
         <li><Enlace url="./licencias/librerias.txt">Textos de estas licencias</Enlace></li>
         <li><Enlace url="./licencias/phosphor-icons.txt" nota="MIT">Iconos Phosphor</Enlace></li>
         <li><Enlace url="./licencias/alegreya-sc.txt" nota="OFL 1.1">Letra Alegreya SC</Enlace></li>
+        <li><Enlace url="./licencias/source-serif-4.txt" nota="OFL 1.1">Letra Source Serif 4</Enlace></li>
       </ul>
     </div>
   );
