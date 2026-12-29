@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const raiz = fileURLToPath(new URL('../../', import.meta.url));
 const COPIAS = ['scripts/validate-models.mjs', 'scripts/require-release.mjs',
-  'src/lidar.ts', 'src/inventario.ts', 'src/recursos-opcionales.ts', 'src/campo/estados.ts', 'src/tema.ts'];
+  'src/lidar.ts', 'src/inventario.ts', 'src/recursos-opcionales.ts', 'src/campo/estados.ts', 'src/tema.ts', 'src/colaboradores.ts'];
 
 const origen = { nombre: 'x', lat: 40, lon: -2, alt: 850 };
 const p = [0, 0, 2, 0, 0, 2];
@@ -101,6 +101,14 @@ for (const [clave, archivo, herramienta] of OPCIONALES) {
     }
   });
 }
+
+test('los colaboradores se validan como el resto de la configuración', (t) => {
+  assert.equal(ejecutar(t, { id: 'x', colaboradores: [] }).status, 0);
+  assert.equal(ejecutar(t, { id: 'x', colaboradores: ['Vecina Inventada'] }).status, 0);
+  const r = ejecutar(t, { id: 'x', colaboradores: ['<script>'] });
+  rechaza(r, 'config.json "colaboradores"');
+  sinTraza(r);
+});
 
 test('un config.json corrupto se identifica', (t) => {
   const r = ejecutar(t, '{roto');

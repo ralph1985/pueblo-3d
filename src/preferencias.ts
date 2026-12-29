@@ -4,7 +4,8 @@ import type { Ajustes, Calidad, Efecto } from './ajustes.ts';
 export type Preferencias = { calidad?: Calidad; efectos?: Partial<Ajustes['efectos']> };
 type Almacen = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-const AJUSTES = 'pueblo-ajustes', TUTORIAL = 'pueblo-tutorial', MIRA = 'pueblo-mira', ENVIO = 'pueblo-campo-envio', CAMPO_TUTORIAL = 'pueblo-campo-tutorial';
+const AJUSTES = 'pueblo-ajustes', TUTORIAL = 'pueblo-tutorial', MIRA = 'pueblo-mira', ENVIO = 'pueblo-campo-envio', CAMPO_TUTORIAL = 'pueblo-campo-tutorial',
+  COLABORADOR = 'pueblo-campo-colaborador';
 
 /** Con el almacenamiento bloqueado o en navegación privada, el visor funciona igual pero no recuerda. */
 const probar = <T>(f: (a: Almacen) => T, siFalla: T, almacen?: Almacen): T => {
@@ -46,5 +47,10 @@ const CONDICIONES = '2';
 export const envioAceptado = (almacen?: Almacen) => probar((a) => a.getItem(ENVIO) === CONDICIONES, false, almacen);
 export const aceptarEnvio = (almacen?: Almacen) => probar((a) => a.setItem(ENVIO, CONDICIONES), undefined, almacen);
 
+/** El nombre para los créditos. Que haya algo guardado, aunque sea vacío, es que la casilla está marcada; `null`, que no. */
+export const leerColaborador = (almacen?: Almacen) => probar((a) => a.getItem(COLABORADOR), null, almacen);
+export const guardarColaborador = (nombre: string | null, almacen?: Almacen) =>
+  probar((a) => nombre === null ? a.removeItem(COLABORADOR) : a.setItem(COLABORADOR, nombre), undefined, almacen);
+
 /** Olvida todo lo anterior. Las notas de corrección son trabajo de quien las escribe y no se tocan. */
-export const borrarPreferencias = (almacen?: Almacen) => probar((a) => [AJUSTES, TUTORIAL, MIRA, ENVIO, CAMPO_TUTORIAL].forEach((k) => a.removeItem(k)), undefined, almacen);
+export const borrarPreferencias = (almacen?: Almacen) => probar((a) => [AJUSTES, TUTORIAL, MIRA, ENVIO, CAMPO_TUTORIAL, COLABORADOR].forEach((k) => a.removeItem(k)), undefined, almacen);

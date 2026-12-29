@@ -175,3 +175,12 @@ test('la aceptación se recuerda y se borra con lo demás', () => {
   borrarPreferencias(almacen);
   assert.equal(envioAceptado(almacen), false);
 });
+
+test('el nombre para los créditos viaja en el lote solo si lo hay', () => {
+  const fecha = new Date('2026-05-01T10:00:00.000Z');
+  assert.equal('colaborador' in documentoLote('fixture', origen, [], fecha), false);
+  assert.equal('colaborador' in documentoLote('fixture', origen, [], fecha, false, [], ''), false);
+  const lote = documentoLote('fixture', origen, [], fecha, true, [], 'Vecina Inventada');
+  assert.deepEqual(lote.colaborador, { nombre: 'Vecina Inventada', permiso: true, fecha: fecha.toISOString() });
+  assert.equal(lote.version, 1);
+});

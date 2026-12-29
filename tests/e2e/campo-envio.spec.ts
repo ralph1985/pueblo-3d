@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
 import { instalarFixture } from './fixture';
 import { hardware, pending, scene } from './settings';
@@ -18,6 +19,7 @@ async function movil(browser: Browser, acepta: string[], extra: object = {}) {
     } });
     navigator.canShare = (d) => (d?.files ?? []).every((f) => tipos.includes(f.type));
     navigator.share = async (d) => {
+      w.__archivos = d!.files;
       w.__orden.push(`compartir ${navigator.userActivation.isActive}`);
       w.__compartido.push({ titulo: d!.title, texto: d!.text, archivos: d!.files!.map((f) => ({ nombre: f.name, tipo: f.type, bytes: f.size })) });
       if (w.__fin !== 'bien') throw new DOMException('no', w.__fin);
@@ -75,6 +77,16 @@ const estado = (page: Page, nombre: string) => hoja(page).getByRole('status', { 
 const boton = (page: Page, name: string | RegExp) => hoja(page).getByRole('button', { name, exact: typeof name === 'string' });
 const leer = (page: Page, clave: '__orden' | '__compartido') => page.evaluate((k) => (window as any)[k], clave);
 const fin = (page: Page, valor: string) => page.evaluate((v) => { (window as any).__fin = v; }, valor);
+/** El texto de lo último compartido: el ZIP va sin comprimir, así que `lote.json` se lee tal cual. */
+const contenido = (page: Page) => page.evaluate(async () => (await (window as any).__archivos[0].text()) as string);
+const colaborador = (texto: string) => texto.match(/"colaborador": (\{[^}]*\})/)?.[1];
+const casilla = (page: Page) => hoja(page).getByRole('checkbox', { name: 'Quiero salir en los créditos' });
+const campo = (page: Page) => hoja(page).getByRole('textbox', { name: 'Nombre o apodo' });
+async function compartir(page: Page) {
+  await boton(page, /^(Volver a c|C)ompartir$/).tap();
+  await expect(estado(page, 'Envío')).toContainText('Compartidas');
+  return contenido(page);
+}
 
 test.beforeEach(() => test.skip(!pending, 'usa la escena mínima'));
 
@@ -268,6 +280,136 @@ test('si compartir falla, se pasa a descargar', async ({ browser }) => {
     await boton(page, 'Volver').tap();
     await expect(hoja(page).getByText(/Compartida el/)).toHaveCount(0);
   } finally { await context.close(); }
+});
+
+test('quien quiere sale en el lote con su nombre; sin marcar o sin nombre no viaja nada', async ({ browser }) => {
+  const { context, page, errores } = await movil(browser, TODO);
+  try {
+    await page.addInitScript(() => {
+      const w = window as any, toBlob = HTMLCanvasElement.prototype.toBlob;
+      w.__reducidas = 0;
+      HTMLCanvasElement.prototype.toBlob = function (...a) { w.__reducidas++; return toBlob.apply(this, a); };
+    });
+    await sembrar(page, [0], 4032, 3024);
+    await abrir(page, 1);
+    await boton(page, 'Enviar por correo').tap();
+    await boton(page, 'Tengo 18 años o más y acepto').tap();
+    await expect(casilla(page)).not.toBeChecked();
+    await expect(campo(page)).toHaveCount(0);
+    expect(colaborador(await compartir(page))).toBeUndefined();
+
+    await casilla(page).check();
+    await expect(hoja(page)).toContainText('Será público en la web y en el historial del proyecto en GitHub.');
+    await expect(hoja(page)).toContainText('Sin nombre no saldrás en los créditos. Puedes enviar igual.');
+    expect(colaborador(await compartir(page))).toBeUndefined();
+
+    const reducidas = await page.evaluate(() => (window as any).__reducidas);
+    await campo(page).fill('  Vecina   Inventada ');
+    // Hasta que el archivo lleve el nombre no se puede compartir.
+    await expect(boton(page, /^(Volver a c|C)ompartir$/)).toBeDisabled();
+    await expect(boton(page, /^(Volver a c|C)ompartir$/)).toBeEnabled();
+    await expect(hoja(page)).not.toContainText('Sin nombre no saldrás');
+    const texto = await compartir(page);
+    expect(JSON.parse(colaborador(texto)!)).toMatchObject({ nombre: 'Vecina Inventada', permiso: true });
+    const ultimo = (await leer(page, '__compartido')).at(-1);
+    expect(`${ultimo.titulo} ${ultimo.texto} ${ultimo.archivos[0].nombre}`).not.toContain('Vecina');
+    expect(await page.evaluate(() => (window as any).__reducidas)).toBe(reducidas);
+    // Compartir sigue ocurriendo dentro del toque.
+    expect((await leer(page, '__orden')).at(-1)).toBe('compartir true');
+
+    // El ZIP de opciones avanzadas no lo lleva.
+    await boton(page, 'Volver').tap();
+    await hoja(page).getByText('Opciones avanzadas').tap();
+    await boton(page, 'Exportar lote').tap();
+    await boton(page, 'Guardar o compartir el ZIP').tap();
+    await expect.poll(() => contenido(page).then((t) => t.includes('"version"') && !t.includes('Vecina'))).toBe(true);
+
+    // Se recuerda para el siguiente envío y al desmarcar se olvida.
+    await page.reload();
+    await abrir(page, 0);
+    await hoja(page).getByRole('checkbox', { name: /Incluir lo ya compartido/ }).check();
+    await boton(page, 'Enviar por correo').tap();
+    await expect(casilla(page)).toBeChecked();
+    await expect(campo(page)).toHaveValue('  Vecina   Inventada ');
+    await expect(boton(page, 'Compartir')).toBeEnabled();
+    expect(colaborador(await compartir(page))).toContain('Vecina Inventada');
+    await casilla(page).uncheck();
+    await expect(boton(page, 'Volver a compartir')).toBeEnabled();
+    expect(colaborador(await compartir(page))).toBeUndefined();
+    expect(await page.evaluate(() => localStorage.getItem('pueblo-campo-colaborador'))).toBeNull();
+    expect(errores).toEqual([]);
+  } finally { await context.close(); }
+});
+
+test('el nombre va también en las fotos sueltas', async ({ browser }) => {
+  const { context, page } = await movil(browser, ['image/jpeg', 'text/plain']);
+  try {
+    await sembrar(page, [0]);
+    await abrir(page, 1);
+    await boton(page, 'Enviar por correo').tap();
+    await boton(page, 'Tengo 18 años o más y acepto').tap();
+    await casilla(page).check();
+    await campo(page).fill('Vecino Inventado');
+    await expect(boton(page, 'Compartir')).toBeEnabled();
+    const texto = await compartir(page);
+    expect(JSON.parse(texto).colaborador.nombre).toBe('Vecino Inventado');
+  } finally { await context.close(); }
+});
+
+test('al descargar, cambiar el nombre pide descargar otro archivo', async ({ browser }) => {
+  const { context, page, errores } = await movil(browser, []);
+  const bajar = async () => {
+    const espera = page.waitForEvent('download');
+    await boton(page, 'Descargar las fotos').tap();
+    const d = await espera;
+    return { nombre: d.suggestedFilename(), texto: readFileSync((await d.path())!, 'utf8') };
+  };
+  try {
+    await sembrar(page, [0]);
+    await abrir(page, 1);
+    await boton(page, 'Enviar por correo').tap();
+    await boton(page, 'Tengo 18 años o más y acepto').tap();
+    const primero = await bajar();
+    expect(colaborador(primero.texto)).toBeUndefined();
+    await casilla(page).check();
+    await campo(page).fill('Vecina Inventada');
+    await expect(hoja(page).getByRole('link', { name: 'Abrir el correo' })).toHaveCount(0);
+    await expect(boton(page, 'Descargar las fotos')).toBeEnabled();
+    const segundo = await bajar();
+    expect(colaborador(segundo.texto)).toContain('Vecina Inventada');
+    expect(segundo.nombre).toBe(primero.nombre.replace('.zip', '-2.zip'));
+    const href = await hoja(page).getByRole('link', { name: 'Abrir el correo' }).getAttribute('href');
+    expect(decodeURIComponent(href!)).toContain(segundo.nombre);
+    expect(errores).toEqual([]);
+  } finally { await context.close(); }
+});
+
+test('en 320 px la casilla y el campo caben y se pueden tocar', async ({ browser }) => {
+  const { context, page } = await movil(browser, TODO, { viewport: { width: 320, height: 568 } });
+  try {
+    await sembrar(page, [0]);
+    await abrir(page, 1);
+    await boton(page, 'Enviar por correo').tap();
+    await boton(page, 'Tengo 18 años o más y acepto').tap();
+    await casilla(page).check();
+    await campo(page).tap();
+    await expect(campo(page)).toBeFocused();
+    await expect(campo(page)).toBeInViewport({ ratio: 1 });
+    for (const zona of [hoja(page).locator('.campo-casilla'), campo(page)]) expect((await zona.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await hoja(page).evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+    await campo(page).press('Enter');
+    await expect(campo(page)).not.toBeFocused();
+  } finally { await context.close(); }
+});
+
+test('los créditos enseñan los colaboradores en orden alfabético', async ({ page }) => {
+  await instalarFixture(page);
+  await page.goto(`${scene}/?go&calidad=baja`);
+  await page.getByRole('button', { name: /^Ajustes/ }).click();
+  const panel = page.getByRole('dialog', { name: 'Ajustes' });
+  await panel.getByRole('button', { name: 'Créditos' }).click();
+  await expect(panel.getByRole('heading', { name: 'Colaboradores' })).toBeVisible();
+  await expect(panel.locator('.colaboradores li')).toHaveText(['Álvaro de Mentira', 'Nuria Inventada', 'Ñeca Ficticia', 'Zoe Prueba']);
 });
 
 test('la fila de Ajustes lleva al modo campo solo en el móvil con cámara', async ({ browser }) => {

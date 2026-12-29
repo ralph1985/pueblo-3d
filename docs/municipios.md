@@ -78,3 +78,14 @@ Conserva las condiciones de cada fuente y los créditos visibles. El relieve, la
 El contraste se comprueba con WCAG AA sobre el resultado de mezclar tu tema con el de serie: 4,5:1 en los textos (`texto` y `principal` sobre `fondo`, `textoSuave` sobre `fondo`, `texto` sobre `control`, `sobrePrincipal` sobre `principal`, `portadaTexto` y `portadaTextoSuave` sobre `portada`, `accionTexto` sobre `accion`) y 3:1 en `portadaAcento` sobre `portada` y en los iconos (`principal` sobre `control`). Por eso, al cambiar `portada` o `principal` hay que revisar también los colores que van encima.
 
 Los colores que significan algo (estados del avance, avisos, eje del dron, vegetación y agua del plano) y los de la escena 3D no cambian.
+
+## Colaboradores
+
+`colaboradores` en `config.json` es opcional: la lista de nombres o apodos de quienes han pedido salir en los créditos y Rafa ha aprobado ([cómo se aprueba](enriquecimiento-edificios.md#nombre-para-los-créditos)).
+
+```json
+"colaboradores": ["Nombre Inventado", "El de la plaza"]
+```
+
+Cada nombre va en una línea, sin `<` ni `>`, sin espacios de más y con 40 caracteres como mucho; no puede haber repetidos ni más de 300. Un error detiene el build y `npm run validate:models`. Los créditos los ordenan alfabéticamente; sin lista o vacía, el apartado no sale.
+

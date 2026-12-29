@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import config from './config.json' with { type: 'json' }
 import paquete from './package.json' with { type: 'json' }
+import { validarColaboradores } from './src/colaboradores.ts'
 import { ponerTema, validarTema } from './src/tema.ts'
 
 const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -19,10 +20,14 @@ export default defineConfig(({ mode }) => {
   // Un tema mal escrito detiene el build.
   const bruto = (municipio as { tema?: unknown }).tema
   const tema = bruto === undefined ? undefined : { ...validarTema(bruto, municipio.nombre), nombre: municipio.nombre }
+  // Nombres inventados en las pruebas, desordenados a propósito. Una lista mal escrita detiene el build.
+  const colaboradores = prueba
+    ? ['Zoe Prueba', 'Nuria Inventada', 'Álvaro de Mentira', 'Ñeca Ficticia']
+    : validarColaboradores((municipio as { colaboradores?: unknown }).colaboradores ?? [])
   return {
     base: './',
     publicDir: prueba ? false : 'public',
-    define: { __VERSION__: JSON.stringify(paquete.version), __MUNICIPIO__: JSON.stringify({ id: opciones.id, nombre: municipio.nombre, estado: municipio.estado, modeloLidar: opciones.modeloLidar, modeloEdificio: opciones.modeloEdificio, inventarioEdificios: opciones.inventarioEdificios, estadoCampo: opciones.estadoCampo }) },
+    define: { __VERSION__: JSON.stringify(paquete.version), __COLABORADORES__: JSON.stringify(colaboradores), __MUNICIPIO__: JSON.stringify({ id: opciones.id, nombre: municipio.nombre, estado: municipio.estado, modeloLidar: opciones.modeloLidar, modeloEdificio: opciones.modeloEdificio, inventarioEdificios: opciones.inventarioEdificios, estadoCampo: opciones.estadoCampo }) },
     plugins: [react(), {
       name: 'municipio-metadata',
       transformIndexHtml: (html) => {

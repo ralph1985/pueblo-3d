@@ -2,6 +2,8 @@
 .lista-creditos h3:first-child { margin-top: 0; }
 .lista-creditos p { margin: 4px 0; font-size: inherit; color: inherit; overflow-wrap: anywhere; }
 .lista-creditos ul { margin: 0; padding: 0; list-style: none; }
+.lista-creditos ul.colaboradores { margin-bottom: 8px; }
+.lista-creditos .colaboradores li { padding: 3px 0; overflow-wrap: anywhere; }
 .lista-creditos a { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; column-gap: 6px; padding: 3px 0; color: var(--anil); text-decoration: none; overflow-wrap: anywhere; }
 .lista-creditos a span { text-decoration: underline; }
 .lista-creditos small { font-size: 0.9em; color: var(--tenue); }
