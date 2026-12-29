@@ -31,6 +31,7 @@ jobs:
       - name: Instalar Pillow para el recorrido GIS offline
         run: python3 -m pip install -r requirements-gis.txt
       - run: npm run typecheck
+      - run: npm run lint
       - name: Validar datos municipales
         env:
           TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}

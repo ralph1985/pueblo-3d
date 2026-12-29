@@ -32,6 +32,31 @@ python3 -m venv .venv
 
 Si un cambio visual es intencionado, regenera las referencias con `npx playwright test tests/e2e/visual.spec.ts --update-snapshots`, revisa las imágenes y pide el visto bueno de Rafa en la PR.
 
+## Caracterización de modelos municipales
+
+`tests/caracterizacion/` ejecuta por separado cada pieza de un `ModeloMunicipal` y los `elementos` con el motor real. Anota estado (aceptada, rechaza, vacía, inválida, lanza o ausente), triángulos, caja, huellas, materiales y colisiones; la huella catastral y el origen; las tapias que afecta `sinTapias`; qué se dibuja en los modos original, LiDAR y personalizado, y qué ocurre hoy con la referencia ausente, la huella desplazada 2 m o la escena regenerada con otro origen. Describe el comportamiento, no lo da por bueno. No cubre materiales en pantalla, móvil ni rendimiento. En `common` se prueba con un modelo sintético.
+
+En la rama de un municipio, crea `tests/unit/modelo-<id>.test.mjs`:
+
+```js
+import test from 'node:test';
+import { caracterizarMunicipio } from '../caracterizacion/modelos.mjs';
+import { comprobarReferencia } from '../caracterizacion/referencia.mjs';
+
+test('el modelo municipal no cambia', async () => comprobarReferencia(
+  new URL('../fixtures/modelo-<id>.json', import.meta.url),
+  await caracterizarMunicipio(new URL('../..', import.meta.url)),
+));
+```
+
+`test:unit` la recoge. La primera referencia, y cada cambio intencionado, se escriben a mano y se revisan en el diff; en CI nunca se escriben:
+
+```sh
+ACTUALIZAR_REFERENCIAS=1 node --test tests/unit/modelo-<id>.test.mjs
+```
+
+Un fallo indica pieza y campo, por ejemplo `edificios.<referencia>.pieza.huellas.colores`. Las coordenadas, colores y aspecto se redondean a 0,0001 antes de calcular la huella. `huellas.sinOrden` se mantiene si solo cambia el orden de los triángulos. `registro` guarda el SHA del que salió la referencia y no se compara. Un cambio del terreno, de las huellas o del motor de fallback también puede alterarla: revisa la causa antes de actualizar.
+
 ## Software y GPU
 
 Por defecto Playwright usa **SwiftShader por software**. `PW_GL=hardware npm run test:e2e` permite comprobar un controlador OpenGL/EGL compatible en Linux y exige un renderizador distinto de SwiftShader y llvmpipe. No uses los FPS de software como referencia de rendimiento en un dispositivo real.
