@@ -113,6 +113,12 @@ El módulo `src/modelos/palomares/` reconoce las dos partes catastrales de la ig
 
 Verificación de la adaptación: las dos partes suman 5 735 triángulos personalizados y conservan exactamente las posiciones, los colores y las coordenadas de aparejo de la versión experimental validada. En Chromium con entrada táctil emulada, el grupo de edificios tiene 67 955 triángulos en la vista original, 68 562 con LiDAR y 73 541 con el modelo personalizado. Se comprobó la recuperación ante archivos opcionales ausentes. La emulación usó SwiftShader, por lo que la fluidez en GPU móvil real queda por comprobar.
 
+### Organización por inmueble
+
+`src/modelos/palomares/` tiene una carpeta por inmueble: `iglesia`, `plaza-toros`, `auxiliar-piscina`, `nave-este`, `complejo`, `fuente` y `ayuntamiento`. Cada `ficha.ts` recoge identidad, partes catastrales, origen, estado, fuentes, medidas principales con su condición y presupuesto de triángulos; la geometría lee de ella esas medidas. Las coordenadas de dibujo y los anclajes siguen junto a la geometría. `index.ts` registra las piezas y `primitivas.ts` reúne lo que comparten varios inmuebles.
+
+Las fichas describen el valor que usa el código, también donde no coincide con esta guía: el pabellón lleva alero a 899,9 m y cumbrera a 902,6 m, frente a los 900 y 903 m redondeados que se citan más abajo. Todas figuran como `experimental` porque no consta aquí una validación expresa de cada inmueble. Las medidas marcadas con la fuente `codigo` no tienen procedencia anotada.
+
 ## Plaza de toros
 
 La planta circular corresponde a la parte **4718001VK3241N_part2** de Catastro INSPIRE BU, con unos 1 160 m² y unos 38,5 m de diámetro exterior. El centro de la planta queda en torno a 39,9437064° N y 2,5943245° O. La otra parte de la misma referencia pertenece a una construcción al norte y conserva su representación previa. La ortofoto permite estimar un ruedo de aproximadamente 27 m de diámetro. La relación de plazas de toros coincide con la ubicación en el complejo de la piscina. [Catastro INSPIRE BU](https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?service=WFS&request=GetCapabilities) · [PNOA máxima actualidad](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&REQUEST=GetCapabilities) · [Relación de plazas de Castilla-La Mancha, p. 25](https://fundaciontorodelidia.org/wp-content/uploads/2020/12/Memoria-Wikitauro-2019.pdf#page=25)

@@ -1,4 +1,4 @@
-import { type Malla, type V3 } from '../../mundo/malla';
+import { type Malla, type V3 } from '../../../mundo/malla';
 import { aparejo, bloque, MORTERO, PIEDRA, type Planta, revolucion, SILLAR, vertice } from './piezas';
 
 export const TORRE = { u0: -2.16, u1: 4.6, v0: -3.7, v1: 2.34 };

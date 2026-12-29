@@ -1,5 +1,6 @@
-import type { Malla, V3 } from '../../mundo/malla';
+import type { Malla, V3 } from '../../../mundo/malla';
 import { aparejo, bloque, colorCubierta, MORTERO, type Planta, revolucion, SILLAR, TEJA, vertice } from './piezas';
+import { ficha } from './ficha';
 
 const PIEDRA_PORTADA = '#b99b80';
 const MOLDURA = '#ccad8e';
@@ -65,10 +66,10 @@ export function portada(m: Malla, planta: Planta[], suelo: (x: number, z: number
   // La posición relativa entre torre, contrafuertes y óculo se toma de la vista frontal.
   const centro = 14.0, v = fachadaSur(planta, centro);
   const [x, , z] = vertice([centro, v - 1.1], 0);
-  const base = suelo(x, z), altura = 10.55 - base;
+  const base = suelo(x, z), altura = ficha.medidas.alero.valor - base;
   const punto: Cara = (s, y, vuelo) => vertice([centro + s, fachadaSur(planta, centro + s) - vuelo], y);
   const umbral = base + .14, imposta = base + altura * .41, cornisa = base + altura * .74;
-  const radio = 3.02, grueso = .32, frente = 1.20;
+  const radio = ficha.medidas.radioArcoPortada.valor, grueso = .32, frente = ficha.medidas.vueloPortada.valor;
 
   // Portal pétreo calado, con jambas y dovelas que llegan hasta el plano interior.
   for (const lado of [-1, 1]) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { conHuellaCambiada, sinEdificio } from '../caracterizacion/escenarios.mjs';
-import { huella, redondear, resumirColisiones, resumirMalla } from '../caracterizacion/geometria.mjs';
+import { resumirColisiones, resumirMalla } from '../caracterizacion/geometria.mjs';
 import { abrirMotor, caracterizarMunicipio, cargarMunicipio } from '../caracterizacion/modelos.mjs';
 import { comprobarReferencia } from '../caracterizacion/referencia.mjs';
 
@@ -17,11 +17,9 @@ async function abrir(t) {
   const { motor, cargar, cerrar } = await abrirMotor(raiz);
   t.after(cerrar);
   const { datos } = await cargarMunicipio(motor, raiz);
-  const complejo = await cargar('/src/modelos/palomares/complejo.ts');
-  const coso = await cargar('/src/modelos/palomares/coso.ts');
-  const { default: modelo } = await cargar('/src/modelos/palomares/index.ts');
+  const { default: modelo, inmuebles } = await cargar('/src/modelos/palomares/index.ts');
   const { Paredes } = await cargar('/src/mundo/colision.ts');
-  return { motor, datos, complejo, coso, modelo, Paredes };
+  return { motor, datos, modelo, inmuebles, Paredes };
 }
 
 function ejecutar(motor, dibujar) {
@@ -98,18 +96,15 @@ function desglosarEntorno(motor, datos, entornoPlaza) {
 
 /** Lo que la referencia genérica no distingue: cada función que compone `elementos`. */
 async function piezasPropias(t) {
-  const { motor, datos, complejo, coso, modelo } = await abrir(t);
-  const funciones = { entornoPlaza: complejo.entornoPlaza, plazaCoso: coso.plazaCoso, fachadaAyuntamiento: coso.fachadaAyuntamiento };
+  const { motor, datos, modelo } = await abrir(t);
+  const { complejo: entornoPlaza, plazaCoso, ayuntamiento } = modelo.elementos;
+  assert.deepEqual(Object.keys(modelo.elementos), ['complejo', 'plazaCoso', 'ayuntamiento']);
+  const funciones = { entornoPlaza, plazaCoso, fachadaAyuntamiento: ayuntamiento };
   const ejecutadas = Object.entries(funciones).map(([nombre, f]) => [nombre, ejecutar(motor, m => f(m, datos))]);
-  // Las tres suman exactamente `elementos`, en el mismo orden.
-  const junto = ejecutar(motor, m => modelo.elementos(m, datos));
-  for (const k of ['pos', 'col', 'asp']) {
-    assert.equal(huella(ejecutadas.flatMap(([, r]) => r.malla[k]).map(redondear)), huella(junto.malla[k].map(redondear)), k);
-  }
-  const fachada = (d) => resumir(ejecutar(motor, m => coso.fachadaAyuntamiento(m, d)));
+  const fachada = (d) => resumir(ejecutar(motor, m => ayuntamiento(m, d)));
   return {
     elementos: Object.fromEntries(ejecutadas.map(([nombre, r]) => [nombre, resumir(r)])),
-    entornoPlaza: desglosarEntorno(motor, datos, complejo.entornoPlaza),
+    entornoPlaza: desglosarEntorno(motor, datos, entornoPlaza),
     fachadaAyuntamiento: {
       sinParte: fachada(sinEdificio(datos, AYUNTAMIENTO)),
       // Comportamiento actual: se sitúa con coordenadas fijas y no comprueba la huella.
@@ -123,6 +118,37 @@ test('el modelo municipal no cambia', async (t) => comprobarReferencia(
   { ...await caracterizarMunicipio(raiz), propias: await piezasPropias(t) },
 ));
 
+test('cada pieza tiene una ficha coherente y cabe en su presupuesto', async (t) => {
+  const { motor, datos, modelo, inmuebles } = await abrir(t);
+  const registradas = inmuebles.flatMap(i => i.piezas);
+  assert.deepEqual(registradas.toSorted(),
+    [...Object.keys(modelo.edificios), ...Object.keys(modelo.elementos)].toSorted());
+  assert.equal(new Set(inmuebles.map(i => i.ficha.id)).size, inmuebles.length, 'ID repetido');
+
+  for (const { ficha, piezas } of inmuebles) {
+    assert.match(ficha.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+    // Las sustituciones cubren sus partes; un elemento puede apoyarse en una parte que no sustituye.
+    const sustituidas = piezas.filter(p => Object.hasOwn(modelo.edificios, p));
+    if (sustituidas.length) assert.deepEqual(ficha.partes, sustituidas, ficha.id);
+    for (const parte of ficha.partes) {
+      assert.ok(datos.edificios.some(e => e.id === parte), `${ficha.id}: ${parte} no está en la escena`);
+    }
+    for (const [nombre, medida] of Object.entries(ficha.medidas)) {
+      assert.ok(Number.isFinite(medida.valor), `${ficha.id}.${nombre}`);
+      assert.ok(['verificada', 'estimada'].includes(medida.condicion), `${ficha.id}.${nombre}`);
+      assert.ok(Object.hasOwn(ficha.fuentes, medida.fuente), `${ficha.id}.${nombre}: fuente sin declarar`);
+    }
+    const triangulos = piezas.reduce((suma, pieza) => {
+      const edificio = datos.edificios.find(e => e.id === pieza);
+      const { malla } = ejecutar(motor, m => Object.hasOwn(modelo.edificios, pieza)
+        ? modelo.edificios[pieza](m, datos, edificio) : modelo.elementos[pieza](m, datos));
+      assert.ok(malla.triangulos, `${pieza} no dibuja nada`);
+      return suma + malla.triangulos;
+    }, 0);
+    assert.ok(triangulos <= ficha.maxTriangulos, `${ficha.id}: ${triangulos} de ${ficha.maxTriangulos} triángulos`);
+  }
+});
+
 test('la pieza auxiliar de la piscina admite hoy una huella desplazada 2 m', async (t) => {
   const { motor, datos, modelo } = await abrir(t);
   const movidos = conHuellaCambiada(datos, AUXILIAR);
@@ -133,7 +159,7 @@ test('la pieza auxiliar de la piscina admite hoy una huella desplazada 2 m', asy
 });
 
 test('las colisiones del modelo bloquean muros y dejan pasar por los huecos', async (t) => {
-  const { motor, datos, complejo, modelo, Paredes } = await abrir(t);
+  const { motor, datos, modelo, Paredes } = await abrir(t);
   const motorSolo = new Paredes(motor.mallaEdificios(datos).segmentos);
   const conModelo = new Paredes(motor.mallaEdificios(datos, modelo).segmentos);
   const andar = (paredes, desde, hasta) => paredes.mover(...desde, hasta[0] - desde[0], hasta[1] - desde[1], RADIO);
@@ -192,7 +218,7 @@ test('las colisiones del modelo bloquean muros y dejan pasar por los huecos', as
     assert.ok(motor.dentro(x, z, huellaDe(RUEDO)), 'Se sale del ruedo atravesando el muro');
   });
 
-  const { segmentos, plantas } = ejecutar(motor, m => complejo.entornoPlaza(m, datos)).colisiones;
+  const { segmentos, plantas } = ejecutar(motor, m => modelo.elementos.complejo(m, datos)).colisiones;
   const [red, ...vaso] = segmentos.slice(0, 5);
   const [pabellon, muroLargo, muroCorto] = plantas;
 

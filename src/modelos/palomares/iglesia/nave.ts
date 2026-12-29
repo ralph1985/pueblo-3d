@@ -1,10 +1,11 @@
 import { ShapeUtils, Vector2 } from 'three';
-import { type Malla } from '../../mundo/malla';
+import { type Malla } from '../../../mundo/malla';
 import { bloque, colorCubierta, MORTERO, pared, PIEDRA, type Plano, type Planta, SILLAR, TEJA, vertice } from './piezas';
 import { TORRE } from './torre';
+import { ficha } from './ficha';
 
 type Cubierta = Plano[][];
-const ALERO = 10.55;
+const ALERO = ficha.medidas.alero.valor;
 const CASCO: Cubierta = [
   [{ u: 0, v: 0, y: ALERO }],
   [{ u: 0, v: 0.47, y: ALERO + 15.58 * 0.47 }, { u: 0, v: -0.47, y: ALERO - 2.73 * 0.47 },

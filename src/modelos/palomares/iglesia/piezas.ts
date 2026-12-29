@@ -1,5 +1,5 @@
-import { marcoCubierta, marcoPared, type Malla, type V3 } from '../../mundo/malla';
-import { prisma, revolucion as perfil } from '../../mundo/piezas';
+import { marcoCubierta, marcoPared, type Malla, type V3 } from '../../../mundo/malla';
+import { prisma, revolucion as perfil } from '../../../mundo/piezas';
 
 export type Planta = [number, number];
 export type Plano = { u: number; v: number; y: number };
