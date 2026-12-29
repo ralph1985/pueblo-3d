@@ -139,3 +139,21 @@ Modelos experimentales en `src/modelos/belmontejo/casas.ts`, a partir de la huel
 - **Estimado:** alturas, huecos, cubiertas, chimeneas, verjas y escaleras, a ojo o sobre fotografías rectificadas.
 - **Sin evidencia:** las traseras quedan lisas o simplificadas. No se reproducen vehículos, matrículas ni números de portal.
 - **Tapias:** el módulo declara en `sinTapias` las zonas donde las fotografías muestran que no existen las tapias generadas.
+
+## Tema visual
+
+El bloque `tema` de `config.json` toma sus valores de la [web de Belmontejo](https://belmontejo.conquense.dev/), en concreto de `src/styles/tokens.less` de su repositorio, consultado en diciembre de 2026.
+
+| Claves | Token de la web |
+| --- | --- |
+| `texto`, `portada` | `--color-text` `#17333c` |
+| `principal` | `--color-action` `#14566f` |
+| `textoSuave` | `--color-text-muted` `#40575c` |
+| `fondo` | `--color-bg` `#f5f7f3` |
+| `control` | `--color-bg-subtle` `#e8eee7` |
+| `sobrePrincipal`, `accionTexto` | `--color-on-action` `#ffffff` |
+| `portadaTexto` | `--color-text-inverse` `#f8faf6` |
+| `portadaTextoSuave`, `portadaAcento` | `--color-hero-eyebrow` `#e2f0d8` |
+| `accion` | `--color-territory` `#4c6d43` |
+
+El título en Source Serif 4 de peso 700 y las esquinas de 6 px siguen la web. Todas las parejas de texto y fondo superan el contraste AA de WCAG; la más ajustada es `accionTexto` sobre `accion`, con 5,87:1. El botón verde contrasta 2,27:1 con el bloque oscuro, como en el aviso de cookies de la web: se distingue por su texto blanco. El escudo es `public/favicon.png`, con la atribución que ya figura en `creditos`.
