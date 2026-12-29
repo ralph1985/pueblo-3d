@@ -51,6 +51,8 @@ export default function CampoTutorial({ marcha, tapado, enviando, fotos, alTermi
   };
 
   useEffect(() => { setPaso(0); }, [marcha]);
+  // Foto fija al empezar el paso: si siguiera a `fotos`, nunca se vería la foto nueva.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { antes.current = { fotos, tocada: getCasa().tocada, respuestas: getCasa().respuestas }; }, [marcha, paso]);
   // La palanca y los botones se esconden con el panel del muro abierto.
   useEffect(() => { if (visible && recorrido === 'muros' && clave === 'colocar') setCasa({ muro: undefined }); }, [visible, recorrido, clave]);
@@ -62,6 +64,8 @@ export default function CampoTutorial({ marcha, tapado, enviando, fotos, alTermi
       : clave === 'tocar' ? !!muro && muro.clase !== null
       : clave === 'responder' && respuestas !== antes.current.respuestas;
     if (hecho) siguiente();
+    // `siguiente` y `terminar` cambian en cada render y solo importan cuando cambia lo observado.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, enviando, clave, tocada, fotos, muro, respuestas]);
   // La palanca se da por usada al soltarla.
   useEffect(() => {
@@ -72,6 +76,8 @@ export default function CampoTutorial({ marcha, tapado, enviando, fotos, alTermi
       else if (usada) { usada = false; siguiente(); }
     }, 100);
     return () => clearInterval(reloj);
+    // Con la misma `clave`, `siguiente` hace lo mismo; como dependencia reiniciaría el reloj en cada render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, clave]);
 
   // Al salir recoge el foco, para que el teclado y el lector de pantalla empiecen por aquí.
