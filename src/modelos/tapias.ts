@@ -1,4 +1,30 @@
-import { dentro, type Datos } from '../datos.ts';
+import { dentro, pares, type Datos } from '../datos.ts';
+import { transformarEscena, type OrigenEscena } from '../geografia.ts';
+import type { ZonaSinTapias } from './contrato';
+
+/**
+ * Lleva `sinTapias` a coordenadas de la escena. Omite las zonas ligadas a una pieza que no se acepta
+ * y las mal formadas.
+ */
+export function resolverZonas(
+  zonas: ZonaSinTapias[], origen: OrigenEscena, aceptada: (pieza: string) => boolean,
+): number[][] {
+  return zonas.flatMap((zona) => {
+    if (Array.isArray(zona)) return [zona];
+    try {
+      const trasladar = transformarEscena(zona.origen, origen);
+      const poligono = pares(zona.poligono).flatMap(([x, z]) => {
+        const [u, , v] = trasladar([x, 0, z]);
+        return [u, v];
+      });
+      if (poligono.length < 6 || !poligono.every(Number.isFinite)) throw new Error('Polígono u origen inválidos');
+      return zona.pieza !== undefined && !aceptada(zona.pieza) ? [] : [poligono];
+    } catch (error) {
+      console.warn('Zona sin tapias omitida', error);
+      return [];
+    }
+  });
+}
 
 // Quita las tapias generadas que caen en zonas donde el modelo municipal ha
 // comprobado que no existen. Parte los tramos en piezas de 1 m como máximo.
