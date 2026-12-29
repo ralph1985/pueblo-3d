@@ -22,6 +22,13 @@ export function entregar(archivo: File) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+/** La hoja de compartir del móvil o, si no la hay, una descarga. Hay que llamarla desde un toque. */
+export function compartir(archivo: File) {
+  const datos = { files: [archivo] };
+  if (!navigator.canShare?.(datos)) { entregar(archivo); return; }
+  navigator.share(datos).catch((e) => { if ((e as DOMException).name !== 'AbortError') entregar(archivo); });
+}
+
 type Modo = 'archivo' | 'sueltas' | 'descarga';
 const admite = (datos: ShareData) => !!navigator.share && !!navigator.canShare?.(datos);
 /** Chrome no comparte ZIP, pero sí imágenes y texto: se prueba con archivos de muestra. */
