@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { centrarBrujula, entrada, mirada, rumboFiable } from '../entrada';
 import type { Datos } from '../datos';
 import type { Pueblo } from '../mundo/ensamblar';
+import { discardTapClick } from '../ui/tap-click';
 import { crearCorrector } from './desvio';
 import { getCasa, setCasa } from './estado';
 import { largoInicial, muroEn, puntoDe } from './muros';
@@ -61,6 +62,7 @@ export function useMaqueta(escena: Escena | undefined, activo: boolean) {
       if (!r || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
       const visto = mirada.leer?.(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
       if (!visto?.punto) return;
+      discardTapClick();
       let [x, , z] = visto.punto;
       const enMuro = getCasa().modo === 'muro';
       if (getCasa().fotoDe) return;
