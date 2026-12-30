@@ -27,64 +27,73 @@ function ejecutar(motor, dibujar) {
   const colisiones = motor.integrarModelo(malla, 'pieza', dibujar);
   return { malla, colisiones };
 }
-const resumir = ({ malla, colisiones }) => colisiones
-  ? { estado: 'aceptada', ...resumirMalla(malla), colisiones: resumirColisiones(colisiones) }
-  : { estado: 'vacia o rechazada' };
+const resumir = ({ malla, colisiones }) =>
+  colisiones
+    ? { estado: 'aceptada', ...resumirMalla(malla), colisiones: resumirColisiones(colisiones) }
+    : { estado: 'vacia o rechazada' };
 
 // Un triángulo como texto, para restar mallas y repartirlas por zonas.
-const triangulos = ({ pos, col, asp }) => Array.from({ length: pos.length / 9 }, (_, t) =>
-  JSON.stringify([pos.slice(t * 9, t * 9 + 9), col.slice(t * 9, t * 9 + 9), asp.slice(t * 12, t * 12 + 12)]));
+const triangulos = ({ pos, col, asp }) =>
+  Array.from({ length: pos.length / 9 }, (_, t) =>
+    JSON.stringify([pos.slice(t * 9, t * 9 + 9), col.slice(t * 9, t * 9 + 9), asp.slice(t * 12, t * 12 + 12)]),
+  );
 const aMalla = (lista) => {
   const partes = lista.map(JSON.parse);
-  return Object.fromEntries(['pos', 'col', 'asp'].map((k, i) => [k, partes.flatMap(p => p[i])]));
+  return Object.fromEntries(['pos', 'col', 'asp'].map((k, i) => [k, partes.flatMap((p) => p[i])]));
 };
 function restar(todos, otros) {
   const quedan = new Map();
   for (const t of otros) quedan.set(t, (quedan.get(t) ?? 0) + 1);
-  const solo = todos.filter(t => {
+  const solo = todos.filter((t) => {
     const n = quedan.get(t);
     if (n) quedan.set(t, n - 1);
     return !n;
   });
-  assert.ok([...quedan.values()].every(n => !n), 'La variante no es un subconjunto de la escena completa');
+  assert.ok(
+    [...quedan.values()].every((n) => !n),
+    'La variante no es un subconjunto de la escena completa',
+  );
   return solo;
 }
 
 const puntos = (p) => Array.from({ length: p.length / 2 }, (_, i) => [p[i * 2], p[i * 2 + 1]]);
-const media = (lista) => [0, 1].map(k => lista.reduce((s, p) => s + p[k], 0) / lista.length);
+const media = (lista) => [0, 1].map((k) => lista.reduce((s, p) => s + p[k], 0) / lista.length);
 
 /**
  * `entornoPlaza` monta varias instalaciones en un bloque. El pabellón, el andén principal y el vaso
  * se aíslan con las propias condiciones que los omiten; el resto, por zonas en metros de escena.
  */
 function desglosarEntorno(motor, datos, entornoPlaza) {
-  const completo = ejecutar(motor, m => entornoPlaza(m, datos));
+  const completo = ejecutar(motor, (m) => entornoPlaza(m, datos));
   const todos = triangulos(completo.malla);
   const { segmentos, plantas } = completo.colisiones;
   const cuadrado = ([x, z]) => [x - 1, z - 1, x + 1, z - 1, x + 1, z + 1, x - 1, z + 1];
-  const vaso = media(segmentos.slice(1, 5).map(s => s.slice(0, 2)));
+  const vaso = media(segmentos.slice(1, 5).map((s) => s.slice(0, 2)));
   const variantes = {
     pabellon: { ...datos, edificios: [...datos.edificios, { id: 'solape', p: cuadrado(media(puntos(plantas[0]))) }] },
-    andenPrincipal: { ...datos, zonas: datos.zonas.filter(z => z.nombre !== 'Piscina municipal') },
+    andenPrincipal: { ...datos, zonas: datos.zonas.filter((z) => z.nombre !== 'Piscina municipal') },
     vaso: { ...datos, zonas: [...datos.zonas, { tipo: 'piscina', p: cuadrado(vaso) }] },
   };
-  const piezas = {}, condiciones = {};
+  const piezas = {},
+    condiciones = {};
   let resto = todos;
   for (const [nombre, variante] of Object.entries(variantes)) {
-    const sin = ejecutar(motor, m => entornoPlaza(m, variante));
+    const sin = ejecutar(motor, (m) => entornoPlaza(m, variante));
     const propios = restar(todos, triangulos(sin.malla));
     resto = restar(resto, propios);
     piezas[nombre] = resumirMalla(aMalla(propios));
     condiciones[`sin ${nombre}`] = {
       triangulos: sin.malla.triangulos,
-      segmentos: sin.colisiones.segmentos.length, plantas: sin.colisiones.plantas.length,
+      segmentos: sin.colisiones.segmentos.length,
+      plantas: sin.colisiones.plantas.length,
     };
   }
   const zonas = { padel: [366, 248.5, 378.5, 270.5], fronton: [379, 239, 395, 276], aceras: [315, 202, 380, 248.2] };
   for (const [nombre, [x0, z0, x1, z1]] of Object.entries(zonas)) {
-    const propios = resto.filter(t => {
+    const propios = resto.filter((t) => {
       const [p] = JSON.parse(t);
-      const x = (p[0] + p[3] + p[6]) / 3, z = (p[2] + p[5] + p[8]) / 3;
+      const x = (p[0] + p[3] + p[6]) / 3,
+        z = (p[2] + p[5] + p[8]) / 3;
       return x >= x0 && x <= x1 && z >= z0 && z <= z1;
     });
     resto = restar(resto, propios);
@@ -100,8 +109,8 @@ async function piezasPropias(t) {
   const { complejo: entornoPlaza, plazaCoso, ayuntamiento } = modelo.elementos;
   assert.deepEqual(Object.keys(modelo.elementos), ['complejo', 'plazaCoso', 'ayuntamiento']);
   const funciones = { entornoPlaza, plazaCoso, fachadaAyuntamiento: ayuntamiento };
-  const ejecutadas = Object.entries(funciones).map(([nombre, f]) => [nombre, ejecutar(motor, m => f(m, datos))]);
-  const fachada = (d) => resumir(ejecutar(motor, m => ayuntamiento(m, d)));
+  const ejecutadas = Object.entries(funciones).map(([nombre, f]) => [nombre, ejecutar(motor, (m) => f(m, datos))]);
+  const fachada = (d) => resumir(ejecutar(motor, (m) => ayuntamiento(m, d)));
   return {
     elementos: Object.fromEntries(ejecutadas.map(([nombre, r]) => [nombre, resumir(r)])),
     entornoPlaza: desglosarEntorno(motor, datos, entornoPlaza),
@@ -113,25 +122,31 @@ async function piezasPropias(t) {
   };
 }
 
-test('el modelo municipal no cambia', async (t) => comprobarReferencia(
-  new URL('../fixtures/modelo-palomares.json', import.meta.url),
-  { ...await caracterizarMunicipio(raiz), propias: await piezasPropias(t) },
-));
+test('el modelo municipal no cambia', async (t) =>
+  comprobarReferencia(new URL('../fixtures/modelo-palomares.json', import.meta.url), {
+    ...(await caracterizarMunicipio(raiz)),
+    propias: await piezasPropias(t),
+  }));
 
 test('cada pieza tiene una ficha coherente y cabe en su presupuesto', async (t) => {
   const { motor, datos, modelo, inmuebles } = await abrir(t);
-  const registradas = inmuebles.flatMap(i => i.piezas);
-  assert.deepEqual(registradas.toSorted(),
-    [...Object.keys(modelo.edificios), ...Object.keys(modelo.elementos)].toSorted());
-  assert.equal(new Set(inmuebles.map(i => i.ficha.id)).size, inmuebles.length, 'ID repetido');
+  const registradas = inmuebles.flatMap((i) => i.piezas);
+  assert.deepEqual(
+    registradas.toSorted(),
+    [...Object.keys(modelo.edificios), ...Object.keys(modelo.elementos)].toSorted(),
+  );
+  assert.equal(new Set(inmuebles.map((i) => i.ficha.id)).size, inmuebles.length, 'ID repetido');
 
   for (const { ficha, piezas } of inmuebles) {
     assert.match(ficha.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
     // Las sustituciones cubren sus partes; un elemento puede apoyarse en una parte que no sustituye.
-    const sustituidas = piezas.filter(p => Object.hasOwn(modelo.edificios, p));
+    const sustituidas = piezas.filter((p) => Object.hasOwn(modelo.edificios, p));
     if (sustituidas.length) assert.deepEqual(ficha.partes, sustituidas, ficha.id);
     for (const parte of ficha.partes) {
-      assert.ok(datos.edificios.some(e => e.id === parte), `${ficha.id}: ${parte} no está en la escena`);
+      assert.ok(
+        datos.edificios.some((e) => e.id === parte),
+        `${ficha.id}: ${parte} no está en la escena`,
+      );
     }
     for (const [nombre, medida] of Object.entries(ficha.medidas)) {
       assert.ok(Number.isFinite(medida.valor), `${ficha.id}.${nombre}`);
@@ -139,9 +154,12 @@ test('cada pieza tiene una ficha coherente y cabe en su presupuesto', async (t) 
       assert.ok(Object.hasOwn(ficha.fuentes, medida.fuente), `${ficha.id}.${nombre}: fuente sin declarar`);
     }
     const triangulos = piezas.reduce((suma, pieza) => {
-      const edificio = datos.edificios.find(e => e.id === pieza);
-      const { malla } = ejecutar(motor, m => Object.hasOwn(modelo.edificios, pieza)
-        ? modelo.edificios[pieza](m, datos, edificio) : modelo.elementos[pieza](m, datos));
+      const edificio = datos.edificios.find((e) => e.id === pieza);
+      const { malla } = ejecutar(motor, (m) =>
+        Object.hasOwn(modelo.edificios, pieza)
+          ? modelo.edificios[pieza](m, datos, edificio)
+          : modelo.elementos[pieza](m, datos),
+      );
       assert.ok(malla.triangulos, `${pieza} no dibuja nada`);
       return suma + malla.triangulos;
     }, 0);
@@ -152,8 +170,8 @@ test('cada pieza tiene una ficha coherente y cabe en su presupuesto', async (t) 
 test('la pieza auxiliar de la piscina admite hoy una huella desplazada 2 m', async (t) => {
   const { motor, datos, modelo } = await abrir(t);
   const movidos = conHuellaCambiada(datos, AUXILIAR);
-  const parte = movidos.edificios.find(e => e.id === AUXILIAR);
-  const { colisiones } = ejecutar(motor, m => modelo.edificios[AUXILIAR](m, movidos, parte));
+  const parte = movidos.edificios.find((e) => e.id === AUXILIAR);
+  const { colisiones } = ejecutar(motor, (m) => modelo.edificios[AUXILIAR](m, movidos, parte));
   // Comportamiento actual, no correcto: su anclaje tolera hasta 2 m y las demás piezas la rechazan.
   assert.ok(colisiones);
 });
@@ -165,18 +183,20 @@ test('las colisiones del modelo bloquean muros y dejan pasar por los huecos', as
   const andar = (paredes, desde, hasta) => paredes.mover(...desde, hasta[0] - desde[0], hasta[1] - desde[1], RADIO);
   const mas = (p, n, d) => [p[0] + n[0] * d, p[1] + n[1] * d];
   const distancia = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-  const huellaDe = (id) => datos.edificios.find(e => e.id === id).p;
+  const huellaDe = (id) => datos.edificios.find((e) => e.id === id).p;
 
   // Cara de un polígono elegida por `criterio`, con su normal hacia fuera.
   function cara(poligono, criterio) {
     const p = puntos(poligono);
     const caras = p.map((a, i) => {
-      const b = p[(i + 1) % p.length], m = media([a, b]), largo = distancia(a, b);
+      const b = p[(i + 1) % p.length],
+        m = media([a, b]),
+        largo = distancia(a, b);
       let n = [(b[1] - a[1]) / largo, (a[0] - b[0]) / largo];
       if (motor.dentro(...mas(m, n, 0.01), poligono)) n = [-n[0], -n[1]];
       return { m, n, largo };
     });
-    return caras.reduce((mejor, c) => criterio(c) > criterio(mejor) ? c : mejor);
+    return caras.reduce((mejor, c) => (criterio(c) > criterio(mejor) ? c : mejor));
   }
   // Camina de frente contra la cara y comprueba que se queda a un radio de ella.
   function choca(nombre, { m, n }, paredes = conModelo, desde = 1.5) {
@@ -190,27 +210,31 @@ test('las colisiones del modelo bloquean muros y dejan pasar por los huecos', as
   }
 
   await t.test('iglesia: pilastras de la portada y paso entre ellas', () => {
-    const cuerpo = datos.edificios.find(e => e.id === CUERPO);
-    const { plantas } = ejecutar(motor, m => modelo.edificios[CUERPO](m, datos, cuerpo)).colisiones;
+    const cuerpo = datos.edificios.find((e) => e.id === CUERPO);
+    const { plantas } = ejecutar(motor, (m) => modelo.edificios[CUERPO](m, datos, cuerpo)).colisiones;
     // La cara frontal es la más separada de las paredes de la huella.
     const alMuro = ([x, z], [ax, az], [bx, bz]) => {
-      const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)));
+      const t = Math.max(
+        0,
+        Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)),
+      );
       return Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t);
     };
     const muros = puntos(cuerpo.p);
     const lejosDeLaIglesia = (c) => Math.min(...muros.map((a, i) => alMuro(c.m, a, muros[(i + 1) % muros.length])));
-    const frentes = plantas.slice(0, 2).map(p => cara(p, lejosDeLaIglesia));
+    const frentes = plantas.slice(0, 2).map((p) => cara(p, lejosDeLaIglesia));
     for (const [i, f] of frentes.entries()) {
       choca(`pilastra ${i}`, f);
       pasa(`pilastra ${i} sin modelo`, mas(f.m, f.n, 1.5), mas(f.m, f.n, -0.6), motorSolo);
     }
-    const centro = media(frentes.map(f => f.m)), { n } = frentes[0];
+    const centro = media(frentes.map((f) => f.m)),
+      { n } = frentes[0];
     pasa('arco de la portada', mas(centro, n, 1.5), mas(centro, n, -0.9));
   });
 
   await t.test('plaza de toros, auxiliar y nave: perímetro sin huecos', () => {
     for (const id of [RUEDO, AUXILIAR, NAVE]) {
-      const lado = cara(huellaDe(id), c => c.largo);
+      const lado = cara(huellaDe(id), (c) => c.largo);
       choca(id, lado);
     }
     const centro = media(puntos(huellaDe(RUEDO)));
@@ -218,36 +242,47 @@ test('las colisiones del modelo bloquean muros y dejan pasar por los huecos', as
     assert.ok(motor.dentro(x, z, huellaDe(RUEDO)), 'Se sale del ruedo atravesando el muro');
   });
 
-  const { segmentos, plantas } = ejecutar(motor, m => modelo.elementos.complejo(m, datos)).colisiones;
+  const { segmentos, plantas } = ejecutar(motor, (m) => modelo.elementos.complejo(m, datos)).colisiones;
   const [red, ...vaso] = segmentos.slice(0, 5);
   const [pabellon, muroLargo, muroCorto] = plantas;
 
   await t.test('pabellón y vaso pequeño bloquean', () => {
-    const lado = cara(pabellon, c => c.largo);
+    const lado = cara(pabellon, (c) => c.largo);
     choca('pabellón', lado);
     pasa('pabellón sin modelo', mas(lado.m, lado.n, 1.5), mas(lado.m, lado.n, -0.6), motorSolo);
-    const borde = cara(vaso.flatMap(s => s.slice(0, 2)), c => c.largo);
+    const borde = cara(
+      vaso.flatMap((s) => s.slice(0, 2)),
+      (c) => c.largo,
+    );
     choca('vaso', borde);
     pasa('vaso sin modelo', mas(borde.m, borde.n, 1.5), mas(borde.m, borde.n, -0.6), motorSolo);
   });
 
   await t.test('frontón: muros en L y lado abierto', () => {
-    const [p2, p3] = puntos(muroLargo), [p1] = puntos(muroCorto);
+    const [p2, p3] = puntos(muroLargo),
+      [p1] = puntos(muroCorto);
     const p0 = [p1[0] + p3[0] - p2[0], p1[1] + p3[1] - p2[1]];
     const centro = media([p0, p1, p2, p3]);
     const haciaLaPista = (c) => -distancia(c.m, centro);
-    for (const [nombre, muro] of [['muro largo', muroLargo], ['muro corto', muroCorto]]) {
+    for (const [nombre, muro] of [
+      ['muro largo', muroLargo],
+      ['muro corto', muroCorto],
+    ]) {
       const f = cara(muro, haciaLaPista);
       choca(nombre, f);
       pasa(`${nombre} sin modelo`, mas(f.m, f.n, 1.5), mas(f.m, f.n, -0.6), motorSolo);
     }
-    const abierto = cara([p0, p1, p2, p3].flat(), c => distancia(c.m, media([p3, p0])) < 0.01 ? 1 : 0);
+    const abierto = cara([p0, p1, p2, p3].flat(), (c) => (distancia(c.m, media([p3, p0])) < 0.01 ? 1 : 0));
     pasa('entrada por el lado abierto', mas(abierto.m, abierto.n, 2), centro);
   });
 
   await t.test('pádel: la red corta la pista y se rodea por su extremo', () => {
-    const a = red.slice(0, 2), b = red.slice(2), largo = distancia(a, b);
-    const u = [(b[0] - a[0]) / largo, (b[1] - a[1]) / largo], n = [-u[1], u[0]], m = media([a, b]);
+    const a = red.slice(0, 2),
+      b = red.slice(2),
+      largo = distancia(a, b);
+    const u = [(b[0] - a[0]) / largo, (b[1] - a[1]) / largo],
+      n = [-u[1], u[0]],
+      m = media([a, b]);
     choca('red', { m, n });
     pasa('red sin modelo', mas(m, n, 1.5), mas(m, n, -0.6), motorSolo);
     const fuera = mas(b, u, 1);

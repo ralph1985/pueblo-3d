@@ -17,10 +17,22 @@ test('la lista de config.json solo admite nombres limpios y sin repetir', () => 
   assert.deepEqual(validarColaboradores(buena), buena);
   assert.deepEqual(validarColaboradores([]), []);
   const malas = [
-    null, 'Vecina', {}, [4], [null], [''], [' Vecina'], ['Vecina  Inventada'], ['Vecina\nInventada'], ['<b>Vecina</b>'],
-    ['a'.repeat(LARGO_NOMBRE + 1)], ['Vecina', 'vecina'], Array.from({ length: 301 }, (_, i) => `Vecina ${i}`),
+    null,
+    'Vecina',
+    {},
+    [4],
+    [null],
+    [''],
+    [' Vecina'],
+    ['Vecina  Inventada'],
+    ['Vecina\nInventada'],
+    ['<b>Vecina</b>'],
+    ['a'.repeat(LARGO_NOMBRE + 1)],
+    ['Vecina', 'vecina'],
+    Array.from({ length: 301 }, (_, i) => `Vecina ${i}`),
   ];
-  for (const mala of malas) assert.throws(() => validarColaboradores(mala), /config\.json "colaboradores"/, JSON.stringify(mala));
+  for (const mala of malas)
+    assert.throws(() => validarColaboradores(mala), /config\.json "colaboradores"/, JSON.stringify(mala));
 });
 
 test('se ordenan como en español, sin cambiar la lista', () => {

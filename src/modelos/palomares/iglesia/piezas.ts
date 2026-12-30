@@ -25,8 +25,18 @@ export function bloque(m: Malla, [u, v]: Planta, ancho: number, fondo: number, y
 
 export const aparejo = marcoPared;
 
-export function pared(m: Malla, a: Planta, b: Planta, abajo: number, arribaA: number, arribaB: number, c: string, tipo = 2) {
-  const p = vertice(a, abajo), q = vertice(b, abajo);
+export function pared(
+  m: Malla,
+  a: Planta,
+  b: Planta,
+  abajo: number,
+  arribaA: number,
+  arribaB: number,
+  c: string,
+  tipo = 2,
+) {
+  const p = vertice(a, abajo),
+    q = vertice(b, abajo);
   aparejo(m, p, q, tipo);
   m.quad(p, q, vertice(b, arribaB), vertice(a, arribaA), c);
   m.marco = null;
@@ -39,6 +49,7 @@ export function revolucion(m: Malla, centro: Planta, perfilVertical: [number, nu
 
 export function colorCubierta(m: Malla, plano: Plano) {
   const [x, , z] = vertice([0, 0], 0);
-  const gx = a * plano.u + b * plano.v, gz = b * plano.u - a * plano.v;
+  const gx = a * plano.u + b * plano.v,
+    gz = b * plano.u - a * plano.v;
   marcoCubierta(m, x, z, gx, gz, a, b);
 }

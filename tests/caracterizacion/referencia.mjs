@@ -14,20 +14,25 @@ export function diferencias(antes, ahora, ruta = '', salida = []) {
       diferencias(antes[k], ahora[k], ruta ? `${ruta}.${k}` : k, salida);
     }
   } else {
-    const texto = (v) => v === undefined ? '(no existe)' : JSON.stringify(v).slice(0, 120);
+    const texto = (v) => (v === undefined ? '(no existe)' : JSON.stringify(v).slice(0, 120));
     salida.push(`${ruta}: ${texto(antes)} -> ${texto(ahora)}`);
   }
   return salida;
 }
 
 // JSON indentado, con las listas de valores simples en una línea.
-const formatear = (valor) => JSON.stringify(valor, null, 2)
-  .replace(/\[[^[\]{}]*\]/g, lista => lista.replace(/\n\s*/g, ' ').replace(/^\[ /, '[').replace(/ \]$/, ']'));
+const formatear = (valor) =>
+  JSON.stringify(valor, null, 2).replace(/\[[^[\]{}]*\]/g, (lista) =>
+    lista.replace(/\n\s*/g, ' ').replace(/^\[ /, '[').replace(/ \]$/, ']'),
+  );
 
 function revision(cwd) {
   try {
     const git = (...a) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    return { sha: git('rev-parse', 'HEAD'), conCambios: git('status', '--porcelain', '--', 'src', 'config.json', 'public/data') !== '' };
+    // Las rutas vigiladas son relativas a la raíz, no a la carpeta de la referencia.
+    const raiz = git('rev-parse', '--show-toplevel');
+    const cambios = git('-C', raiz, 'status', '--porcelain', '--', 'src', 'config.json', 'public/data');
+    return { sha: git('rev-parse', 'HEAD'), conCambios: cambios !== '' };
   } catch {
     return null;
   }

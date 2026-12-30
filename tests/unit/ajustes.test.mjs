@@ -8,7 +8,11 @@ const leer = (texto) => leerAjustes(new URLSearchParams(texto));
 test('la dirección fija los ajustes de partida e ignora lo que no conoce', () => {
   const todo = Object.fromEntries(EFECTOS.map((e) => [e, true]));
   assert.deepEqual(leer(''), { calidad: 'automatica', hora: null, efectos: todo });
-  assert.deepEqual(leer('calidad=normal&hora=21:30&sin=nubes,relieve,inventado'), { calidad: 'normal', hora: 21.5, efectos: { ...todo, nubes: false, relieve: false } });
+  assert.deepEqual(leer('calidad=normal&hora=21:30&sin=nubes,relieve,inventado'), {
+    calidad: 'normal',
+    hora: 21.5,
+    efectos: { ...todo, nubes: false, relieve: false },
+  });
   assert.deepEqual(leer('calidad=altisima&hora=99&sin='), { calidad: 'automatica', hora: null, efectos: todo });
 });
 
@@ -17,8 +21,14 @@ test('la calidad baja quita todos los efectos sin olvidar cuáles se querían', 
   assert.ok(EFECTOS.every((e) => !conEfecto(a, e)));
   assert.deepEqual(recorteBase(a, false), { dpr: 1, sombras: false, oclusion: false, hierba: false });
   const normal = { ...a, calidad: 'normal' };
-  assert.deepEqual(EFECTOS.filter((e) => !conEfecto(normal, e)), ['hierba']);
-  assert.deepEqual([true, false].map((t) => recorteBase(normal, t).dpr), [1.5, 2]);
+  assert.deepEqual(
+    EFECTOS.filter((e) => !conEfecto(normal, e)),
+    ['hierba'],
+  );
+  assert.deepEqual(
+    [true, false].map((t) => recorteBase(normal, t).dpr),
+    [1.5, 2],
+  );
 });
 
 test('cambiar un ajuste descarta el recorte automático y parte de lo pedido', () => {
@@ -47,5 +57,8 @@ test('la barra de la hora sigue al sol del lugar y del día', () => {
     return [1, 3, 5].reduce((s, i) => s + parseInt(c.slice(i, i + 2), 16), 0);
   };
   assert.ok(brillo('2026-12-21', 13) > 2 * brillo('2026-12-21', 2));
-  assert.ok(brillo('2026-06-21', 20) > 1.5 * brillo('2026-12-21', 20), 'a las ocho, en junio es de día y en diciembre no');
+  assert.ok(
+    brillo('2026-06-21', 20) > 1.5 * brillo('2026-12-21', 20),
+    'a las ocho, en junio es de día y en diciembre no',
+  );
 });

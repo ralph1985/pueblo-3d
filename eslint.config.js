@@ -1,12 +1,22 @@
 // Solo reglas que detectan errores. El estilo y el formato no son cosa de ESLint.
-import js from '@eslint/js'
-import { defineConfig, globalIgnores } from 'eslint/config'
-import hooks from 'eslint-plugin-react-hooks'
-import globals from 'globals'
-import tseslint from 'typescript-eslint'
+import js from '@eslint/js';
+import { defineConfig, globalIgnores } from 'eslint/config';
+import hooks from 'eslint-plugin-react-hooks';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['dist/', '.playwright-dist/', 'public/', 'data/', 'playwright-report/', 'test-results/', '.venv/']),
+  globalIgnores([
+    'dist/',
+    '.playwright-dist/',
+    '.capturas-dist/',
+    'capturas/',
+    'public/',
+    'data/',
+    'playwright-report/',
+    'test-results/',
+    '.venv/',
+  ]),
   js.configs.recommended,
   { files: ['**/*.{js,mjs}'], languageOptions: { globals: globals.node } },
   {
@@ -34,8 +44,19 @@ export default defineConfig(
   },
   {
     // Deuda: estas pruebas leen las sondas que el visor cuelga de `window` y del canvas, que no tienen tipos.
-    files: ['ajustes', 'calidad', 'campo-envio', 'campo-muro', 'campo-tutorial', 'campo', 'notas', 'panel', 'portada', 'visor', 'visual']
-      .map((nombre) => `tests/e2e/${nombre}.spec.ts`),
+    files: [
+      'ajustes',
+      'calidad',
+      'campo-envio',
+      'campo-muro',
+      'campo-tutorial',
+      'campo',
+      'notas',
+      'panel',
+      'portada',
+      'visor',
+      'visual',
+    ].map((nombre) => `tests/e2e/${nombre}.spec.ts`),
     rules: { '@typescript-eslint/no-explicit-any': 'off' },
   },
   {
@@ -43,4 +64,4 @@ export default defineConfig(
     files: ['tests/e2e/portada.spec.ts', 'tests/e2e/visor.spec.ts'],
     rules: { '@typescript-eslint/no-unsafe-function-type': 'off' },
   },
-)
+);

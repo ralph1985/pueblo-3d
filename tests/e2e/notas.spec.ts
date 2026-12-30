@@ -6,14 +6,20 @@ test('las notas se guardan en el navegador, con la vista y sin mover al jugador'
   test.skip(!pending, 'usa la escena mínima');
   await instalarFixture(page);
   const externas: string[] = [];
-  page.on('request', (r) => { if (r.method() !== 'GET') externas.push(r.url()); });
+  page.on('request', (r) => {
+    if (r.method() !== 'GET') externas.push(r.url());
+  });
   await page.goto(`${scene}/?go`);
   await expect(page.getByRole('button', { name: 'Abrir plano' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Nota/ })).toHaveCount(0);
 
   await page.goto(`${scene}/?go&notas`);
   await expect(page.getByRole('button', { name: /^Nota/ })).toBeVisible();
-  const lugar = () => page.evaluate(() => { const { x, z } = (window as any).__jugador; return [x, z]; });
+  const lugar = () =>
+    page.evaluate(() => {
+      const { x, z } = (window as any).__jugador;
+      return [x, z];
+    });
   await expect.poll(() => page.evaluate(() => !!(window as any).__jugador)).toBe(true);
   const antes = await lugar();
   await page.keyboard.press('n');
@@ -36,6 +42,31 @@ test('en el móvil, arrastrar desde un botón mira sin pulsarlo y «Atrás» vue
   const context = await browser.newContext(devices['iPhone 13']);
   try {
     const page = await context.newPage();
+    // Sonda: los últimos eventos, por si falla el toque en «Abrir plano» (pasó una vez en CI, sin reproducir).
+    await page.addInitScript(() => {
+      const w = window as any,
+        vistos: [Event, number][] = [];
+      for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'click'])
+        addEventListener(
+          t,
+          (e) => {
+            vistos.push([e, performance.now()]);
+            if (vistos.length > 12) vistos.shift();
+          },
+          true,
+        );
+      // `anulado` en un clic: aún estaba puesto el descarte posterior a un arrastre.
+      w.__sonda = () =>
+        vistos.map(([e, atendido]) => ({
+          tipo: e.type,
+          creado: Math.round(e.timeStamp),
+          atendido: Math.round(atendido),
+          anulado: e.defaultPrevented,
+          en:
+            (e.target as Element).closest('button, [role=button]')?.getAttribute('class') ??
+            (e.target as Element).tagName,
+        }));
+    });
     await instalarFixture(page);
     await page.goto(`${scene}/`);
     await page.getByRole('button', { name: /^Bajar a la calle$/ }).tap();
@@ -43,27 +74,38 @@ test('en el móvil, arrastrar desde un botón mira sin pulsarlo y «Atrás» vue
     await expect(boton).toBeVisible();
     const caja = (await boton.boundingBox())!;
     const cdp = await context.newCDPSession(page);
-    const x = caja.x + caja.width / 2, y = caja.y + caja.height / 2;
+    const x = caja.x + caja.width / 2,
+      y = caja.y + caja.height / 2;
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
-    for (const d of [15, 40, 70]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - d, y, id: 1 }] });
+    for (const d of [15, 40, 70])
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - d, y, id: 1 }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect(boton).toBeVisible();
     await expect.poll(() => page.evaluate(() => localStorage.getItem('pueblo-mira'))).toBe('1');
     // Desde «Ajustes» tampoco se abre el panel al arrastrar.
     const ajustes = page.getByRole('button', { name: 'Ajustes', exact: true });
     const otra = (await ajustes.boundingBox())!;
-    const ax = otra.x + otra.width / 2, ay = otra.y + otra.height / 2;
+    const ax = otra.x + otra.width / 2,
+      ay = otra.y + otra.height / 2;
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: ax, y: ay, id: 1 }] });
-    for (const d of [15, 40, 70]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: ax - d, y: ay, id: 1 }] });
+    for (const d of [15, 40, 70])
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: ax - d, y: ay, id: 1 }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect(page.getByRole('dialog')).toHaveCount(0);
     // Tras un arrastre, el visor descarta los clics durante 60 ms: nadie toca tan rápido, pero la prueba sí.
     await page.evaluate(() => new Promise((r) => setTimeout(r, 100)));
     await page.getByRole('button', { name: 'Abrir plano' }).tap();
-    await expect(page.getByRole('button', { name: 'Cerrar plano' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Cerrar plano' }))
+      .toBeVisible()
+      .catch(async (error) => {
+        console.log('Eventos antes del fallo:', await page.evaluate(() => (window as any).__sonda()));
+        throw error;
+      });
     await page.goBack();
     await expect(page.getByRole('button', { name: 'Abrir plano' })).toBeVisible();
     await page.goBack();
     await expect(page.getByRole('button', { name: /^Continuar$/ })).toBeVisible();
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });

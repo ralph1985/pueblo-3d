@@ -1,0 +1,18 @@
+# Solo se formatea el código: TypeScript, JavaScript y CSS.
+*.md
+*.json
+*.yml
+*.yaml
+*.html
+*.toml
+
+public/
+data/
+tests/fixtures/
+dist/
+.playwright-dist/
+.capturas-dist/
+capturas/
+playwright-report/
+test-results/
+.venv/

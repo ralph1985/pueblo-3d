@@ -4,6 +4,12 @@ Historia de Pueblo 3D contada para quien lo visita. La versión 1.0.0 es el proy
 
 ## [Sin publicar]
 
+## [2.10.1] - 2026-12-30
+### Corregido
+- En el modo campo, un lote que se está preparando ya no puede incluir una foto o una respuesta que borres mientras tanto.
+- En el modo campo, dos toques seguidos ya no anotan dos veces el mismo sitio, la misma respuesta sobre un muro ni la misma foto.
+- En el modo campo, la foto de un sitio cuya respuesta se quita ya no aparece como «Muro».
+
 ## [2.10.0] - 2026-12-29
 ### Añadido
 - La maqueta de cada pueblo puede vestirse con sus colores, su letra y su escudo, como su web, y enlazar con ella desde la portada y los ajustes.

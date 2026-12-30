@@ -8,7 +8,10 @@ async function abrir(page: Page, query = 'modelo=original') {
 }
 
 async function esperarEstado(page: Page, listo: boolean) {
-  const entrar = page.getByRole('button', { name: listo ? 'Bajar a la calle' : 'No se ha podido cargar el pueblo', exact: true });
+  const entrar = page.getByRole('button', {
+    name: listo ? 'Bajar a la calle' : 'No se ha podido cargar el pueblo',
+    exact: true,
+  });
   await expect(entrar).toBeVisible();
   if (listo) await expect(entrar).toBeEnabled();
   else await expect(entrar).toBeDisabled();
@@ -25,7 +28,7 @@ test('la escena base correcta llega a la interfaz y conserva sus atribuciones', 
 test('una escena base ausente deja el estado de error visible', async ({ page }) => {
   test.skip(!pending, 'solo se aplica al fixture de la rama común');
   await instalarFixture(page);
-  await page.route('**/data/pueblo.json', route => route.fulfill({ status: 404 }));
+  await page.route('**/data/pueblo.json', (route) => route.fulfill({ status: 404 }));
   await page.goto(`${scene}/?modelo=original`);
   await esperarEstado(page, false);
 });
@@ -33,7 +36,7 @@ test('una escena base ausente deja el estado de error visible', async ({ page })
 test('una escena base truncada deja el estado de error visible', async ({ page }) => {
   test.skip(!pending, 'solo se aplica al fixture de la rama común');
   await instalarFixture(page);
-  await page.route('**/data/terreno.bin', route => route.fulfill({ body: Buffer.alloc(fin - 1) }));
+  await page.route('**/data/terreno.bin', (route) => route.fulfill({ body: Buffer.alloc(fin - 1) }));
   await page.goto(`${scene}/?modelo=original`);
   await esperarEstado(page, false);
 });
@@ -41,9 +44,14 @@ test('una escena base truncada deja el estado de error visible', async ({ page }
 test('una escena de otro municipio deja el estado de error visible', async ({ page }) => {
   test.skip(!pending, 'solo se aplica al fixture de la rama común');
   await instalarFixture(page);
-  await page.route('**/data/pueblo.json', route => route.fulfill({ json: {
-    ...escenaPrueba, origen: { ...escenaPrueba.origen, nombre: 'Otro municipio' },
-  } }));
+  await page.route('**/data/pueblo.json', (route) =>
+    route.fulfill({
+      json: {
+        ...escenaPrueba,
+        origen: { ...escenaPrueba.origen, nombre: 'Otro municipio' },
+      },
+    }),
+  );
   await page.goto(`${scene}/?modelo=original`);
   await esperarEstado(page, false);
 });
@@ -52,7 +60,7 @@ test('los recursos opcionales fallidos no bloquean la escena base', async ({ pag
   test.skip(!pending, 'solo se aplica al fixture de la rama común');
   await instalarFixture(page);
   const opcionales: string[] = [];
-  await page.route('**/data/fixture-*.json', async route => {
+  await page.route('**/data/fixture-*.json', async (route) => {
     opcionales.push(new URL(route.request().url()).pathname.split('/').at(-1)!);
     await route.fulfill({ status: 404 });
   });
@@ -65,7 +73,7 @@ test('los modos de URL seleccionan los recursos opcionales observables', async (
   test.skip(!pending, 'solo se aplica al fixture de la rama común');
   await instalarFixture(page);
   const opcionales: string[] = [];
-  await page.route('**/data/fixture-*.json', async route => {
+  await page.route('**/data/fixture-*.json', async (route) => {
     opcionales.push(new URL(route.request().url()).pathname.split('/').at(-1)!);
     await route.fulfill({ status: 404 });
   });

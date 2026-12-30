@@ -5,7 +5,7 @@ import { orientar } from '../../src/brujula/orientacion.ts';
 
 const mirada = (...angulos) => {
   const e = new Euler().setFromQuaternion(orientar(...angulos), 'YXZ');
-  return [e.y, e.x, e.z].map((r) => Math.round(r * 180 / Math.PI) + 0);
+  return [e.y, e.x, e.z].map((r) => Math.round((r * 180) / Math.PI) + 0);
 };
 
 test('vertical y hacia el norte mira al frente', () => assert.deepEqual(mirada(0, 90, 0, 0), [0, 0, 0]));

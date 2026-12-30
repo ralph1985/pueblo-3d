@@ -1,13 +1,27 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { enEscena, largoDe, largoInicial, lineaDe, muroEn, puntoDe, respuestaEn, retoque, sinMuros, trozo, zonasSinTapias } from '../../src/campo/muros.ts';
+import {
+  enEscena,
+  largoDe,
+  largoInicial,
+  lineaDe,
+  muroEn,
+  puntoDe,
+  respuestaEn,
+  retoque,
+  sinMuros,
+  trozo,
+  zonasSinTapias,
+} from '../../src/campo/muros.ts';
 import { geoDe, respuestasDelEnvio } from '../../src/campo/respuestas.ts';
 import { documentoLote } from '../../src/campo/lote.ts';
 import { despejarTapias } from '../../src/modelos/tapias.ts';
 
 const origen = { nombre: 'Prueba', lat: 40, lon: -2, alt: 0 };
 // Un muro largo en ángulo, otro paralelo a un metro y otro que lo cruza.
-const largo = [0, 0, 20, 0, 20, 10], paralelo = [0, 1, 20, 1], cruzado = [10, -5, 10, 5];
+const largo = [0, 0, 20, 0, 20, 10],
+  paralelo = [0, 1, 20, 1],
+  cruzado = [10, -5, 10, 5];
 const tapias = [largo, paralelo, cruzado];
 const total = (ts) => ts.reduce((n, t) => n + largoDe(t), 0);
 
@@ -39,10 +53,16 @@ test('la zona de sinTapias quita ese trozo y nada más, aunque cambie el índice
   const salida = despejarTapias({ tapias: nuevas, tapiaTipos: [] }, zonasSinTapias(linea)).tapias;
   assert.ok(Math.abs(total(nuevas) - total(salida) - 3) <= 1, `${total(nuevas) - total(salida)}`);
   for (const intacto of [paralelo, cruzado]) {
-    assert.equal(salida.filter((t) => t[1] === intacto[1] && t[0] === intacto[0]).reduce((n, t) => n + largoDe(t), 0), largoDe(intacto));
+    assert.equal(
+      salida.filter((t) => t[1] === intacto[1] && t[0] === intacto[0]).reduce((n, t) => n + largoDe(t), 0),
+      largoDe(intacto),
+    );
   }
   // Si el muro ya no está, no se borra ningún otro.
-  assert.equal(total(despejarTapias({ tapias: [paralelo, cruzado] }, zonasSinTapias(linea)).tapias), total([paralelo, cruzado]));
+  assert.equal(
+    total(despejarTapias({ tapias: [paralelo, cruzado] }, zonasSinTapias(linea)).tapias),
+    total([paralelo, cruzado]),
+  );
 });
 
 test('las coordenadas sobreviven a un cambio de origen', () => {
@@ -59,8 +79,14 @@ test('el retoque apunta al centro del trozo', () => {
 
 test('solo se esconde lo marcado como «No existe»', () => {
   const muro = (respuesta, clase, linea) => ({ tipo: 'muro', respuesta, clase, linea });
-  const s = sinMuros([muro('no-existe', 'tapia', [6, 0, 14, 0]), muro('no-existe', 'contencion', [3, 4]), muro('no-existe', null, [9, 9]),
-    muro('distinto', 'tapia', [0, 1, 3, 1]), muro('falta', null, [1, 1]), { tipo: 'punto' }]);
+  const s = sinMuros([
+    muro('no-existe', 'tapia', [6, 0, 14, 0]),
+    muro('no-existe', 'contencion', [3, 4]),
+    muro('no-existe', null, [9, 9]),
+    muro('distinto', 'tapia', [0, 1, 3, 1]),
+    muro('falta', null, [1, 1]),
+    { tipo: 'punto' },
+  ]);
   assert.deepEqual(s, { zonas: zonasSinTapias([6, 0, 14, 0]), contencion: [[3, 4, 1.5]] });
   assert.deepEqual(puntoDe(largo, 10), [9.99, 0]);
 });
@@ -74,7 +100,10 @@ test('una respuesta se vuelve a encontrar al tocar el mismo trozo', () => {
 
 test('una respuesta con foto pendiente solo va con su foto', () => {
   const respuestas = [{ id: 'sola' }, { id: 'con' }, { id: 'vieja', compartida: 'x' }];
-  const fotos = [{ id: 'f1', respuesta: 'con' }, { id: 'f2', respuesta: 'con' }];
+  const fotos = [
+    { id: 'f1', respuesta: 'con' },
+    { id: 'f2', respuesta: 'con' },
+  ];
   const ids = (e, todas) => respuestasDelEnvio(respuestas, fotos, e, todas).map((r) => r.id);
   assert.deepEqual(ids([{ id: 'f1' }]), ['sola']);
   assert.deepEqual(ids(fotos), ['sola', 'con']);

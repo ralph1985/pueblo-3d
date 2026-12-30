@@ -45,7 +45,11 @@ test('se abre y se cierra con el botón, la O y Escape, y devuelve el foco', asy
 
 test('elegir modo cierra el panel', async ({ page }) => {
   await abrir(page);
-  for (const [modo, texto] of [[/^Vista aérea/, /Bajar a la calle/], [/^Dron/, /Bajar a la calle/], ['A pie', /Vista aérea/]] as const) {
+  for (const [modo, texto] of [
+    [/^Vista aérea/, /Bajar a la calle/],
+    [/^Dron/, /Bajar a la calle/],
+    ['A pie', /Vista aérea/],
+  ] as const) {
     await boton(page).click();
     await opcion(page, modo).click();
     await expect(panel(page)).toHaveCount(0);
@@ -56,15 +60,20 @@ test('elegir modo cierra el panel', async ({ page }) => {
   }
 });
 
-const escena = (page: Page) => page.evaluate(() => {
-  const nombres = new Set<string>();
-  let sombra = false, luz = '';
-  (window as any).__escena?.traverse((o: any) => {
-    nombres.add(o.name);
-    if (o.isDirectionalLight) { sombra = o.castShadow; luz = `${o.intensity.toFixed(3)} ${o.color.getHexString()}`; }
+const escena = (page: Page) =>
+  page.evaluate(() => {
+    const nombres = new Set<string>();
+    let sombra = false,
+      luz = '';
+    (window as any).__escena?.traverse((o: any) => {
+      nombres.add(o.name);
+      if (o.isDirectionalLight) {
+        sombra = o.castShadow;
+        luz = `${o.intensity.toFixed(3)} ${o.color.getHexString()}`;
+      }
+    });
+    return { sombra, luz, matas: nombres.has('matas') };
   });
-  return { sombra, luz, matas: nombres.has('matas') };
-});
 
 test('la hora y la calidad cambian en marcha, sin recrear el lienzo', async ({ page }) => {
   await abrir(page, 'perf&go&calidad=normal&hora=12');
@@ -116,20 +125,32 @@ test('en el móvil es una hoja inferior, se desplaza sin mover la vista y «Atr�
     expect(caja.height).toBeLessThanOrEqual(alto / 2 + 1);
     expect(caja.y + caja.height).toBeGreaterThanOrEqual(alto - 1);
     const cdp = await context.newCDPSession(page);
-    const x = caja.x + caja.width * 0.8, y = caja.y + caja.height - 30;
+    const x = caja.x + caja.width * 0.8,
+      y = caja.y + caja.height - 30;
     const tocar = (type: 'touchStart' | 'touchMove' | 'touchEnd', alto?: number) =>
       cdp.send('Input.dispatchTouchEvent', { type, touchPoints: alto === undefined ? [] : [{ x, y: alto, id: 1 }] });
     await tocar('touchStart', y);
     // Con pausas: de golpe, el navegador no lo toma por un desplazamiento.
-    for (let d = 10; d <= 150; d += 10) { await tocar('touchMove', y - d); await page.waitForTimeout(30); }
+    for (let d = 10; d <= 150; d += 10) {
+      await tocar('touchMove', y - d);
+      await page.waitForTimeout(30);
+    }
     await tocar('touchEnd');
-    await expect.poll(() => panel(page).locator('.ajustes-cuerpo').evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+    await expect
+      .poll(() =>
+        panel(page)
+          .locator('.ajustes-cuerpo')
+          .evaluate((e) => e.scrollTop),
+      )
+      .toBeGreaterThan(0);
     expect(await page.evaluate(() => localStorage.getItem('pueblo-mira'))).toBeNull();
     await expect(opcion(page, 'Cerrar ajustes')).toBeInViewport();
     await page.goBack();
     await expect(panel(page)).toHaveCount(0);
     await expect(boton(page)).toBeVisible();
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('Novedades enseña la última versión y Créditos las fuentes con su licencia', async ({ page }) => {
@@ -150,8 +171,13 @@ test('Novedades enseña la última versión y Créditos las fuentes con su licen
   await expect(opcion(page, 'Novedades')).toBeFocused();
 
   await opcion(page, 'Créditos').click();
-  await expect(panel(page).getByRole('listitem').filter({ hasText: 'Fuente de prueba' })).toContainText('Sin licencia publicada');
-  await expect(panel(page).getByRole('link', { name: 'Proyecto original de noentiendox' })).toHaveAttribute('href', 'https://github.com/noentiendox/pueblo-3d');
+  await expect(panel(page).getByRole('listitem').filter({ hasText: 'Fuente de prueba' })).toContainText(
+    'Sin licencia publicada',
+  );
+  await expect(panel(page).getByRole('link', { name: 'Proyecto original de noentiendox' })).toHaveAttribute(
+    'href',
+    'https://github.com/noentiendox/pueblo-3d',
+  );
   await opcion(page, 'Volver a los ajustes').click();
   await expect(opcion(page, 'Créditos')).toBeFocused();
 

@@ -4,7 +4,12 @@ import { useSyncExternalStore } from 'react';
 export function crearAlmacen<T extends object>(inicial: T) {
   let actual = inicial;
   const oyentes = new Set<() => void>();
-  const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f); }; };
+  const suscribir = (f: () => void) => {
+    oyentes.add(f);
+    return () => {
+      oyentes.delete(f);
+    };
+  };
   return {
     leer: () => actual,
     /** Cambia solo lo indicado. Si queda igual, no avisa. */

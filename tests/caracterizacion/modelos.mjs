@@ -11,14 +11,26 @@ import { caja, huella, redondear, resumirColisiones, resumirMalla, unir } from '
 export async function abrirMotor(raiz) {
   const server = await createServer({
     root: raiz instanceof URL ? fileURLToPath(raiz) : raiz,
-    configFile: false, server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'silent',
+    configFile: false,
+    server: { middlewareMode: true, ws: false },
+    appType: 'custom',
+    logLevel: 'silent',
     optimizeDeps: { noDiscovery: true },
   });
   const cargar = (ruta) => server.ssrLoadModule(ruta);
   try {
     const motor = {};
-    for (const ruta of ['datos', 'geografia', 'lidar', 'preparar-escena', 'mundo/edificios', 'mundo/malla',
-      'modelos/geometria', 'modelos/tapias']) Object.assign(motor, await cargar(`/src/${ruta}.ts`));
+    for (const ruta of [
+      'datos',
+      'geografia',
+      'lidar',
+      'preparar-escena',
+      'mundo/edificios',
+      'mundo/malla',
+      'modelos/geometria',
+      'modelos/tapias',
+    ])
+      Object.assign(motor, await cargar(`/src/${ruta}.ts`));
     return { motor, cargar, cerrar: () => server.close() };
   } catch (error) {
     await server.close();
@@ -37,7 +49,7 @@ export async function cargarMunicipio(motor, raiz) {
   if (municipio.modeloLidar) {
     datos.partesLidar = motor.validarModeloLidar(await leer(`public/data/${municipio.modeloLidar}`), json).partes;
   }
-  const inventario = municipio.inventarioEdificios && await leer(`public/data/${municipio.inventarioEdificios}`);
+  const inventario = municipio.inventarioEdificios && (await leer(`public/data/${municipio.inventarioEdificios}`));
   return { municipio, datos, inventario };
 }
 
@@ -52,36 +64,46 @@ function ejecutar(motor, id, dibujar) {
   try {
     colisiones = motor.integrarModelo(destino, id, (malla) => {
       emitida = malla;
-      try { return devuelto = dibujar(malla); } catch (error) { fallo = error; throw error; }
+      try {
+        return (devuelto = dibujar(malla));
+      } catch (error) {
+        fallo = error;
+        throw error;
+      }
     });
   } finally {
     console.warn = aviso;
   }
-  if (colisiones) return { resumen: { estado: 'aceptada', ...resumirMalla(destino), colisiones: resumirColisiones(colisiones) }, pos: destino.pos };
+  if (colisiones)
+    return {
+      resumen: { estado: 'aceptada', ...resumirMalla(destino), colisiones: resumirColisiones(colisiones) },
+      pos: destino.pos,
+    };
   const estado = fallo ? 'lanza' : devuelto === false ? 'rechaza' : emitida.triangulos ? 'invalida' : 'vacia';
   const motivo = fallo?.message ?? avisos[0]?.[1]?.message;
   return { resumen: { estado, ...(motivo && { motivo }) }, pos: [] };
 }
 
-function ejecutarPiezas(motor, modelo, datos) {
+export function ejecutarPiezas(motor, modelo, datos) {
   const edificios = {};
   for (const id of Object.keys(modelo.edificios ?? {}).sort()) {
-    const edificio = datos.edificios.find(e => e.id === id);
+    const edificio = datos.edificios.find((e) => e.id === id);
     edificios[id] = edificio
-      ? ejecutar(motor, id, m => modelo.edificios[id](m, { ...datos }, edificio))
+      ? ejecutar(motor, id, (m) => modelo.edificios[id](m, { ...datos }, edificio))
       : { resumen: { estado: 'ausente' }, pos: [] };
   }
-  const correr = (nombre, dibujar) => ejecutar(motor, nombre, m => dibujar(m, { ...datos }));
+  const correr = (nombre, dibujar) => ejecutar(motor, nombre, (m) => dibujar(m, { ...datos }));
   // Una función es un único resultado, como siempre; con nombres, uno por elemento.
-  const elementos = typeof modelo.elementos === 'function'
-    ? correr('elementos', modelo.elementos)
-    : modelo.elementos && Object.fromEntries(Object.entries(modelo.elementos).map(([n, d]) => [n, correr(n, d)]));
+  const elementos =
+    typeof modelo.elementos === 'function'
+      ? correr('elementos', modelo.elementos)
+      : modelo.elementos && Object.fromEntries(Object.entries(modelo.elementos).map(([n, d]) => [n, correr(n, d)]));
   return { edificios, elementos };
 }
 
 /** Qué se dibuja para una parte, según el propio montaje de edificios del visor. */
 function dibujado(motor, escena, id, pieza) {
-  const edificio = escena.datos.edificios.find(e => e.id === id);
+  const edificio = escena.datos.edificios.find((e) => e.id === id);
   if (!edificio) return null;
   const dibujar = escena.modelo?.edificios?.[id];
   const aviso = console.warn;
@@ -89,13 +111,16 @@ function dibujado(motor, escena, id, pieza) {
   let montado;
   try {
     // Solo esta parte, pero la pieza sigue recibiendo la escena completa.
-    montado = motor.mallaEdificios({ ...escena.datos, edificios: [edificio] },
-      dibujar && { edificios: { [id]: (m, _, e) => dibujar(m, { ...escena.datos }, e) } });
+    montado = motor.mallaEdificios(
+      { ...escena.datos, edificios: [edificio] },
+      dibujar && { edificios: { [id]: (m, _, e) => dibujar(m, { ...escena.datos }, e) } },
+    );
   } finally {
     console.warn = aviso;
   }
-  const malla = unir([montado.malla, ...montado.detalles.map(d => d.malla)]);
-  const propia = pieza?.resumen.estado === 'aceptada' && huella(malla.pos.map(redondear)) === pieza.resumen.huellas.posiciones;
+  const malla = unir([montado.malla, ...montado.detalles.map((d) => d.malla)]);
+  const propia =
+    pieza?.resumen.estado === 'aceptada' && huella(malla.pos.map(redondear)) === pieza.resumen.huellas.posiciones;
   const fuente = propia ? 'personalizado' : escena.datos.partesLidar?.has(id) ? 'lidar' : 'procedural';
   const { triangulos, caja } = resumirMalla(malla);
   return { fuente, triangulos, caja, inventarioAplicado: escena.aplicados.has(id) };
@@ -104,7 +129,8 @@ function dibujado(motor, escena, id, pieza) {
 /** `sinTapias` en coordenadas de `datos`, con las piezas que se aceptan en esa escena. */
 function zonasDe(motor, modelo, datos, piezas) {
   const aceptada = (nombre) => {
-    const pieza = piezas.edificios[nombre] ?? (typeof modelo.elementos === 'object' ? piezas.elementos?.[nombre] : undefined);
+    const pieza =
+      piezas.edificios[nombre] ?? (typeof modelo.elementos === 'object' ? piezas.elementos?.[nombre] : undefined);
     return pieza?.resumen.estado === 'aceptada';
   };
   return motor.resolverZonas(modelo.sinTapias ?? [], datos.origen, aceptada);
@@ -115,7 +141,7 @@ function tapias(motor, datos, zonas = []) {
   (datos.tapias ?? []).forEach((t, n) => {
     const quedan = motor.despejarTapias({ tapias: [t] }, zonas).tapias;
     if (quedan.length === 1 && quedan[0] === t) return;
-    afectadas.push({ tapia: n, original: t.map(redondear), quedan: quedan.map(q => q.map(redondear)) });
+    afectadas.push({ tapia: n, original: t.map(redondear), quedan: quedan.map((q) => q.map(redondear)) });
   });
   return { total: datos.tapias?.length ?? 0, afectadas };
 }
@@ -127,13 +153,15 @@ function desviacion(motor, antes, despues, origenAntes, origenDespues) {
   const volver = motor.transformarEscena(origenDespues, origenAntes);
   const devueltos = [];
   for (let i = 0; i < despues.length; i += 3) devueltos.push(...volver([despues[i], despues[i + 1], despues[i + 2]]));
-  const a = caja(antes), b = caja(devueltos);
-  const maxima = Math.max(...['min', 'max'].flatMap(k => a[k].map((v, i) => Math.abs(v - b[k][i]))));
+  const a = caja(antes),
+    b = caja(devueltos);
+  const maxima = Math.max(...['min', 'max'].flatMap((k) => a[k].map((v, i) => Math.abs(v - b[k][i]))));
   return Math.round(maxima * 1000) / 1000;
 }
 
 const breve = ({ resumen }) => ({
-  estado: resumen.estado, ...(resumen.motivo && { motivo: resumen.motivo }),
+  estado: resumen.estado,
+  ...(resumen.motivo && { motivo: resumen.motivo }),
   ...(resumen.huellas && { triangulos: resumen.triangulos, huella: resumen.huellas.posiciones }),
 });
 
@@ -144,9 +172,9 @@ export async function caracterizarModelo(motor, { municipio, datos, modelo, inve
     console.warn = () => {};
     try {
       return await motor.prepararEscena(conModelo, new URLSearchParams({ modelo: modo }), {
-        datos: async (_, lidar) => lidar ? base : { ...base, partesLidar: undefined },
-        modelo: async (id) => id ? modelo : undefined,
-        inventario: async (archivo) => archivo && conInventario ? structuredClone(inventario) : undefined,
+        datos: async (_, lidar) => (lidar ? base : { ...base, partesLidar: undefined }),
+        modelo: async (id) => (id ? modelo : undefined),
+        inventario: async (archivo) => (archivo && conInventario ? structuredClone(inventario) : undefined),
       });
     } finally {
       console.warn = aviso;
@@ -160,15 +188,22 @@ export async function caracterizarModelo(motor, { municipio, datos, modelo, inve
 
   const edificios = {};
   for (const id of ids) {
-    const parte = datos.edificios.find(e => e.id === id);
+    const parte = datos.edificios.find((e) => e.id === id);
     const ausente = await preparar(sinEdificio(datos, id));
     const cambiada = await preparar(conHuellaCambiada(datos, id));
-    const trasCambio = ejecutarPiezas(motor, { edificios: { [id]: modelo.edificios[id] } }, cambiada.datos).edificios[id];
+    const trasCambio = ejecutarPiezas(motor, { edificios: { [id]: modelo.edificios[id] } }, cambiada.datos).edificios[
+      id
+    ];
     edificios[id] = {
-      parte: parte ? {
-        huella: huella([parte.p, parte.huecos ?? []]), vertices: parte.p.length / 2, huecos: parte.huecos?.length ?? 0,
-        h0: parte.h0, h1: parte.h1,
-      } : null,
+      parte: parte
+        ? {
+            huella: huella([parte.p, parte.huecos ?? []]),
+            vertices: parte.p.length / 2,
+            huecos: parte.huecos?.length ?? 0,
+            h0: parte.h0,
+            h1: parte.h1,
+          }
+        : null,
       pieza: piezas.edificios[id].resumen,
       fallback: {
         original: dibujado(motor, otrosModos.original, id),
@@ -177,8 +212,14 @@ export async function caracterizarModelo(motor, { municipio, datos, modelo, inve
       },
       referenciaAusente: {
         dibujado: dibujado(motor, ausente, id),
-        tapiasAfectadas: tapias(motor, sinEdificio(datos, id), zonasDe(motor, modelo, datos,
-          { ...piezas, edificios: { ...piezas.edificios, [id]: { resumen: { estado: 'ausente' } } } })).afectadas.length,
+        tapiasAfectadas: tapias(
+          motor,
+          sinEdificio(datos, id),
+          zonasDe(motor, modelo, datos, {
+            ...piezas,
+            edificios: { ...piezas.edificios, [id]: { resumen: { estado: 'ausente' } } },
+          }),
+        ).afectadas.length,
       },
       huellaCambiada: parte ? { ...breve(trasCambio), dibujado: dibujado(motor, cambiada, id, trasCambio) } : null,
     };
@@ -189,26 +230,36 @@ export async function caracterizarModelo(motor, { municipio, datos, modelo, inve
   const movida = await preparar(movidos, 'personalizado', false);
   const trasMover = ejecutarPiezas(motor, modelo, movida.datos);
   const comparar = (antes, { resumen, pos }) => ({
-    estado: resumen.estado, ...(resumen.motivo && { motivo: resumen.motivo }),
-    ...(pos.length && { triangulos: resumen.triangulos }), desviacionCajaM: desviacion(motor, antes.pos, pos, datos.origen, movida.datos.origen),
+    estado: resumen.estado,
+    ...(resumen.motivo && { motivo: resumen.motivo }),
+    ...(pos.length && { triangulos: resumen.triangulos }),
+    desviacionCajaM: desviacion(motor, antes.pos, pos, datos.origen, movida.datos.origen),
   });
   const zonas = zonasDe(motor, modelo, datos, piezas);
   const sinTapias = tapias(motor, datos, zonas);
-  const tapiasMovidas = tapias(motor, movidos, zonasDe(motor, modelo, movida.datos, trasMover)).afectadas.map(a => a.tapia);
-  const porElemento = (f) => !piezas.elementos ? null : typeof modelo.elementos === 'function' ? f(piezas.elementos, trasMover.elementos)
-    : Object.fromEntries(Object.keys(modelo.elementos).map(n => [n, f(piezas.elementos[n], trasMover.elementos[n])]));
+  const tapiasMovidas = tapias(motor, movidos, zonasDe(motor, modelo, movida.datos, trasMover)).afectadas.map(
+    (a) => a.tapia,
+  );
+  const porElemento = (f) =>
+    !piezas.elementos
+      ? null
+      : typeof modelo.elementos === 'function'
+        ? f(piezas.elementos, trasMover.elementos)
+        : Object.fromEntries(
+            Object.keys(modelo.elementos).map((n) => [n, f(piezas.elementos[n], trasMover.elementos[n])]),
+          );
   const { casco, entorno } = datos;
 
   return {
     escena: {
       origen: datos.origen,
-      terreno: huella([casco, entorno].map(r => [r.x0, r.z0, r.paso, r.nx, r.nz, [...r.v]])),
+      terreno: huella([casco, entorno].map((r) => [r.x0, r.z0, r.paso, r.nx, r.nz, [...r.v]])),
     },
     edificios,
-    elementos: porElemento(pieza => pieza.resumen),
-    sinTapias: { poligonos: zonas.map(z => z.map(redondear)), ...sinTapias },
+    elementos: porElemento((pieza) => pieza.resumen),
+    sinTapias: { poligonos: zonas.map((z) => z.map(redondear)), ...sinTapias },
     origenDesplazado: {
-      edificios: Object.fromEntries(ids.map(id => [id, comparar(piezas.edificios[id], trasMover.edificios[id])])),
+      edificios: Object.fromEntries(ids.map((id) => [id, comparar(piezas.edificios[id], trasMover.edificios[id])])),
       elementos: porElemento(comparar),
       tapiasAfectadas: tapiasMovidas,
     },
