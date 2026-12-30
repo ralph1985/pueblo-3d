@@ -78,33 +78,28 @@ for (const id of ['palomares', 'belmontejo']) {
       rmSync(missingData, { recursive: true, force: true });
     }
   });
-
-  test(`el filtro Vercel simulado solo deja continuar la rama lista de ${id}`, (t) => {
-    const root = preparar({ id });
-    t.after(() => rmSync(root, { recursive: true, force: true }));
-    const build = { VERCEL_GIT_COMMIT_REF: id, PUEBLO_DEPLOY_BRANCH: id };
-
-    assertExitCode(simularFiltro(root, build), 1);
-    assertExitCode(simularFiltro(root, { ...build, VERCEL_GIT_COMMIT_REF: 'common' }), 0);
-    assertExitCode(
-      simularFiltro(root, {
-        ...build,
-        VERCEL_GIT_COMMIT_REF: id === 'palomares' ? 'belmontejo' : 'palomares',
-        PUEBLO_DEPLOY_BRANCH: id,
-      }),
-      0,
-    );
-    assertExitCode(simularFiltro(root, { VERCEL_GIT_COMMIT_REF: id }), 0);
-
-    const pending = preparar({ id, estado: 'pendiente' });
-    try {
-      assertExitCode(simularFiltro(pending, build), 0);
-      assertExitCode(ejecutar(pending, 'scripts/require-release.mjs', { VERCEL: '1', ...build }), 1);
-    } finally {
-      rmSync(pending, { recursive: true, force: true });
-    }
-  });
 }
+
+test('el filtro de Vercel solo deja construir un pueblo listo desde live', (t) => {
+  const root = preparar({ id: 'common', estado: 'pendiente', datos: false });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const [carpeta, config] of Object.entries({
+    uno: { id: 'uno', estado: 'listo' },
+    dos: { id: 'uno', estado: 'listo' },
+    tres: { id: 'tres', estado: 'pendiente' },
+  })) {
+    mkdirSync(join(root, 'municipios', carpeta), { recursive: true });
+    writeFileSync(join(root, 'municipios', carpeta, 'config.json'), JSON.stringify(config));
+  }
+  assert.ok(`node -e '${filtroVercel}'`.length <= 256); // límite del campo en Vercel
+  const build = { PUEBLO: 'uno', PUEBLO_DEPLOY_BRANCH: 'live', VERCEL_GIT_COMMIT_REF: 'live' };
+  const filtrar = (extra) => simularFiltro(root, { ...build, ...extra });
+  assertExitCode(filtrar(), 1); // 1 construye, 0 cancela
+  for (const rama of ['common', 'main', 'uno', 'hotfix/live'])
+    assertExitCode(filtrar({ VERCEL_GIT_COMMIT_REF: rama }), 0);
+  for (const pueblo of [undefined, '', 'dos', 'tres', 'cuatro']) assertExitCode(filtrar({ PUEBLO: pueblo }), 0);
+  assertExitCode(filtrar({ PUEBLO_DEPLOY_BRANCH: 'uno' }), 0); // proyecto a medio cambiar
+});
 
 test('con PUEBLO solo se publica desde live y con los recursos de esa carpeta', (t) => {
   const root = preparar({ id: 'common', estado: 'pendiente', datos: false });

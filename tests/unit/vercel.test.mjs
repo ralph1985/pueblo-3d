@@ -11,10 +11,13 @@ function despliega(rama) {
   return !reglas.length || reglas.some(([, activa]) => activa);
 }
 
-test('solo las ramas municipales crean despliegues automáticos en Vercel', () => {
-  for (const rama of ['palomares', 'belmontejo']) assert.equal(despliega(rama), true, rama);
+test('solo live crea despliegues automáticos en Vercel', () => {
+  assert.equal(despliega('live'), true);
   for (const rama of [
     'common',
+    'palomares',
+    'belmontejo',
+    'hotfix/live',
     'main',
     'fix/rotulos',
     'sync/palomares-map-labels',
