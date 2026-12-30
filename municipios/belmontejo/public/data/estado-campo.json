@@ -1,0 +1,21 @@
+{
+ "version": 1,
+ "tipo": "pueblo-3d/estado-campo",
+ "municipio": "belmontejo",
+ "origen": {
+  "nombre": "Belmontejo",
+  "lat": 39.821712,
+  "lon": -2.345188,
+  "alt": 850.1
+ },
+ "actualizado": "2026-12-29",
+ "terminadas": [
+  "6083004WK5068S",
+  "6083010WK5068N",
+  "6183022WK5068S",
+  "6183811WK5068S",
+  "6185602WK5068N"
+ ],
+ "propuestas": [],
+ "conFotos": []
+}

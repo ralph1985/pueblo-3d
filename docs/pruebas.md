@@ -1,6 +1,6 @@
 # Pruebas
 
-Los comandos están en el [README](../README.md#comprobar-cambios). La CI de GitHub Actions ejecuta las mismas comprobaciones en cada PR. Las de navegador se reparten entre cuatro máquinas (`--shard`) y, tras fusionar, solo se repiten si el resultado difiere del que ya pasó en la PR. `quality` reúne todos los trabajos y es la única obligatoria.
+Los comandos están en el [README](../README.md#comprobar-cambios). La CI de GitHub Actions ejecuta las mismas comprobaciones en cada PR. Las de navegador se reparten entre cuatro máquinas (`--shard`) y, tras fusionar, solo se repiten si el resultado difiere del que ya pasó en la PR. Además, Palomares y Belmontejo, cada uno en su máquina, validan sus datos y modelos y pasan las de navegador sobre su escena real. `quality` reúne todos los trabajos y es la única obligatoria.
 
 ## Qué cubre cada una
 
@@ -28,7 +28,7 @@ python3 -m venv .venv
 
 ## Regresión visual
 
-`visual.spec.ts` compara seis vistas de una escena sintética, tres de día, una al atardecer y dos de noche, con las referencias de `tests/e2e/visual.spec.ts-snapshots/`. Se ejecuta en `common` con SwiftShader, sin interfaz para no depender de las fuentes y con el reloj del navegador fijo, porque la luz depende de la fecha y la hora. En las ramas municipales y con `PW_GL=hardware` se salta.
+`visual.spec.ts` compara seis vistas de una escena sintética, tres de día, una al atardecer y dos de noche, con las referencias de `tests/e2e/visual.spec.ts-snapshots/`. Se ejecuta en `common` con SwiftShader, sin interfaz para no depender de las fuentes y con el reloj del navegador fijo, porque la luz depende de la fecha y la hora. Con la escena de un municipio y con `PW_GL=hardware` se salta.
 
 Si un cambio visual es intencionado, regenera las referencias con `npx playwright test tests/e2e/visual.spec.ts --update-snapshots`, revisa las imágenes y pide el visto bueno de Rafa en la PR.
 
@@ -36,7 +36,7 @@ Si un cambio visual es intencionado, regenera las referencias con `npx playwrigh
 
 `tests/caracterizacion/` ejecuta por separado cada pieza de un `ModeloMunicipal` y los `elementos` (cada uno con su nombre, si son un objeto) con el motor real. Anota estado (aceptada, rechaza, vacía, inválida, lanza o ausente), triángulos, caja, huellas, materiales y colisiones; la huella catastral y el origen; las tapias que afecta `sinTapias`; qué se dibuja en los modos original, LiDAR y personalizado, y qué ocurre hoy con la referencia ausente, la huella desplazada 2 m o la escena regenerada con otro origen. Describe el comportamiento, no lo da por bueno. No cubre materiales en pantalla, móvil ni rendimiento. En `common` se prueba con un modelo sintético.
 
-En la rama de un municipio, crea `tests/unit/modelo-<id>.test.mjs`:
+Para un municipio, crea `tests/unit/modelo-<id>.test.mjs`:
 
 ```js
 import test from 'node:test';
@@ -45,7 +45,7 @@ import { comprobarReferencia } from '../caracterizacion/referencia.mjs';
 
 test('el modelo municipal no cambia', async () => comprobarReferencia(
   new URL('../fixtures/modelo-<id>.json', import.meta.url),
-  await caracterizarMunicipio(new URL('../..', import.meta.url)),
+  await caracterizarMunicipio(new URL('../..', import.meta.url), '<id>'),
 ));
 ```
 
@@ -59,12 +59,12 @@ Un fallo indica pieza y campo, por ejemplo `edificios.<referencia>.pieza.huellas
 
 ## Capturas antes y después de un inmueble
 
-`npm run capturas`, en la rama de un municipio, compila la escena y deja un PNG por vista en `capturas/actual/`, carpeta que Git ignora. Las condiciones son fijas (día, hora, calidad, modo de edificios, ventana de 960×640 a escala 1, movimiento reducido, sin interfaz) y la imagen se congela cuando la escena está montada. Sin más, saca una vista de cada pieza y elemento del modelo municipal, encuadrada a partir de su caja por el lado más despejado. No entra en la CI.
+`PUEBLO=<id> npm run capturas` compila la escena y deja un PNG por vista en `capturas/actual/`, carpeta que Git ignora. Las condiciones son fijas (día, hora, calidad, modo de edificios, ventana de 960×640 a escala 1, movimiento reducido, sin interfaz) y la imagen se congela cuando la escena está montada. Sin más, saca una vista de cada pieza y elemento del modelo municipal, encuadrada a partir de su caja por el lado más despejado. No entra en la CI.
 
 ```sh
-SALIDA=capturas/antes npm run capturas
+PUEBLO=<id> SALIDA=capturas/antes npm run capturas
 # …cambia el modelo o los datos…
-CONTRA=capturas/antes SALIDA=capturas/despues npm run capturas
+PUEBLO=<id> CONTRA=capturas/antes SALIDA=capturas/despues npm run capturas
 ```
 
 Con `CONTRA` se repiten las cámaras y condiciones de `camaras.json`, que cada tanda guarda junto a sus imágenes, y se anota cuántos píxeles cambian; de las vistas distintas queda además un `.diferencia.png` con lo cambiado en magenta. Otras variables: `IDS=id,elemento` para sacar solo algunas, `HORA=21:00`, `MODELO=original|lidar|personalizado` y `VISTAS=vistas.json` para una lista propia:

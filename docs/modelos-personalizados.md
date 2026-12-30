@@ -6,7 +6,7 @@ El visor puede mejorar un inmueble catastral con una malla LiDAR o con un modelo
 
 | Archivo | Responsabilidad |
 | --- | --- |
-| `config.json` | `modeloLidar` designa un JSON local de `public/data/`. `modeloEdificio` designa el módulo municipal. Cada clave puede usarse de manera independiente. |
+| `municipios/<id>/config.json` | `modeloLidar` designa un JSON local de `municipios/<id>/public/data/`. `modeloEdificio` designa el módulo municipal. Cada clave puede usarse de manera independiente. |
 | `scripts/modelo_lidar.py`, `requirements-lidar.txt` | Herramienta GIS local para producir mallas a partir de Catastro y LiDAR. |
 | `src/lidar.ts`, `scripts/validate-models.mjs` | Validación de mallas y vinculación con la escena. El navegador y la comprobación de CI usan el mismo validador. |
 | `src/modelos/<municipio>/index.ts` | Módulo de geometría municipal cargado bajo demanda. Sus referencias, medidas y dependencias locales quedan en el municipio. |
@@ -26,19 +26,19 @@ El visor selecciona geometría por parte catastral. En la vista predeterminada b
 
 1. Identifica la referencia en Catastro INSPIRE BU y las partes que ya aparecen en `pueblo.json`. Descarga el GML de una ventana pequeña, con `BU:BuildingPart` y salida EPSG:4326. Comprueba los IDs y la cobertura real de sus polígonos, incluidos huecos.
 2. Cruza la huella y un margen de terreno con el índice de teselas IGN/PNOA. Prioriza la mayor densidad disponible y descarga solo las teselas que intersectan el recorte. Registra nivel de clasificación y referencia vertical. Usa cotas ortométricas en metros compatibles con la escena. Si usas un MDS normalizado, comprueba sus unidades y la resolución efectiva, y documenta que la cota renderizada combina el ráster con el MDT local.
-3. Trabaja con un entorno GIS separado de Node y usa Python 3.14, la versión de CI. Conserva los brutos en `data/raw/`. Para las nubes que no declaran CRS, usa `--crs` con el código que figura en la ficha. Todos los LAZ de una generación deben compartir una proyección horizontal métrica. El programa comprueba las cabeceras, lee por bloques y selecciona las clases de suelo y edificio (2 y 6). Estima el suelo alrededor de la huella únicamente para medir altura relativa. La malla conserva las cotas LiDAR absolutas llevadas al origen de la escena.
+3. Trabaja con un entorno GIS separado de Node y usa Python 3.14, la versión de CI. Conserva los brutos en `municipios/<id>/data/raw/`. Para las nubes que no declaran CRS, usa `--crs` con el código que figura en la ficha. Todos los LAZ de una generación deben compartir una proyección horizontal métrica. El programa comprueba las cabeceras, lee por bloques y selecciona las clases de suelo y edificio (2 y 6). Estima el suelo alrededor de la huella únicamente para medir altura relativa. La malla conserva las cotas LiDAR absolutas llevadas al origen de la escena.
 4. Si el salto entre cubiertas es comprobable, usa `--dividir ID_DE_PARTE --corte METROS` y documenta el umbral. Revisa clasificación, densidad, huecos, intersección Catastro–LiDAR y bordes antes de adoptar el modelo.
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-lidar.txt
-.venv/bin/python scripts/modelo_lidar.py \
-  --catastro data/raw/recorte.gml --ref REFERENCIA \
-  --laz data/raw/tesela.laz \
+PUEBLO=<id> .venv/bin/python scripts/modelo_lidar.py \
+  --catastro municipios/<id>/data/raw/recorte.gml --ref REFERENCIA \
+  --laz municipios/<id>/data/raw/tesela.laz \
   --fuente 'https://pnoa.ign.es/pnoa-lidar/productos-a-descarga' \
   --atribucion 'Crédito indicado en la ficha de descarga' \
-  --salida public/data/edificio-lidar.json
-npm run validate:models
+  --salida municipios/<id>/public/data/edificio-lidar.json
+PUEBLO=<id> npm run validate:models
 ```
 
 Sustituye `--laz` por `--raster RECORTE.tif` para un GeoTIFF WCS de alturas normalizadas de edificación. `--paso-laz` fija el tamaño de celda de la malla, no la resolución medida. Una malla interpolada no garantiza mediciones de fachadas, líneas de quiebre, remates ni elementos ocultos. Cada generación guarda versión, origen, huella de escena, tamaños y SHA-256 de los insumos. El validador comprueba referencias, huellas, coordenadas finitas, extensión, triángulos, atribución y presupuesto de 4 MiB y 120 000 vértices por archivo. Mantén un presupuesto más bajo cuando sea viable, sobre todo en móvil.
@@ -102,4 +102,4 @@ Compila y ejecuta la validación de datos. Revisa las vistas original, LiDAR y p
 
 Registra proveedor, edición, recortes y licencia. Usa fotografías propias o autorizadas y deja los originales fuera del repositorio salvo que haya autorización para redistribuirlos. Distingue cantidades medidas, proporciones interpretadas y zonas sin evidencia. Respeta las atribuciones del visor y de los datos derivados.
 
-La implementación de referencia es Nuestra Señora de la Asunción en Palomares. Su malla LiDAR, sus anclajes y su arquitectura se incorporan a la rama del municipio después de integrar el motor compartido. El código común puede adoptarse por separado. Los parches candidatos para upstream son la proyección entre orígenes, el montaje opcional de mallas y colisiones, y los materiales y primitivas reutilizables. La herramienta GIS puede proponerse como una contribución separada de la configuración de ramas y municipios.
+La implementación de referencia es Nuestra Señora de la Asunción en Palomares. Su malla LiDAR, sus anclajes y su arquitectura se incorporan a la carpeta del municipio después de integrar el motor compartido. El código común puede adoptarse por separado. Los parches candidatos para upstream son la proyección entre orígenes, el montaje opcional de mallas y colisiones, y los materiales y primitivas reutilizables. La herramienta GIS puede proponerse como una contribución separada de la configuración de ramas y municipios.

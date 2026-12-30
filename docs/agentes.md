@@ -1,5 +1,7 @@
 # Agentes de Codex y Claude Code
 
+> **En transición.** Los pueblos viven ya en `common`, en `municipios/<id>/`. Las ramas `palomares` y `belmontejo` están congeladas: no abras PR hacia ellas, porque fusionar ahí despliega en producción. Lo que esta guía diga de las ramas municipales queda en suspenso hasta actualizarla en la fase 5 del [plan](plan-main-live.md).
+
 Ambos proveedores parten de `AGENTS.md`, comparten roles y siguen el mismo protocolo. Puedes empezar una tarea con cualquiera y continuarla con el otro. El motivo del diseño está en el [ADR 0001](adr/0001-agentes-multiproveedor.md).
 
 | Rol | Perfil | Codex | Claude Code | Encargo |

@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "fotos": {
+    "90f34ceb0a38f939": {
+      "sha256": "90f34ceb0a38f9392181dbe9a20b870a3441f582c86122be5b90bd29c9b7d603",
+      "fecha": "2018-12-23",
+      "lote": "dron-2018-12"
+    },
+    "7fc17c8e7155e87e": {
+      "sha256": "7fc17c8e7155e87ed4c330bddf890d176ad99363fc6ec3de98edca0d705cc625",
+      "fecha": "2018-12-24",
+      "lote": "dron-2018-12"
+    },
+    "085d06f26c086aeb": {
+      "sha256": "085d06f26c086aeb8d6169a95b9a5b9bff5ac88af89fbc10410070a30c79af1d",
+      "fecha": "2018-12-24",
+      "lote": "dron-2018-12"
+    },
+    "7e87c7c1f240e3c8": {
+      "sha256": "7e87c7c1f240e3c89ea8fcd4f402c5bcf53bdacec377047be9ba1f9b40104af1",
+      "fecha": "2018-12-24",
+      "lote": "dron-2018-12"
+    },
+    "605336463400977a": {
+      "sha256": "605336463400977a4a623a844880ac3ea4bfc7fec8eabb6a200ccacc732b800d",
+      "fecha": "2018-12-24",
+      "lote": "dron-2018-12"
+    },
+    "16ce612f1878f30c": {
+      "sha256": "16ce612f1878f30c41b057d10474cdff6c1c8a7f2a65a5281e77831d0ceef4af",
+      "fecha": "2018-12-24",
+      "lote": "dron-2018-12"
+    },
+    "bf50e3fb4b423c21": {
+      "sha256": "bf50e3fb4b423c21cbbe71a99b0d7a5b2e67f3803c89dbc9d3142c01ba84ea51",
+      "fecha": "2018-12-24",
+      "lote": "dron-2018-12"
+    },
+    "84e06713853969a1": {
+      "sha256": "84e06713853969a1f288cf4eda32fe2e36ac1bd6d566c08a853571014ff67a8c",
+      "fecha": "2018-12-24",
+      "lote": "dron-2018-12"
+    },
+    "20be53fc274deafd": {
+      "sha256": "20be53fc274deafd5ac2d5a087f5fcd2c8643cbfd40aefece5821bf60dee2678",
+      "fecha": "2018-12-24",
+      "lote": "dron-2018-12"
+    },
+    "2a7bcfaf251e372f": {
+      "sha256": "2a7bcfaf251e372f02bde0d1bdfffab079638b56615901939a239fcb82d639da",
+      "fecha": "2018-12-25",
+      "lote": "dron-2018-12"
+    },
+    "160642f37118a8e4": {
+      "sha256": "160642f37118a8e4553a0a44b6400418010d25d1359fecde6a5544947caf3079",
+      "fecha": "2018-12-25",
+      "lote": "dron-2018-12"
+    },
+    "56195d8bedc305da": {
+      "sha256": "56195d8bedc305da3fdc24552a891a3838e791a6eaed290881196ed11f03dd71",
+      "fecha": "2018-12-25",
+      "lote": "dron-2018-12"
+    },
+    "d541cac701bb5b0a": {
+      "sha256": "d541cac701bb5b0aadda5353007c0e1bd69ad5f51834c8f991f1ccd5c2002d8b",
+      "fecha": "2018-12-25",
+      "lote": "dron-2018-12"
+    },
+    "a0bb52482a85cfa3": {
+      "sha256": "a0bb52482a85cfa3cdb3824ae77ce2963aefeb75ab2ea7da278ffd5fa1a03a43",
+      "fecha": "2018-12-25",
+      "lote": "dron-2018-12"
+    }
+  }
+}

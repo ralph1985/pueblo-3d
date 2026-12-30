@@ -1,0 +1,20 @@
+{
+ "version": 1,
+ "tipo": "pueblo-3d/estado-campo",
+ "municipio": "palomares",
+ "origen": {
+  "nombre": "Palomares del Campo",
+  "lat": 39.945842,
+  "lon": -2.598374,
+  "alt": 884.5
+ },
+ "actualizado": "2026-12-30",
+ "terminadas": [
+  "0001037VK3400S",
+  "4323502VK3242S",
+  "4718001VK3241N",
+  "4818602VK3241N"
+ ],
+ "propuestas": [],
+ "conFotos": []
+}

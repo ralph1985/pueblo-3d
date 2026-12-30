@@ -1,0 +1,127 @@
+{
+  "id": "palomares",
+  "nombre": "Palomares del Campo",
+  "estado": "listo",
+  "dominio": "palomares3d.conquense.dev",
+  "modeloLidar": "iglesia-lidar.json",
+  "modeloEdificio": "palomares",
+  "estadoCampo": "estado-campo.json",
+  "colaboradores": ["Z"],
+  "descripcion": "Recreación experimental de Palomares del Campo (Cuenca) en 3D a partir de datos geográficos abiertos.",
+  "casco": {
+    "sur": 39.9413,
+    "norte": 39.9506,
+    "oeste": -2.6062,
+    "este": -2.5929
+  },
+  "entorno": {
+    "sur": 39.91,
+    "norte": 39.9817,
+    "oeste": -2.6452,
+    "este": -2.5516
+  },
+  "origen": {
+    "lat": 39.945842,
+    "lon": -2.598374
+  },
+  "inicio": {
+    "lat": 39.946304,
+    "lon": -2.598943,
+    "rumbo": 40
+  },
+  "nombresOsm": {
+    "way/804566556": "Nuestra Señora de la Asunción"
+  },
+  "puntosInteres": [
+    {
+      "nombre": "Plaza del Coso",
+      "tipo": "place=square",
+      "lat": 39.946304,
+      "lon": -2.598943
+    },
+    {
+      "nombre": "Plaza de toros",
+      "tipo": "leisure=stadium",
+      "lat": 39.9437064,
+      "lon": -2.5943245
+    },
+    {
+      "nombre": "Pabellón deportivo",
+      "tipo": "building=sports_hall",
+      "lat": 39.9441011,
+      "lon": -2.5948613
+    },
+    {
+      "nombre": "Frontón",
+      "tipo": "leisure=pitch",
+      "lat": 39.9435256,
+      "lon": -2.5938491
+    },
+    {
+      "nombre": "Pista de pádel",
+      "tipo": "leisure=pitch",
+      "lat": 39.9435004,
+      "lon": -2.5940212
+    },
+    {
+      "nombre": "Piscina municipal",
+      "tipo": "leisure=swimming_pool",
+      "lat": 39.944022,
+      "lon": -2.59407,
+      "contorno": [
+        [
+          39.944098,
+          -2.594154
+        ],
+        [
+          39.944013,
+          -2.593925
+        ],
+        [
+          39.943933,
+          -2.593989
+        ],
+        [
+          39.944013,
+          -2.594231
+        ]
+      ]
+    }
+  ],
+  "tema": {
+    "colores": {
+      "principal": "#2f6652",
+      "sobrePrincipal": "#fffdf8",
+      "fondo": "#f4f1e9",
+      "texto": "#19342d",
+      "textoSuave": "#4a685b",
+      "control": "#d8e6d6",
+      "portada": "#19342d",
+      "portadaTexto": "#f4f1e9",
+      "portadaTextoSuave": "#b7d0bc",
+      "portadaAcento": "#e5b77e",
+      "accion": "#e5b77e",
+      "accionTexto": "#19342d"
+    },
+    "titulo": {
+      "letra": "georgia",
+      "peso": 500,
+      "partir": "del Campo"
+    },
+    "esquinas": "pastilla",
+    "portada": "titular",
+    "escudo": "favicon.png",
+    "bienvenida": "Paséalo a pie o míralo desde el aire.",
+    "web": {
+      "nombre": "Web de Palomares del Campo",
+      "url": "https://palomaresdelcampo.conquense.dev/"
+    }
+  },
+  "creditos": [
+    {
+      "nombre": "Escudo municipal: Asqueladd, Wikimedia Commons",
+      "licencia": "CC BY-SA 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Escudo_de_Palomares_del_Campo.svg"
+    }
+  ]
+}

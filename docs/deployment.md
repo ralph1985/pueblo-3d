@@ -1,5 +1,7 @@
 # Vercel
 
+> **En transición.** Los pueblos viven ya en `common`, en `municipios/<id>/`. Las ramas `palomares` y `belmontejo` están congeladas: no abras PR hacia ellas, porque fusionar ahí despliega en producción. Lo que esta guía diga de las ramas municipales queda en suspenso hasta actualizarla en la fase 5 del [plan](plan-main-live.md).
+
 La publicación requiere autorización. Preparar una rama o abrir una PR no autoriza crear o enlazar un proyecto.
 
 Ambos proyectos existen y están enlazados a `ralph1985/pueblo-3d` (comprobado el 25 de diciembre de 2026):

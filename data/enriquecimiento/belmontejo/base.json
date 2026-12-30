@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "municipio": "belmontejo",
+  "protegidas": [
+    "6185602WK5068N"
+  ],
+  "fuentes": {
+    "catastro": {
+      "nombre": "Catastro INSPIRE BU",
+      "url": "https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?service=WFS&request=GetCapabilities",
+      "fecha": "2026-12-23",
+      "tipo": "cartografia"
+    },
+    "pnoa-orto": {
+      "nombre": "Ortofotografía PNOA máxima actualidad (IGN)",
+      "url": "https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&REQUEST=GetCapabilities",
+      "fecha": "2026-12-23",
+      "fechaTipo": "descarga",
+      "tipo": "ortofoto"
+    },
+    "pnoa-mdsn-e025": {
+      "nombre": "MDS normalizado de edificación PNOA-LiDAR, 2,5 m (IGN/CNIG), CC BY 4.0",
+      "url": "https://pnoa.ign.es/pnoa-lidar/modelo-digital-de-superficie-normalizado",
+      "fecha": null,
+      "tipo": "lidar",
+      "licencia": "CC BY 4.0"
+    },
+    "dron": {
+      "nombre": "Fotografías propias, diciembre de 2018",
+      "fecha": "2018-12",
+      "tipo": "fotografia"
+    },
+    "modelo-validado": {
+      "nombre": "Iglesia validada en producción",
+      "url": "https://github.com/ralph1985/pueblo-3d/pull/19",
+      "tipo": "modelo"
+    }
+  },
+  "limitaciones": [
+    "Las fechas de vuelo del MDSn y de la ortofoto del recorte no están confirmadas. La fecha de descarga PNOA no es la de captura.",
+    "Los DNG de 2018 pueden mostrar cubiertas o fachadas que hayan cambiado. El relieve, el ángulo oblicuo y las oclusiones limitan la identificación por parte.",
+    "Las cotas de alero son estimaciones derivadas de la superficie de cubierta LiDAR. Se mantienen las plantas de Catastro y las huellas existentes.",
+    "Las cámaras cuyo ajuste no alcanza el umbral quedan fuera de la extracción automática. Las coincidencias no permiten comprobar una reconstrucción fotogramétrica municipal.",
+    "Fachadas, vanos, patios y cerramientos solo se corrigen con evidencia específica. Los paramentos desconocidos de las partes tratadas se dejan neutros."
+  ],
+  "prioridadesMunicipales": [
+    "En Belmontejo, completa las manzanas al este del eje Plaza de la Fuente–cementerio con vistas cruzadas. Para las fachadas, cubre los frentes desde la plaza hacia el este y los accesos del sureste.",
+    "En la iglesia y sus inmediaciones, las tomas de poniente ya sirven de referencia. Dedica las siguientes al lado opuesto de las viviendas cercanas y a los patios que no se ven en el lote de 2018."
+  ],
+  "lotes": {
+    "dron-2018-12": {
+      "observacionesLote": {
+        "90f34ceb0a38f939": {
+          "tipo": "contexto",
+          "resumen": "Panorámica lejana del pueblo y relieve; sin detalle de viviendas"
+        },
+        "7fc17c8e7155e87e": {
+          "tipo": "general",
+          "resumen": "Casco oblicuo y naves visibles en primer término"
+        },
+        "085d06f26c086aeb": {
+          "tipo": "sector",
+          "resumen": "Nave y bordes de caminos"
+        },
+        "7e87c7c1f240e3c8": {
+          "tipo": "sector",
+          "resumen": "Cubierta amplia de nave; fachadas parcialmente ocluidas"
+        },
+        "605336463400977a": {
+          "tipo": "general",
+          "resumen": "Vista oblicua del casco con iglesia y fachadas cercanas visibles. Coincide visualmente con la vista aérea de referencia usada para la iglesia"
+        },
+        "16ce612f1878f30c": {
+          "tipo": "general",
+          "resumen": "Casco y ladera desde un giro cercano a la toma anterior"
+        },
+        "bf50e3fb4b423c21": {
+          "tipo": "sector",
+          "resumen": "Ladera, accesos y cubiertas grandes"
+        },
+        "84e06713853969a1": {
+          "tipo": "sector",
+          "resumen": "Borde del casco y cubiertas rurales contrastables"
+        },
+        "20be53fc274deafd": {
+          "tipo": "general",
+          "resumen": "Vista del núcleo desde el lado opuesto y acceso"
+        },
+        "2a7bcfaf251e372f": {
+          "tipo": "iglesia",
+          "resumen": "Iglesia en primer plano, ya validada"
+        },
+        "160642f37118a8e4": {
+          "tipo": "sector",
+          "resumen": "Naves separadas y caminos rurales"
+        },
+        "56195d8bedc305da": {
+          "tipo": "general",
+          "resumen": "Vista baja a contraluz; poco detalle en áreas oscuras"
+        },
+        "d541cac701bb5b0a": {
+          "tipo": "general",
+          "resumen": "Perspectiva casi idéntica a la toma anterior"
+        },
+        "a0bb52482a85cfa3": {
+          "tipo": "excluida",
+          "resumen": "Toma a baja altura excluida del análisis municipal"
+        }
+      },
+      "ajustadas": [
+        "84e06713853969a1"
+      ]
+    }
+  },
+  "recortes": {
+    "mdsn.tif": {
+      "servicio": "https://wcs-mds.idee.es/mds",
+      "cobertura": "mdsn_e025",
+      "crs": "EPSG:25830",
+      "orden": [
+        "oeste",
+        "sur",
+        "este",
+        "norte"
+      ],
+      "bbox": [
+        555530,
+        4407830,
+        556310,
+        4408475
+      ],
+      "pasoMetros": 2.5
+    },
+    "orto.jpg": {
+      "servicio": "https://www.ign.es/wms-inspire/pnoa-ma",
+      "capa": "OI.OrthoimageCoverage",
+      "crs": "EPSG:4326",
+      "orden": [
+        "sur",
+        "oeste",
+        "norte",
+        "este"
+      ],
+      "bbox": [
+        39.8175,
+        -2.3507,
+        39.8258,
+        -2.3388
+      ],
+      "ancho": 2800,
+      "alto": 2526,
+      "fechaDescarga": "2026-12-23"
+    }
+  }
+}
