@@ -37,13 +37,14 @@ La rama por defecto, `common`, contiene el motor sin ningún escenario: al arran
 | Correr siempre, más rápido | R | En Ajustes |
 | Plano | M | Tocar el minimapa |
 | Modo dron | F | En Ajustes |
+| Coche radiocontrol | K | En Ajustes |
 | Modo GPS | G | En Ajustes («Mi ubicación») |
 | Brújula | — | En Ajustes |
 | Nota de corrección (con `?notas`) | N | Botón en pantalla |
 
 Si en el móvil andas un rato sin mirar con el otro dedo, el mando también gira la vista. Esa ayuda desaparece en cuanto arrastras con el segundo dedo. «Atrás» cierra el plano o los ajustes, o vuelve a la portada.
 
-En pantalla quedan «Vista aérea» («Bajar a la calle» en aérea y en dron), «Ajustes» y, volando, «Reiniciar». El panel de Ajustes reúne el modo de moverse, las opciones del dron, la hora y la imagen (calidad y efectos), y al final tiene el tutorial, la privacidad, las novedades (salen de `CHANGELOG.md`), los créditos y la versión (la de `package.json`). La calidad y los efectos se recuerdan en el navegador; la hora no.
+En pantalla quedan «Vista aérea» («Bajar a la calle» en aérea, en dron y en coche), «Ajustes» y, volando o conduciendo, «Reiniciar». El panel de Ajustes reúne el modo de moverse, las opciones del dron y del coche, la hora y la imagen (calidad y efectos), y al final tiene el tutorial, la privacidad, las novedades (salen de `CHANGELOG.md`), los créditos y la versión (la de `package.json`). La calidad y los efectos se recuerdan en el navegador; la hora no.
 
 ### Modo GPS
 
@@ -73,6 +74,20 @@ Vuelo en primera persona como con un dron de carreras (FPV), con gravedad, inerc
 En **Acro** (por defecto con teclado) el dron no se endereza solo: mantiene la inclinación que le des, como en las carreras. En **Nivelado** (por defecto en táctil) vuelve a la horizontal al soltar, y el ratón controla la guiñada.
 
 Con **Desde fuera** la cámara sigue al dron por detrás; se acerca o se eleva si un edificio, un árbol o el suelo se interponen. La física y los mandos son los mismos, y la mancha del suelo ayuda a calcular la altura (sobre los tejados no se ve). La vista elegida no se recuerda al recargar.
+
+### Coche radiocontrol
+
+Un coche eléctrico a escala 1/8, de unos 55 cm, con suspensión en las cuatro ruedas, que llega a unos 70 km/h (15 marcha atrás). Sube bordillos y aceras, salta en los desniveles, derrapa al frenar girando y choca con casas, tapias y mobiliario.
+
+| Acción | Teclado | Mando | Táctil |
+| --- | --- | --- | --- |
+| Dirección | A / D o ← → | Stick izquierdo, horizontal | Volante deslizante, en la mitad izquierda |
+| Gas y marcha atrás | W / S o ↑ ↓ | Stick derecho, vertical | Pedal «Acelerador»; marcha atrás con el pedal de freno |
+| Freno | Espacio | B o gatillo izquierdo | Pedal «Freno»; mantenido con el coche parado, marcha atrás |
+| Volver al centro de la calle más cercana | R | A | Botón «Reiniciar» |
+| Vista: desde fuera o desde el coche | X | Y | En Ajustes |
+
+Se empieza viéndolo desde fuera. Si vuelca, a los pocos segundos vuelve solo al último sitio en el que estaba derecho. Al bajar a la calle se sigue a pie donde haya quedado. Mientras se conduce, la hierba se ve más baja para que no tape la vista. No se puede usar a la vez que el dron, la vista aérea, «Mi ubicación», la brújula ni el modo campo.
 
 ### Día y noche
 

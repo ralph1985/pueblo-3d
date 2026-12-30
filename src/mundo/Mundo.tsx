@@ -256,9 +256,12 @@ export function Mundo({
     libre,
     obstaculos,
     suelo,
+    aceras,
     montaje,
     tiempos,
   } = pueblo;
+  // Los trozos de las calles comparten búfer: basta con el primero.
+  const rodadura = useMemo(() => [calles[0].attributes.position.array, aceras], [calles, aceras]);
   const calidad = useAjustes((a) => a.calidad),
     relieve = useEfecto('relieve');
   const excluir = useUi((u) => u.excluir);
@@ -316,6 +319,7 @@ export function Mundo({
         sol={sol}
         haciaLuz={ambiente.haciaLuz}
         obstaculos={obstaculos}
+        rodadura={rodadura}
       />
     </>
   );

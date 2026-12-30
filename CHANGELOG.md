@@ -5,6 +5,7 @@ Historia de Pueblo 3D contada para quien lo visita. La versión 1.0.0 es el proy
 ## [Sin publicar]
 ### Añadido
 - El dron también se puede pilotar viéndolo desde fuera: cámbialo en Ajustes o con la tecla X.
+- Coche radiocontrol: conduce por las calles un cochecito a escala, viéndolo desde fuera o desde dentro. Se elige en Ajustes o con la tecla K; en el móvil se gira deslizando el pulgar izquierdo y a la derecha están los pedales de acelerar y frenar.
 
 ## [2.10.1] - 2026-12-30
 ### Corregido

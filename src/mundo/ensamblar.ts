@@ -129,6 +129,7 @@ export function* pasosMundo(datos: Datos, modelo?: ModeloMunicipal, conOclusion 
     urbano: trocear(urb.malla.geometria()),
     mobiliario: trocear(mob.malla.geometria()),
     cables: lineas(urb.cables),
+    aceras: urb.aceras,
     faroles: [...urb.faroles, ...mob.faroles],
     oclusion,
     paredes,

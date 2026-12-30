@@ -5,6 +5,7 @@ import {
   abrirExcluir,
   alternarAereo,
   alternarBrujula,
+  alternarCoche,
   alternarDron,
   alternarGps,
   alternarModoVuelo,
@@ -164,6 +165,7 @@ function Panel({ atribucion, ...lugar }: Props) {
       <div className="ajustes-cuerpo" hidden={hoja !== null}>
         <Moverse />
         <Dron />
+        <Coche />
         <Hora {...lugar} />
         <Imagen />
         <button type="button" className="ajustes-enlace" onClick={verTutorial}>
@@ -225,6 +227,7 @@ function Fotografiar() {
 function Moverse() {
   const aereo = useUi((u) => u.aereo),
     dron = useUi((u) => u.dron),
+    coche = useUi((u) => u.coche),
     rapido = useUi((u) => u.rapido),
     guiado = useUi((u) => u.guiado);
   const gps = useUi((u) => u.gps),
@@ -238,7 +241,7 @@ function Moverse() {
   return (
     <section aria-label="Moverse">
       <div className="ajustes-fila" role="group" aria-label="Modo">
-        <Opcion icono="andar" elegida={!aereo && !dron} alElegir={elegir(volverALaCalle)}>
+        <Opcion icono="andar" elegida={!aereo && !dron && !coche} alElegir={elegir(volverALaCalle)}>
           A pie
         </Opcion>
         <Opcion
@@ -260,9 +263,22 @@ function Moverse() {
           Dron{atajo('F')}
         </Opcion>
       </div>
+      {!CAMPO && (
+        <div className="ajustes-fila">
+          <Opcion
+            icono="coche"
+            elegida={coche}
+            alElegir={elegir(() => {
+              if (!coche) alternarCoche();
+            })}
+          >
+            Coche radiocontrol{atajo('K')}
+          </Opcion>
+        </div>
+      )}
       <div className="ajustes-fila">
-        <Interruptor icono="correr" activo={rapido} deshabilitado={guiado || dron} alCambiar={alternarRapido}>
-          Correr{!dron && atajo('R')}
+        <Interruptor icono="correr" activo={rapido} deshabilitado={guiado || dron || coche} alCambiar={alternarRapido}>
+          Correr{!dron && !coche && atajo('R')}
         </Interruptor>
         {/* Los permisos se piden dentro del propio gesto: se llama sin intermediarios. */}
         <Interruptor icono="ubicacion" activo={conGps} alCambiar={alternarGps}>
@@ -330,6 +346,30 @@ function Dron() {
           </div>
         </>
       )}
+    </section>
+  );
+}
+
+function Coche() {
+  const coche = useUi((u) => u.coche),
+    vista = useUi((u) => u.vistaCoche);
+  if (!coche) return null;
+  return (
+    <section aria-label="Coche radiocontrol">
+      <h3>Vista{atajo('X')}</h3>
+      <div className="ajustes-tira" role="group" aria-label="Vista">
+        {(['fuera', 'dentro'] as const).map((v) => (
+          <Opcion
+            key={v}
+            elegida={vista === v}
+            alElegir={() => {
+              if (vista !== v) alternarVista();
+            }}
+          >
+            {v === 'dentro' ? 'Desde el coche' : 'Desde fuera'}
+          </Opcion>
+        ))}
+      </div>
     </section>
   );
 }

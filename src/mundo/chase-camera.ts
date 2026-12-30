@@ -10,6 +10,11 @@ export type ChaseOptions = {
   lookHeight?: number;
   /** Holgura de la cámara contra edificios y suelo. */
   radius?: number;
+  /**
+   * Elevación máxima del brazo sobre la horizontal, en radianes; sin ella puede llegar a la vertical. Con ella, si
+   * detrás no hay sitio, el brazo se ladea, y solo sube más cuando ni así cabe la cámara.
+   */
+  maxElevation?: number;
 };
 export type ChaseWorld = {
   ground: (x: number, z: number) => number;
@@ -25,6 +30,9 @@ const HEADING_RATE = 8,
 const LIFTS = [0, 0.6, 1.1, Math.PI];
 const ENOUGH = 0.6,
   MAX_PITCH = Math.PI / 2;
+/** Cuánto se ladea el brazo, por orden, si tiene la elevación limitada; y el largo mínimo para no meterse en el vehículo. */
+const SWINGS = [0, 0.8, -0.8, 1.6, -1.6],
+  TOO_SHORT = 0.7;
 
 const UP = new Vector3(0, 1, 0);
 const forward = new Vector3(),
@@ -53,14 +61,15 @@ export function trackHeading(q: Quaternion, previous: number): number {
  * la elevación y el alejamiento; ante un obstáculo se acerca de inmediato y vuelve poco a poco.
  */
 export function createChaseCamera(
-  { distance, height, lookHeight = 0, radius = 0.17 }: ChaseOptions,
+  { distance, height, lookHeight = 0, radius = 0.17, maxElevation = MAX_PITCH }: ChaseOptions,
   world: ChaseWorld,
 ) {
   const full = Math.hypot(distance, height),
     base = Math.atan2(height, distance);
   let heading = 0,
-    pitch = base,
+    pitch = Math.min(base, maxElevation),
     length = full,
+    swing = 0,
     fresh = true;
 
   const aim = (h: number, p: number) =>
@@ -97,32 +106,40 @@ export function createChaseCamera(
     reset() {
       fresh = true;
     },
-    update(pose: VehiclePose, dt: number, out: CameraTarget) {
+    /** `zoom` alarga o acorta el brazo respecto a `distance` y `height`. */
+    update(pose: VehiclePose, dt: number, out: CameraTarget, zoom = 1) {
+      const span = full * zoom;
       heading = fresh ? pose.heading : wrap(heading + wrap(pose.heading - heading) * smooth(HEADING_RATE, dt));
 
+      const limited = maxElevation < MAX_PITCH;
       let best = base,
+        side = 0,
         room = -1;
-      for (const lift of LIFTS) {
-        const p = Math.min(MAX_PITCH, base + lift);
-        aim(heading, p);
-        const free = reach(pose.position, full);
+      const attempt = (turn: number, p: number) => {
+        aim(heading + turn, p);
+        const free = reach(pose.position, span);
         if (free > room) {
           best = p;
+          side = turn;
           room = free;
         }
-        if (free >= full * ENOUGH) break;
-      }
+        return free >= span * ENOUGH;
+      };
+      search: for (const turn of limited ? SWINGS : [0])
+        for (const lift of LIFTS) if (attempt(turn, Math.min(maxElevation, base + lift))) break search;
+      if (limited && room < Math.min(TOO_SHORT, span)) attempt(0, MAX_PITCH);
       pitch = fresh ? best : pitch + (best - pitch) * smooth(PITCH_RATE, dt);
+      swing = fresh ? side : swing + (side - swing) * smooth(PITCH_RATE, dt);
 
-      aim(heading, pitch);
-      const free = reach(pose.position, full);
+      aim(heading + swing, pitch);
+      const free = reach(pose.position, span);
       length = fresh || free < length ? free : length + (free - length) * smooth(EXTEND_RATE, dt);
       fresh = false;
 
       out.position.copy(place(pose.position, length));
       const flat = Math.hypot(out.position.x - pose.position.x, out.position.z - pose.position.z),
-        drop = out.position.y - pose.position.y - lookHeight * Math.min(1, length / full);
-      out.quaternion.setFromEuler(euler.set(-Math.atan2(drop, flat), heading, 0));
+        drop = out.position.y - pose.position.y - lookHeight * Math.min(1, length / span);
+      out.quaternion.setFromEuler(euler.set(-Math.atan2(drop, flat), heading + swing, 0));
     },
   };
 }

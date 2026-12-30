@@ -1,0 +1,121 @@
+@import './dron.css';
+
+.velocimetro {
+  position: fixed;
+  left: 50%;
+  bottom: calc(60px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 6;
+  pointer-events: none;
+  white-space: nowrap;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+.velocimetro strong {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+/* Volante: una pista baja con pomo. Aparece bajo el pulgar; en reposo queda abajo a la izquierda. */
+.volante {
+  position: fixed;
+  width: 200px;
+  height: 48px;
+  margin: -24px 0 0 -100px;
+  border-radius: 24px;
+  border: 2px solid rgba(var(--cal-rgb), 0.8);
+  background: rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  z-index: 6;
+}
+.volante .pomo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  background: var(--cal);
+  transition: none;
+}
+.volante.fantasma {
+  left: calc(8px + env(safe-area-inset-left));
+  top: auto;
+  bottom: calc(56px + env(safe-area-inset-bottom));
+  margin: 0;
+  opacity: 0.55;
+}
+.volante.fantasma .pomo {
+  transition: transform 0.18s ease-out;
+}
+.volante[hidden] {
+  display: none;
+}
+/* Acelerador abajo a la derecha; el freno, menor, en diagonal por encima y al alcance del mismo pulgar. */
+.pedales button {
+  position: fixed;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(var(--cal-rgb), 0.8);
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.pedales .gas {
+  right: calc(12px + env(safe-area-inset-right));
+  bottom: calc(56px + env(safe-area-inset-bottom));
+  width: 96px;
+  height: 96px;
+}
+.pedales .freno {
+  right: calc(112px + env(safe-area-inset-right));
+  bottom: calc(124px + env(safe-area-inset-bottom));
+  width: 72px;
+  height: 72px;
+}
+.pedales svg {
+  width: 55%;
+  height: 55%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pedales .gas[aria-pressed='true'] {
+  background: #2f6650;
+}
+.pedales .freno[aria-pressed='true'] {
+  background: #b3362a;
+}
+.pedales button:focus-visible {
+  outline: 3px solid var(--cal);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .volante.fantasma .pomo {
+    transition: none;
+  }
+}
+/* En vertical y con los dedos, el velocímetro va por encima de los mandos. */
+@media (orientation: portrait) and (pointer: coarse) {
+  .velocimetro {
+    bottom: calc(208px + env(safe-area-inset-bottom));
+  }
+}
+/* En una pantalla baja no queda sitio en el centro sin tapar el coche: encima del volante. */
+@media (orientation: portrait) and (pointer: coarse) and (max-height: 700px) {
+  .velocimetro {
+    left: calc(68px + env(safe-area-inset-left));
+    bottom: calc(172px + env(safe-area-inset-bottom));
+  }
+}

@@ -151,6 +151,8 @@ export function mallaUrbano(d: Datos, suelo: (x: number, z: number) => number) {
     }
     return cerca ? 0 : (s > 0 ? -1 : 1) * Math.min(0.5, P.L / 4);
   };
+  /** El piso de las aceras en triángulos, para lo que rueda por encima. */
+  const aceras: number[] = [];
   for (const w of muros) {
     if (w.plaza && (!w.calle || ENLOSADAS.test(w.calle.nombre ?? ''))) continue;
     const P = w.p,
@@ -180,6 +182,7 @@ export function mallaUrbano(d: Datos, suelo: (x: number, z: number) => number) {
         ACERA,
       ];
       m.quad(a, b, c, e, matiz(color, azar(P.x * 7 + P.z + k), 0.05), ARRIBA);
+      aceras.push(...a, ...b, ...c, ...a, ...c, ...e);
       m.aspecto = null;
       canto(e, c, [P.nx, 0, P.nz]);
       if (!k) canto(a, e, [-P.ux, 0, -P.uz]);
@@ -352,7 +355,7 @@ export function mallaUrbano(d: Datos, suelo: (x: number, z: number) => number) {
     if (recinto) seto(m, pares(recinto.p), suelo, enCasa, segmentos, d.calles);
   }
 
-  return { malla: m, segmentos, cables, faroles };
+  return { malla: m, segmentos, cables, faroles, aceras };
 }
 
 function piscina(m: Malla, r: [number, number][], suelo: (x: number, z: number) => number, segs: Segmento[]) {

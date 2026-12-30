@@ -10,6 +10,7 @@ import { sombrasDe, vigilarSombras } from './sombras';
 import type { Paredes } from './colision';
 import { situar, type Lectura } from '../gps/posicion';
 import { crearVuelo, type Vuelo } from '../dron/vuelo';
+import { createDriving, type Driving } from '../rc-car/driving';
 
 const { casilla, refresco } = sombrasDe(TACTIL);
 const OJOS = 1.65,
@@ -113,6 +114,7 @@ export function Jugador({
   sol,
   haciaLuz,
   obstaculos,
+  rodadura,
 }: {
   datos: Datos;
   suelo: (x: number, z: number) => number;
@@ -121,8 +123,11 @@ export function Jugador({
   sol: React.RefObject<DirectionalLight | null>;
   haciaLuz: Vector3;
   obstaculos: () => (centro: Vector3, radio: number) => Vector3 | null;
+  /** Calles y aceras como se dibujan, para las ruedas del coche radiocontrol. */
+  rodadura: ArrayLike<number>[];
 }) {
   const { camera, scene } = useThree();
+  const coche = useRef<Driving | null>(null);
   const pos = useRef({ x: 0, z: 0, y: 0, vuelo: 0, v: 0 });
   const aterrizar = useRef(false);
   const reloj = useRef(0);
@@ -161,6 +166,8 @@ export function Jugador({
     () => () => {
       vuelo.current?.salir();
       vuelo.current = null;
+      coche.current?.exit();
+      coche.current = null;
     },
     [camera],
   );
@@ -171,8 +178,49 @@ export function Jugador({
       t = entrada.teclas;
     aplicarGiro(dt);
     // El dron y la brújula mandan sobre la cámara: la bajada se da por hecha.
-    if (getUi().dron || entrada.orientacion) portada.current = null;
-    if (getUi().dron) {
+    if (getUi().dron || getUi().coche || entrada.orientacion) portada.current = null;
+    if (coche.current && !getUi().coche) {
+      // Al dejarlo se sigue a pie donde ha quedado, fuera de cualquier casa.
+      const { x, z } = coche.current.car;
+      coche.current.exit();
+      coche.current = null;
+      [p.x, p.z] = libre(x, z);
+      p.v = 0;
+      p.y = camera.position.y;
+    }
+    if (getUi().coche) {
+      gps.current = { lectura: null, destino: null };
+      if (vuelo.current) {
+        vuelo.current.salir();
+        vuelo.current = null;
+      }
+      aterrizar.current = false;
+      coche.current ??= createDriving(
+        camera as PerspectiveCamera,
+        scene,
+        {
+          streets: datos.calles,
+          ground: suelo,
+          drivable: rodadura,
+          move: paredes.mover.bind(paredes),
+          free: libre,
+          obstruct: obstaculos(),
+          limits: limites,
+          // Los límites dan 150 m de margen alrededor del casco.
+          town: { x0: datos.casco.x0, x1: limites.x1 - 150, z0: datos.casco.z0, z1: limites.z1 - 150 },
+        },
+        p,
+      );
+      coche.current.frame(dt);
+      const c = coche.current.car;
+      p.x = c.x;
+      p.y = c.y;
+      p.z = c.z;
+      p.v = 0;
+      entrada.x = p.x;
+      entrada.z = p.z;
+      entrada.altura = 0;
+    } else if (getUi().dron) {
       gps.current = { lectura: null, destino: null };
       vuelo.current ??= crearVuelo(camera as PerspectiveCamera, {
         suelo,
