@@ -122,7 +122,7 @@ export function Jugador({
   haciaLuz: Vector3;
   obstaculos: () => (centro: Vector3, radio: number) => Vector3 | null;
 }) {
-  const { camera } = useThree();
+  const { camera, scene } = useThree();
   const pos = useRef({ x: 0, z: 0, y: 0, vuelo: 0, v: 0 });
   const aterrizar = useRef(false);
   const reloj = useRef(0);
@@ -178,6 +178,7 @@ export function Jugador({
         suelo,
         expulsar: obstaculos(),
         limites,
+        escena: scene,
       });
       vuelo.current.frame(dt);
       const d = vuelo.current.d.pos;

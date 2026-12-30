@@ -65,6 +65,8 @@ type Ui = {
   dron: boolean;
   modoVuelo: 'acro' | 'nivelado';
   camara: number;
+  /** Desde dónde se ve el vehículo que se maneja. No se recuerda entre visitas, como el resto del vuelo. */
+  vista: 'dentro' | 'fuera';
   gps: EstadoGps | null;
   guiado: boolean;
   brujula: EstadoBrujula | null;
@@ -87,6 +89,7 @@ const almacen = crearAlmacen<Ui>({
   dron: false,
   modoVuelo: TACTIL ? 'nivelado' : 'acro',
   camara: 25,
+  vista: 'dentro',
   gps: null,
   guiado: false,
   brujula: null,
@@ -143,6 +146,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey) alternarDron();
   if (e.code === 'KeyT' && !e.repeat && getUi().dron) alternarModoVuelo();
   if (e.code === 'KeyC' && !e.repeat && getUi().dron) cambiarCamara();
+  if (e.code === 'KeyX' && !e.repeat && !e.ctrlKey && !e.metaKey && getUi().dron) alternarVista();
 });
 export function capturarRaton() {
   if (TACTIL || document.pointerLockElement) return;
@@ -294,6 +298,9 @@ export function alternarModoVuelo() {
 }
 export function cambiarCamara() {
   setUi({ camara: INCLINACIONES[(INCLINACIONES.indexOf(getUi().camara) + 1) % INCLINACIONES.length] });
+}
+export function alternarVista() {
+  setUi({ vista: getUi().vista === 'dentro' ? 'fuera' : 'dentro' });
 }
 export function alternarAereo() {
   if (getUi().dron) setUi({ dron: false });

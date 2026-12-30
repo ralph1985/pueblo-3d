@@ -1,6 +1,8 @@
-import { Quaternion, Vector3, type PerspectiveCamera } from 'three';
+import { Quaternion, Vector3, type Object3D, type PerspectiveCamera } from 'three';
 import { entrada, getUi } from '../entrada';
+import { createChaseCamera, trackHeading } from '../mundo/chase-camera';
 import { TACTIL } from '../parametros';
+import { createDroneModel, type DroneModel } from './drone-model';
 import { crearDron, inclinar, paso, rumbo, type Dron } from './fisica';
 import { leerPalancas, soltarMandos } from './mandos';
 
@@ -9,6 +11,9 @@ const RADIO = 0.18,
   TECHO = 250,
   FOV = 95;
 const SENS = 0.0022;
+/** Cámara desde fuera: metros por detrás y por encima, y velocidad del cambio de vista. */
+const CHASE = { distance: 1.7, height: 0.6, lookHeight: -0.1 },
+  VIEW_RATE = 9;
 
 /** Datos para el marcador en pantalla. */
 export const telemetria = { velocidad: 0, altura: 0, gas: 0, horizonte: 0, alabeo: 0, estrellado: false };
@@ -17,6 +22,8 @@ export type Mundo3D = {
   suelo: (x: number, z: number) => number;
   expulsar: (centro: Vector3, radio: number) => Vector3 | null;
   limites: { x0: number; x1: number; z0: number; z1: number };
+  /** Donde se cuelga el dron cuando se ve desde fuera. */
+  escena?: Object3D;
 };
 
 const eje = new Vector3(),
@@ -32,9 +39,54 @@ export function crearVuelo(camara: PerspectiveCamera, mundo: Mundo3D) {
   const fov = camara.fov;
   let parado = 0,
     reloj = 0;
-  camara.fov = TACTIL ? FOV + 5 : FOV;
+  const fovDentro = TACTIL ? FOV + 5 : FOV;
+  camara.fov = fovDentro;
   camara.updateProjectionMatrix();
   soltarMandos();
+
+  const chase = createChaseCamera(CHASE, { ground: mundo.suelo, obstruct: mundo.expulsar });
+  const pose = { position: d.pos, heading: entrada.yaw },
+    outside = { position: new Vector3(), quaternion: new Quaternion() };
+  const reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  let model: DroneModel | null = null,
+    // 0 es desde el dron y 1 desde fuera. Se despega ya en la vista elegida.
+    mix = getUi().vista === 'fuera' ? 1 : 0;
+
+  const dropModel = () => {
+    model?.dispose();
+    model = null;
+  };
+
+  /** Pasa la cámara, ya colocada en el dron, hacia la vista de fuera y pone el modelo. */
+  function verDesdeFuera(dt: number) {
+    const meta = getUi().vista === 'fuera' ? 1 : 0;
+    mix = reducedMotion?.matches ? meta : mix + (meta - mix) * (1 - Math.exp(-dt * VIEW_RATE));
+    if (Math.abs(meta - mix) < 0.005) mix = meta;
+    if (!meta) dropModel();
+    if (mix) {
+      pose.heading = trackHeading(d.q, pose.heading);
+      chase.update(pose, dt, outside);
+      camara.position.lerp(outside.position, mix);
+      camara.quaternion.slerp(outside.quaternion, mix);
+    } else {
+      chase.reset();
+      pose.heading = entrada.yaw;
+    }
+    const nuevo = fovDentro + (fov - fovDentro) * mix;
+    if (camara.fov !== nuevo) {
+      camara.fov = nuevo;
+      camara.updateProjectionMatrix();
+    }
+    if (!meta) return;
+    if (!model && mundo.escena) {
+      model = createDroneModel();
+      mundo.escena.add(...model.objects);
+    }
+    const gas = telemetria.estrellado || !getUi().dentro ? 0 : 30 + (leerPalancas.ultimoGas + 1) * 14;
+    model?.update(d.pos, d.q, mundo.suelo(d.pos.x, d.pos.z), reducedMotion?.matches ? 0 : gas, dt);
+    // Al salir del propio dron aparece cuando la cámara ya se ha apartado.
+    if (model) model.objects[0].visible = mix > 0.4;
+  }
 
   const nivelar = () => {
     d.q.setFromAxisAngle(eje.set(0, 1, 0), entrada.yaw);
@@ -49,6 +101,8 @@ export function crearVuelo(camara: PerspectiveCamera, mundo: Mundo3D) {
       if (parado <= 0) {
         d.pos.copy(seguro);
         nivelar();
+        chase.reset();
+        pose.heading = entrada.yaw;
         telemetria.estrellado = false;
       }
       return;
@@ -111,6 +165,7 @@ export function crearVuelo(camara: PerspectiveCamera, mundo: Mundo3D) {
       const inclinacion = (getUi().camara * Math.PI) / 180;
       camara.position.copy(d.pos);
       camara.quaternion.copy(d.q).multiply(qCamara.setFromAxisAngle(eje.set(1, 0, 0), inclinacion));
+      verDesdeFuera(dt);
       telemetria.velocidad = d.vel.length() * 3.6;
       telemetria.altura = d.pos.y - mundo.suelo(d.pos.x, d.pos.z);
       telemetria.gas = leerPalancas.ultimoGas;
@@ -122,6 +177,7 @@ export function crearVuelo(camara: PerspectiveCamera, mundo: Mundo3D) {
       telemetria.alabeo = Math.atan2(derecha.y, up.set(0, 1, 0).applyQuaternion(camara.quaternion).y);
     },
     salir() {
+      dropModel();
       camara.fov = fov;
       camara.updateProjectionMatrix();
       soltarMandos();

@@ -67,9 +67,12 @@ Vuelo en primera persona como con un dron de carreras (FPV), con gravedad, inerc
 | A fondo | Mayús | Recorrido completo | Recorrido completo |
 | Acro / Nivelado | T | Y | En Ajustes |
 | Inclinación de cámara | C | — | En Ajustes |
+| Vista: desde el dron o desde fuera | X | — | En Ajustes |
 | Reiniciar | R | A | Botón |
 
 En **Acro** (por defecto con teclado) el dron no se endereza solo: mantiene la inclinación que le des, como en las carreras. En **Nivelado** (por defecto en táctil) vuelve a la horizontal al soltar, y el ratón controla la guiñada.
+
+Con **Desde fuera** la cámara sigue al dron por detrás; se acerca o se eleva si un edificio, un árbol o el suelo se interponen. La física y los mandos son los mismos, y la mancha del suelo ayuda a calcular la altura (sobre los tejados no se ve). La vista elegida no se recuerda al recargar.
 
 ### Día y noche
 
