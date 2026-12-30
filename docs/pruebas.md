@@ -1,6 +1,6 @@
 # Pruebas
 
-Los comandos están en el [README](../README.md#comprobar-cambios). La CI de GitHub Actions ejecuta las mismas comprobaciones en cada PR.
+Los comandos están en el [README](../README.md#comprobar-cambios). La CI de GitHub Actions ejecuta las mismas comprobaciones en cada PR. Las de navegador se reparten entre cuatro máquinas (`--shard`) y, tras fusionar, solo se repiten si el resultado difiere del que ya pasó en la PR. `quality` reúne todos los trabajos y es la única obligatoria.
 
 ## Qué cubre cada una
 

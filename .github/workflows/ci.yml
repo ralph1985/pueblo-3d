@@ -13,9 +13,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  quality:
+  compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 5
+    outputs:
+      tested: ${{ steps.tested.outputs.tested }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      # Tras fusionar, el navegador solo se repite si el resultado difiere de lo que ya pasó en la PR.
+      - name: Comparar con la rama fusionada
+        id: tested
+        if: github.event_name == 'push'
+        run: |
+          if merged="$(git rev-parse --verify --quiet 'HEAD^2^{tree}')" && [ "$merged" = "$(git rev-parse 'HEAD^{tree}')" ]; then
+            echo "tested=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,15 +64,51 @@ jobs:
       - run: npm run validate:models
       - run: npm run test:unit
       - run: npm run build
+
+  browser:
+    needs: compare
+    if: needs.compare.outputs.tested != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - name: Instalar Chromium y bibliotecas en el runner efímero
         run: npx playwright install --with-deps chromium
       - name: Navegación con WebGL 2 mediante SwiftShader
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
       - name: Adjuntar trazas Playwright si falla la calidad
         if: failure()
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
-          name: playwright-traces-${{ github.run_id }}-${{ github.run_attempt }}
+          name: playwright-traces-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results/**/trace.zip
           if-no-files-found: ignore
           retention-days: 3
+
+  # La única comprobación obligatoria. Con `always()`, un trabajo fallido o cancelado no la deja pasar.
+  quality:
+    needs: [compare, static, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Reunir los resultados
+        env:
+          STATIC: ${{ needs.static.result }}
+          BROWSER: ${{ needs.browser.result }}
+          TESTED: ${{ needs.compare.outputs.tested }}
+        run: |
+          echo "static=$STATIC browser=$BROWSER tested=$TESTED"
+          [ "$STATIC" = success ]
+          [ "$BROWSER" = success ] || { [ "$BROWSER" = skipped ] && [ "$TESTED" = true ]; }
