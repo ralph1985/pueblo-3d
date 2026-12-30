@@ -55,6 +55,7 @@ Este archivo es la fuente común para Codex y Claude Code; `CLAUDE.md` solo lo i
 
 Vale para Codex y Claude Code. «Ejecutor» es Luna (`gpt-6-luna`) o Sonnet y «superior» es Sol (`gpt-6.2-sol`) u Opus.
 
+- Rafa autoriza de forma permanente el uso de subagentes con este reparto. Decide tú cuándo convienen y no esperes a que lo pida. Al empezar una tarea de varias etapas, di en el plan qué se delega y a qué modelo, o por qué no hace falta.
 - Resuelve las tareas sencillas en una única sesión, con Luna o Haiku y sin delegar.
 - En tareas complejas, el modelo superior planifica, coordina y verifica la integración. Delega la ejecución acotada al ejecutor.
 - Ejecuta hasta dos subagentes a la vez cuando las tareas sean independientes. Asigna worktrees distintos si ambos escriben y evita duplicar trabajo.
