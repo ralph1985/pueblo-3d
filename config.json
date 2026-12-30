@@ -5,6 +5,7 @@
   "modeloLidar": "iglesia-lidar.json",
   "modeloEdificio": "palomares",
   "estadoCampo": "estado-campo.json",
+  "colaboradores": ["Z"],
   "descripcion": "Recreación experimental de Palomares del Campo (Cuenca) en 3D a partir de datos geográficos abiertos.",
   "casco": {
     "sur": 39.9413,
