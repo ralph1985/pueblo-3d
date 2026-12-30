@@ -243,6 +243,11 @@ let ajuste = 0,
   ajusteInicial = 0;
 /** Lo que se le está sumando a la brújula, en radianes. */
 export const ajusteBrujula = () => ajuste;
+/**
+ * La maqueta sigue al móvil y sabe dónde está el norte. Sin eso, lo que hay en el centro de la vista no es lo que
+ * enfoca la cámara. Un giro con el dedo no basta: la persona puede girar después sin que la vista se entere.
+ */
+export const rumboFiable = () => !!entrada.orientacion && getUi().brujula === 'activa';
 /** Deshace la corrección hecha con el dedo. */
 export const centrarBrujula = () => {
   ajuste = ajusteInicial;

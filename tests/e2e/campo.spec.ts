@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
-import { instalarFixture } from './fixture';
+import { instalarFixture, norte } from './fixture';
 import { hardware, pending, scene } from './settings';
 
 test.use({
@@ -39,17 +39,6 @@ const posicion = (page: Page) =>
     return { x, z } as { x: number; z: number };
   });
 const casa = (page: Page) => page.locator('.campo-casa p');
-/** Un sensor real emite sin parar: se repite hasta que se escucha. Alpha 0: mirando al norte. */
-const norte = (page: Page) =>
-  expect(async () => {
-    await page.evaluate(() =>
-      dispatchEvent(
-        new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 0, beta: 90, gamma: 0, absolute: true }),
-      ),
-    );
-    await expect(page.getByText('arrastra para ajustar')).toBeVisible({ timeout: 500 });
-  }).toPass();
-
 test.beforeEach(() => test.skip(!pending, 'usa la escena mínima'));
 
 test('sin ?campo no se descarga nada del modo campo', async ({ browser }) => {
@@ -201,6 +190,7 @@ test('sin cámara o sin espacio se avisa y la maqueta sigue', async ({ browser }
     await page.getByRole('button', { name: 'Empezar' }).tap();
     await expect(page.getByRole('alert')).toContainText('No hay permiso para usar la cámara');
     await expect(page.getByRole('button', { name: 'Hacer foto' })).toBeDisabled();
+    await norte(page);
     await expect(casa(page)).toContainText('muro-prueba');
 
     await page.evaluate(() => sessionStorage.setItem('camara', '1'));
@@ -246,11 +236,83 @@ test('sin cámara o sin espacio se avisa y la maqueta sigue', async ({ browser }
   }
 });
 
+test('sin rumbo fiable ninguna casa se elige sola, pero se puede tocar', async ({ browser }) => {
+  const { context, page, errores } = await movil(browser);
+  try {
+    await page.goto(`${scene}/?campo&go&calidad=baja`);
+    await page.getByRole('button', { name: 'Empezar' }).tap();
+    // Sin ninguna lectura del sensor, la maqueta se queda mirando donde estaba, con una casa en el centro.
+    await expect(page.getByRole('button', { name: 'Reintentar brújula' })).toBeVisible();
+    await expect(casa(page)).toContainText('La maqueta no sigue a tu móvil');
+    // La casa se busca cada 400 ms: se le da tiempo de sobra para elegirse, que es lo que no debe pasar.
+    await page.waitForTimeout(1500);
+    await expect(casa(page)).not.toContainText('muro-prueba');
+    const disparo = page.getByRole('button', { name: 'Hacer foto' });
+    await disparo.tap();
+    await expect(page.getByRole('button', { name: 'Enviar · 1' })).toBeVisible();
+
+    // Un giro a mano no vale como rumbo: después la persona puede girar sin que la vista lo sepa.
+    const c = (await page.locator('.campo-maqueta').boundingBox())!;
+    const cdp = await context.newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x, y: c.y + c.height / 2, id: 1 }],
+      });
+    await touch('touchStart', 200);
+    // Acaba lejos de donde empieza: si no, contaría como un toque y elegiría la casa.
+    await touch('touchMove', 230);
+    await touch('touchEnd');
+    await page.waitForTimeout(1500);
+    await expect(casa(page)).not.toContainText('muro-prueba');
+
+    // Tocándola sí, y sigue dicho que la maqueta no acompaña al móvil.
+    await page.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2 - 5);
+    await expect(casa(page)).toContainText('muro-prueba');
+    await expect(casa(page)).toContainText('elegida');
+    await expect(casa(page)).toContainText('La maqueta no sigue a tu móvil');
+    await disparo.tap();
+    await expect(page.getByRole('button', { name: 'Enviar · 2' })).toBeVisible();
+    await page.getByRole('button', { name: 'Volver a automática' }).tap();
+    await expect(casa(page)).not.toContainText('muro-prueba');
+
+    // Con lecturas sin norte la maqueta gira con el móvil, pero no se sabe hacia dónde.
+    await page.getByRole('button', { name: 'Reintentar brújula' }).tap();
+    await expect(async () => {
+      await page.evaluate(() =>
+        dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 90, gamma: 0 })),
+      );
+      await expect(casa(page)).toContainText('La brújula no da el norte', { timeout: 500 });
+    }).toPass();
+    await page.waitForTimeout(1500);
+    await expect(casa(page)).not.toContainText('muro-prueba');
+
+    // Con norte vuelve a elegirse sola, y al apagar la brújula deja de hacerlo.
+    await norte(page);
+    await expect(casa(page)).toContainText('muro-prueba');
+    await expect(casa(page)).toContainText('automática');
+    await expect(casa(page)).not.toContainText('La maqueta no sigue');
+    await page.getByRole('button', { name: 'Brújula', exact: true }).tap();
+    await expect(casa(page)).not.toContainText('muro-prueba');
+    await disparo.tap();
+    await expect(page.getByRole('button', { name: 'Enviar · 3' })).toBeVisible();
+
+    // En el móvil solo lleva casa la foto en la que se tocó.
+    await page.getByRole('button', { name: 'Enviar · 3' }).tap();
+    await expect(page.getByRole('button', { name: 'Borrar la foto de sin casa' })).toHaveCount(2);
+    await expect(page.getByRole('button', { name: 'Borrar la foto de muro-prueba' })).toHaveCount(1);
+    expect(errores).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
 test('la casa elegida a mano se suelta al alejarse', async ({ browser }) => {
   const { context, page } = await movil(browser);
   try {
     await page.goto(`${scene}/?campo&go&calidad=baja`);
     await page.getByRole('button', { name: 'Empezar' }).tap();
+    await norte(page);
     await expect(casa(page)).toContainText('automática');
     const c = (await page.locator('.campo-maqueta').boundingBox())!;
     await page.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2 - 5);
