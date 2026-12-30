@@ -14,7 +14,7 @@ const PASOS: Record<Recorrido, Paso[]> = {
       clave: 'casa',
       titulo: 'Casa',
       icono: 'casa',
-      texto: 'La casa que tienes delante se elige sola. Si no es esa, tócala en la maqueta.',
+      texto: 'Si la maqueta sigue a tu móvil, la casa de delante se elige sola. Si no, tócala en la maqueta.',
     },
     {
       clave: 'foto',

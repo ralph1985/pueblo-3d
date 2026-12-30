@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 // Geometría cartesiana mínima para ejercitar el visor en ramas sin escena.
 export const casco = { x0: -30, z0: -30, paso: 5, nx: 13, nz: 13, offset: 0 };
@@ -26,3 +26,14 @@ export async function instalarFixture(page: Page) {
     route.fulfill({ contentType: 'application/octet-stream', body: Buffer.alloc(fin) }),
   );
 }
+
+/** Un sensor real emite sin parar: se repite hasta que se escucha. Alpha 0: mirando al norte. */
+export const norte = (page: Page) =>
+  expect(async () => {
+    await page.evaluate(() =>
+      dispatchEvent(
+        new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 0, beta: 90, gamma: 0, absolute: true }),
+      ),
+    );
+    await expect(page.getByText('arrastra para ajustar')).toBeVisible({ timeout: 500 });
+  }).toPass();
