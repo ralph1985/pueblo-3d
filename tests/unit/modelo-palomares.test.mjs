@@ -11,6 +11,8 @@ const AUXILIAR = '4718001VK3241N_part1';
 const RUEDO = '4718001VK3241N_part2';
 const NAVE = '4818602VK3241N_part1';
 const AYUNTAMIENTO = '4321010VK3242S_part3';
+const NAVE_CEMENTERIO = '0001037VK3400S_part1';
+const CEMENTERIO = ['16157A51605191_part1', '16157A51605191_part2', '16157A51605191_part3'];
 const RADIO = 0.35; // Radio del jugador (mundo/Jugador.tsx).
 
 async function abrir(t) {
@@ -288,4 +290,54 @@ test('las colisiones del modelo bloquean muros y dejan pasar por los huecos', as
     const fuera = mas(b, u, 1);
     pasa('extremo de la red', mas(fuera, n, 1.5), mas(fuera, n, -1.5));
   });
+});
+
+for (const [nombre, ids] of [
+  ['la nave junto al cementerio', [NAVE_CEMENTERIO]],
+  ['el cementerio', CEMENTERIO],
+]) {
+  test(`${nombre}: rechaza otra huella y conserva las paredes de su perímetro`, async (t) => {
+    const { motor, datos, modelo, Paredes } = await abrir(t);
+    const conModelo = new Paredes(motor.mallaEdificios(datos, modelo).segmentos);
+    for (const id of ids) {
+      const movidos = conHuellaCambiada(datos, id);
+      const parte = movidos.edificios.find((e) => e.id === id);
+      assert.equal(ejecutar(motor, (m) => modelo.edificios[id](m, movidos, parte)).colisiones, undefined, id);
+
+      // Lado más largo: se camina de frente contra él desde los dos lados.
+      const p = puntos(datos.edificios.find((e) => e.id === id).p);
+      const [a, b] = p
+        .map((q, i) => [q, p[(i + 1) % p.length]])
+        .reduce((x, y) =>
+          Math.hypot(y[1][0] - y[0][0], y[1][1] - y[0][1]) > Math.hypot(x[1][0] - x[0][0], x[1][1] - x[0][1]) ? y : x,
+        );
+      const largo = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const n = [(b[1] - a[1]) / largo, (a[0] - b[0]) / largo];
+      const centro = media([a, b]);
+      for (const s of [1, -1]) {
+        const [x, z] = conModelo.mover(
+          centro[0] + n[0] * s,
+          centro[1] + n[1] * s,
+          -n[0] * 1.6 * s,
+          -n[1] * 1.6 * s,
+          RADIO,
+        );
+        const resto = ((x - centro[0]) * n[0] + (z - centro[1]) * n[1]) * s;
+        assert.ok(Math.abs(resto - RADIO) < 0.02, `${id}: queda a ${resto.toFixed(2)} m`);
+      }
+    }
+  });
+}
+
+test('la tapia del acceso a la nave solo se retira si la nave se dibuja', async (t) => {
+  const { motor, datos, modelo } = await abrir(t);
+  const zona = modelo.sinTapias.find((z) => z.pieza === NAVE_CEMENTERIO);
+  assert.ok(zona);
+  const despejar = (aceptada) =>
+    motor.despejarTapias(
+      datos,
+      motor.resolverZonas([zona], datos.origen, () => aceptada),
+    ).tapias;
+  assert.equal(despejar(false), datos.tapias);
+  assert.equal(despejar(true).filter((q, i) => q !== datos.tapias[i]).length > 0, true);
 });

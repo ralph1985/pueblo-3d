@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { alternarBrujula, alternarGps, ajusteBrujula, entrada, getUi, setUi, useUi } from '../entrada';
+import { alternarBrujula, alternarGps, ajusteBrujula, entrada, getUi, rumboFiable, setUi, useUi } from '../entrada';
 import { getCasa, setCasa, useCasa } from '../campo/estado';
 import { referencias } from '../campo/estados';
 import { CAMARA, capturar, useCamara } from '../campo/camara';
@@ -277,13 +277,14 @@ export default function Campo({
       ancho: v.videoWidth,
       alto: v.videoHeight,
       nota: nota ?? '',
-      parte: respuesta ? undefined : (casa.tocada ?? casa.delante),
+      // `delante` puede ser de justo antes de apagarse la brújula.
+      parte: respuesta ? undefined : (casa.tocada ?? (rumboFiable() ? casa.delante : undefined)),
       tocada: !!casa.tocada,
       respuesta,
       gps: lectura && { ...lectura },
       posicion: [entrada.x, entrada.z],
       yaw: entrada.yaw,
-      ajuste: entrada.orientacion && getUi().brujula === 'activa' ? ajusteBrujula() : null,
+      ajuste: rumboFiable() ? ajusteBrujula() : null,
       inclinacion: entrada.pitch,
       altura: OJOS + entrada.altura,
     });

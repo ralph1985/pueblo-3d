@@ -1,5 +1,5 @@
 import { devices, expect, test, type Browser } from '@playwright/test';
-import { escenaPrueba, instalarFixture } from './fixture';
+import { escenaPrueba, instalarFixture, norte } from './fixture';
 import { pending, scene } from './settings';
 
 const casa = (id: string, x: number, uso = 'residencial') => ({
@@ -24,7 +24,10 @@ const avance = {
 };
 
 async function abrir(browser: Browser, ruta: string, recurso: object | null) {
-  const context = await browser.newContext({ ...devices['iPhone 13'] });
+  const context = await browser.newContext({
+    ...devices['iPhone 13'],
+    permissions: ['accelerometer', 'gyroscope', 'magnetometer'],
+  });
   const page = await context.newPage();
   await instalarFixture(page);
   await page.route('**/data/pueblo.json', (r) => r.fulfill({ json: escena }));
@@ -33,6 +36,7 @@ async function abrir(browser: Browser, ruta: string, recurso: object | null) {
   );
   await page.goto(`${scene}/?${ruta}&go&calidad=baja`);
   await page.getByRole('button', { name: 'Empezar' }).tap();
+  await norte(page);
   return { context, page };
 }
 

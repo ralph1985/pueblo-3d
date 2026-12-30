@@ -1,7 +1,7 @@
 {
   "registro": {
-    "sha": "e53febb63552246dae14e7feee1964ce5ded4bb2",
-    "conCambios": false
+    "sha": "92bf0c23fa4622afbfd5ec481899f081596b5a80",
+    "conCambios": true
   },
   "escena": {
     "origen": {
@@ -13,6 +13,349 @@
     "terreno": "b6447684e7eb2f97"
   },
   "edificios": {
+    "0001037VK3400S_part1": {
+      "parte": {
+        "huella": "3db8808e2d9d41ad",
+        "vertices": 5,
+        "huecos": 0,
+        "h0": -2.8,
+        "h1": -1.5
+      },
+      "pieza": {
+        "estado": "aceptada",
+        "triangulos": 511,
+        "caja": {
+          "min": [-492.6, -2.716, 55.7901],
+          "max": [-433.0408, 7.64, 81.249]
+        },
+        "huellas": {
+          "posiciones": "3b3dabba21289846",
+          "colores": "1c78e9b58660f757",
+          "aspecto": "ff8f594e4620033f",
+          "sinOrden": "2d1d308e51bf9d9d"
+        },
+        "materiales": {
+          "colores": {
+            "#244a85": 32,
+            "#2b5597": 2,
+            "#355f94": 64,
+            "#3c4043": 12,
+            "#3d70ad": 10,
+            "#557487": 186,
+            "#8b8475": 6,
+            "#8d9a9e": 5,
+            "#8f8776": 92,
+            "#93b0b6": 4,
+            "#959ca1": 30,
+            "#9d8a69": 22,
+            "#a69c86": 2,
+            "#b9b09c": 14,
+            "#dcdfdc": 28,
+            "#ecebe4": 2
+          },
+          "aspectos": {
+            "0": 511
+          }
+        },
+        "colisiones": {
+          "segmentos": [],
+          "plantas": []
+        }
+      },
+      "fallback": {
+        "original": {
+          "fuente": "procedural",
+          "triangulos": 187,
+          "caja": {
+            "min": [-492.8726, -4.3, 55.518],
+            "max": [-432.8438, 3.507, 81.5006]
+          },
+          "inventarioAplicado": false
+        },
+        "lidar": {
+          "fuente": "procedural",
+          "triangulos": 187,
+          "caja": {
+            "min": [-492.8726, -4.3, 55.518],
+            "max": [-432.8438, 3.507, 81.5006]
+          },
+          "inventarioAplicado": false
+        },
+        "personalizado": {
+          "fuente": "personalizado",
+          "triangulos": 511,
+          "caja": {
+            "min": [-492.6, -2.716, 55.7901],
+            "max": [-433.0408, 7.64, 81.249]
+          },
+          "inventarioAplicado": false
+        }
+      },
+      "referenciaAusente": {
+        "dibujado": null,
+        "tapiasAfectadas": 21
+      },
+      "huellaCambiada": {
+        "estado": "rechaza",
+        "dibujado": {
+          "fuente": "procedural",
+          "triangulos": 187,
+          "caja": {
+            "min": [-490.8726, -4.3, 55.518],
+            "max": [-430.8438, 3.507, 81.5006]
+          },
+          "inventarioAplicado": false
+        }
+      }
+    },
+    "16157A51605191_part1": {
+      "parte": {
+        "huella": "299e3f5e894c698b",
+        "vertices": 4,
+        "huecos": 0,
+        "h0": -1,
+        "h1": -0.7
+      },
+      "pieza": {
+        "estado": "aceptada",
+        "triangulos": 16,
+        "caja": {
+          "min": [-496.4035, -1.252, 133.3702],
+          "max": [-491.9, 2.948, 136.3]
+        },
+        "huellas": {
+          "posiciones": "67b11cab0854d5e6",
+          "colores": "acf56807859ceecd",
+          "aspecto": "9e9f9f7b1261a479",
+          "sinOrden": "dd7b38c83f50be19"
+        },
+        "materiales": {
+          "colores": {
+            "#5f5650": 4,
+            "#a8855f": 10,
+            "#f4f1e8": 2
+          },
+          "aspectos": {
+            "0": 16
+          }
+        },
+        "colisiones": {
+          "segmentos": [],
+          "plantas": []
+        }
+      },
+      "fallback": {
+        "original": {
+          "fuente": "procedural",
+          "triangulos": 300,
+          "caja": {
+            "min": [-497.0926, -2.5, 132.7108],
+            "max": [-491.2099, 4.6768, 136.9603]
+          },
+          "inventarioAplicado": false
+        },
+        "lidar": {
+          "fuente": "procedural",
+          "triangulos": 300,
+          "caja": {
+            "min": [-497.0926, -2.5, 132.7108],
+            "max": [-491.2099, 4.6768, 136.9603]
+          },
+          "inventarioAplicado": false
+        },
+        "personalizado": {
+          "fuente": "personalizado",
+          "triangulos": 16,
+          "caja": {
+            "min": [-496.4035, -1.252, 133.3702],
+            "max": [-491.9, 2.948, 136.3]
+          },
+          "inventarioAplicado": false
+        }
+      },
+      "referenciaAusente": {
+        "dibujado": null,
+        "tapiasAfectadas": 22
+      },
+      "huellaCambiada": {
+        "estado": "rechaza",
+        "dibujado": {
+          "fuente": "procedural",
+          "triangulos": 300,
+          "caja": {
+            "min": [-495.0926, -2.5, 132.7108],
+            "max": [-489.2099, 4.6768, 136.9603]
+          },
+          "inventarioAplicado": false
+        }
+      }
+    },
+    "16157A51605191_part2": {
+      "parte": {
+        "huella": "37bcd9221667f6cf",
+        "vertices": 4,
+        "huecos": 0,
+        "h0": -1.3,
+        "h1": -1
+      },
+      "pieza": {
+        "estado": "aceptada",
+        "triangulos": 26,
+        "caja": {
+          "min": [-484.2, -1.548, 131.5],
+          "max": [-478.5, 3.152, 138.1]
+        },
+        "huellas": {
+          "posiciones": "de2c1ed17f8ccef1",
+          "colores": "03b08adeec3130f0",
+          "aspecto": "1f6737c289b4d000",
+          "sinOrden": "3944a9345aadd2be"
+        },
+        "materiales": {
+          "colores": {
+            "#39423f": 4,
+            "#5f5650": 2,
+            "#f4f1e8": 20
+          },
+          "aspectos": {
+            "0": 26
+          }
+        },
+        "colisiones": {
+          "segmentos": [],
+          "plantas": []
+        }
+      },
+      "fallback": {
+        "original": {
+          "fuente": "procedural",
+          "triangulos": 428,
+          "caja": {
+            "min": [-484.5809, -2.8, 131.1436],
+            "max": [-478.1253, 4.699, 138.4699]
+          },
+          "inventarioAplicado": false
+        },
+        "lidar": {
+          "fuente": "procedural",
+          "triangulos": 428,
+          "caja": {
+            "min": [-484.5809, -2.8, 131.1436],
+            "max": [-478.1253, 4.699, 138.4699]
+          },
+          "inventarioAplicado": false
+        },
+        "personalizado": {
+          "fuente": "personalizado",
+          "triangulos": 26,
+          "caja": {
+            "min": [-484.2, -1.548, 131.5],
+            "max": [-478.5, 3.152, 138.1]
+          },
+          "inventarioAplicado": false
+        }
+      },
+      "referenciaAusente": {
+        "dibujado": null,
+        "tapiasAfectadas": 22
+      },
+      "huellaCambiada": {
+        "estado": "rechaza",
+        "dibujado": {
+          "fuente": "procedural",
+          "triangulos": 428,
+          "caja": {
+            "min": [-482.5809, -2.8, 131.1436],
+            "max": [-476.1253, 4.699, 138.4699]
+          },
+          "inventarioAplicado": false
+        }
+      }
+    },
+    "16157A51605191_part3": {
+      "parte": {
+        "huella": "3b3e0772e4908e9e",
+        "vertices": 18,
+        "huecos": 0,
+        "h0": -1.5,
+        "h1": 1.6
+      },
+      "pieza": {
+        "estado": "aceptada",
+        "triangulos": 750,
+        "caja": {
+          "min": [-640, -1.8189, 128.787],
+          "max": [-462.5, 11.812, 241.2]
+        },
+        "huellas": {
+          "posiciones": "35934898d0f3780b",
+          "colores": "bed8a6a61c13ceba",
+          "aspecto": "ccd6231f6c3d5842",
+          "sinOrden": "4f530663ebf17f54"
+        },
+        "materiales": {
+          "colores": {
+            "#2c3d29": 102,
+            "#33462f": 108,
+            "#54483a": 72,
+            "#b8b0a0": 156,
+            "#f4f1e8": 312
+          },
+          "aspectos": {
+            "0": 750
+          }
+        },
+        "colisiones": {
+          "segmentos": [],
+          "plantas": []
+        }
+      },
+      "fallback": {
+        "original": {
+          "fuente": "procedural",
+          "triangulos": 10696,
+          "caja": {
+            "min": [-640.358, -3, 128.6759],
+            "max": [-461.9481, 7.4, 241.689]
+          },
+          "inventarioAplicado": false
+        },
+        "lidar": {
+          "fuente": "procedural",
+          "triangulos": 10696,
+          "caja": {
+            "min": [-640.358, -3, 128.6759],
+            "max": [-461.9481, 7.4, 241.689]
+          },
+          "inventarioAplicado": false
+        },
+        "personalizado": {
+          "fuente": "personalizado",
+          "triangulos": 750,
+          "caja": {
+            "min": [-640, -1.8189, 128.787],
+            "max": [-462.5, 11.812, 241.2]
+          },
+          "inventarioAplicado": false
+        }
+      },
+      "referenciaAusente": {
+        "dibujado": null,
+        "tapiasAfectadas": 22
+      },
+      "huellaCambiada": {
+        "estado": "rechaza",
+        "dibujado": {
+          "fuente": "procedural",
+          "triangulos": 10696,
+          "caja": {
+            "min": [-638.358, -3, 128.6759],
+            "max": [-459.9481, 7.4, 241.689]
+          },
+          "inventarioAplicado": false
+        }
+      }
+    },
     "4323502VK3242S_part1": {
       "parte": {
         "huella": "e2ff6bff6df7a827",
@@ -178,7 +521,7 @@
       },
       "referenciaAusente": {
         "dibujado": null,
-        "tapiasAfectadas": 21
+        "tapiasAfectadas": 22
       },
       "huellaCambiada": {
         "estado": "rechaza",
@@ -264,7 +607,7 @@
       },
       "referenciaAusente": {
         "dibujado": null,
-        "tapiasAfectadas": 21
+        "tapiasAfectadas": 22
       },
       "huellaCambiada": {
         "estado": "rechaza",
@@ -345,7 +688,7 @@
       },
       "referenciaAusente": {
         "dibujado": null,
-        "tapiasAfectadas": 21
+        "tapiasAfectadas": 22
       },
       "huellaCambiada": {
         "estado": "aceptada",
@@ -436,7 +779,7 @@
       },
       "referenciaAusente": {
         "dibujado": null,
-        "tapiasAfectadas": 21
+        "tapiasAfectadas": 22
       },
       "huellaCambiada": {
         "estado": "rechaza",
@@ -517,7 +860,7 @@
       },
       "referenciaAusente": {
         "dibujado": null,
-        "tapiasAfectadas": 21
+        "tapiasAfectadas": 22
       },
       "huellaCambiada": {
         "estado": "rechaza",
@@ -802,7 +1145,8 @@
       [-12.55, -202.9, -12.55, -201.9, -13.25, -201.9, -13.25, -202.9],
       [-12.55, -201.93, -12.45, -200.93, -13.15, -200.87, -13.25, -201.87],
       [-12.16, -197, -11.88, -196.07, -12.56, -195.87, -12.84, -196.8],
-      [-40.56, -7.69, -40.36, -6.94, -41.04, -6.76, -41.24, -7.51]
+      [-40.56, -7.69, -40.36, -6.94, -41.04, -6.76, -41.24, -7.51],
+      [-421, 68, -417, 72, -406, 57, -410, 54]
     ],
     "total": 740,
     "afectadas": [
@@ -909,6 +1253,13 @@
         "quedan": []
       },
       {
+        "tapia": 539,
+        "original": [-405.9, 53.7, -407.1, 55.4, -408.3, 57.1, -409.5, 58.7, -410.7, 60.4, -411.9, 62.1, -413, 63.7, -414.1, 65.3, -415.2, 66.9, -416.4, 68.4, -418.4, 68.8],
+        "quedan": [
+          [-405.9, 53.7, -406.3, 54.2667, -406.7, 54.8333, -407.1, 55.4, -407.5, 55.9667]
+        ]
+      },
+      {
         "tapia": 657,
         "original": [-1.6, -184, -3, -183.7, -2.9, -185.4, -3.1, -187.3, -3.3, -189.2],
         "quedan": []
@@ -917,6 +1268,26 @@
   },
   "origenDesplazado": {
     "edificios": {
+      "0001037VK3400S_part1": {
+        "estado": "aceptada",
+        "triangulos": 511,
+        "desviacionCajaM": 0
+      },
+      "16157A51605191_part1": {
+        "estado": "aceptada",
+        "triangulos": 16,
+        "desviacionCajaM": 0
+      },
+      "16157A51605191_part2": {
+        "estado": "aceptada",
+        "triangulos": 26,
+        "desviacionCajaM": 0
+      },
+      "16157A51605191_part3": {
+        "estado": "aceptada",
+        "triangulos": 750,
+        "desviacionCajaM": 0
+      },
       "4323502VK3242S_part1": {
         "estado": "aceptada",
         "triangulos": 5638,
@@ -960,7 +1331,7 @@
         "desviacionCajaM": 0
       }
     },
-    "tapiasAfectadas": [25, 31, 48, 49, 51, 52, 133, 143, 146, 173, 319, 323, 362, 370, 371, 374, 395, 396, 401, 410, 657]
+    "tapiasAfectadas": [25, 31, 48, 49, 51, 52, 133, 143, 146, 173, 319, 323, 362, 370, 371, 374, 395, 396, 401, 410, 539, 657]
   },
   "propias": {
     "elementos": {

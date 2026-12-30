@@ -115,9 +115,9 @@ Verificación de la adaptación: las dos partes suman 5 735 triángulos personal
 
 ### Organización por inmueble
 
-`src/modelos/palomares/` tiene una carpeta por inmueble: `iglesia`, `plaza-toros`, `auxiliar-piscina`, `nave-este`, `complejo`, `fuente` y `ayuntamiento`. Cada `ficha.ts` recoge identidad, partes catastrales, origen, estado, fuentes, medidas principales con su condición y presupuesto de triángulos; la geometría lee de ella esas medidas. Las coordenadas de dibujo y los anclajes siguen junto a la geometría. `index.ts` registra las piezas y `primitivas.ts` reúne lo que comparten varios inmuebles.
+`src/modelos/palomares/` tiene una carpeta por inmueble: `iglesia`, `plaza-toros`, `auxiliar-piscina`, `nave-este`, `complejo`, `fuente`, `ayuntamiento`, `nave-cementerio` y `cementerio`. Cada `ficha.ts` recoge identidad, partes catastrales, origen, estado, fuentes, medidas principales con su condición y presupuesto de triángulos; la geometría lee de ella esas medidas. Las coordenadas de dibujo y los anclajes siguen junto a la geometría. `index.ts` registra las piezas y `primitivas.ts` reúne lo que comparten varios inmuebles.
 
-Las fichas describen el valor que usa el código, también donde no coincide con esta guía: el pabellón lleva alero a 899,9 m y cumbrera a 902,6 m, frente a los 900 y 903 m redondeados que se citan más abajo. Todas figuran como `experimental` porque no consta aquí una validación expresa de cada inmueble. Las medidas marcadas con la fuente `codigo` no tienen procedencia anotada.
+Las fichas describen el valor que usa el código, también donde no coincide con esta guía: el pabellón lleva alero a 899,9 m y cumbrera a 902,6 m, frente a los 900 y 903 m redondeados que se citan más abajo. Figuran como `experimental` salvo `nave-cementerio` y `cementerio`, porque no consta aquí una validación expresa de los demás inmuebles. Las medidas marcadas con la fuente `codigo` no tienen procedencia anotada.
 
 ## Plaza de toros
 
@@ -170,3 +170,16 @@ El bloque `tema` de `config.json` toma sus valores de la [web de Palomares del C
 | `portadaAcento`, `accion` | `--color-ochre` `#e5b77e` |
 
 El título en Georgia a dos colores y los botones de pastilla siguen la portada de la web. Todas las parejas de texto y fondo superan el contraste AA de WCAG; la más ajustada es `textoSuave` sobre `control`, con 4,74:1. El escudo es `public/favicon.png`, con la atribución que ya figura en `creditos`. Georgia no viene instalada en todos los sistemas; donde falte se usa la letra con serifa que ofrezca el navegador.
+
+## Nave junto al cementerio y cementerio
+
+Dos piezas independientes, aprobadas por Rafa en vista previa el 30 de diciembre de 2026: `nave-cementerio` (`0001037VK3400S_part1`) y `cementerio` (`16157A51605191_part1` a `part3`). Conservan las huellas catastrales y sus colisiones. Si una huella cambia, la pieza se rechaza y vuelve la geometría procedural.
+
+Fuentes: Catastro INSPIRE BU (huellas); WCS de superficies del IGN, recortes `mds05` y `mdsn_e025` de la nave (EPSG:25830, X 533800-533910, Y 4421725-4421785) y `mds05` y `mdsn_v025` del cementerio (X 533700-533900, Y 4421550-4421700); ortofoto PNOA máxima actualidad (X 533750-533870, Y 4421620-4421710); fotografías cedidas por un vecino para este uso, que no se incluyen en el repositorio ni se sirven desde el visor.
+
+**Nave.** Las cotas y las posiciones del portón y del cartel salen de ajustar una cámara a las fotografías con los vértices catastrales como referencia (desajuste de pocos píxeles; se estima una incertidumbre del orden de 0,5 m). Todas figuran como estimadas. El MDS da una cumbrera de 891-892 m, coherente con los 892,1 m adoptados. Sobre el terreno son unos 4 m de zócalo, 7,5 m de alero y 9,5 m de cumbrera, con un portón de 6,8 m de ancho. Los lados norte y oeste no se han fotografiado: llevan solo zócalo y chapa lisa, con el color supuesto por simetría. El cartel va en blanco. No se modelan la arqueta, el desagüe, el cable ni los aperos.
+
+Se retira, solo si la nave se dibuja, el tramo de una tapia generada que cruzaba el acceso al portón: una de las fotos está tomada desde encima de su línea sin ningún muro.
+
+**Cementerio.** El recinto (`part3`) se dibujaba como un edificio con ventanas y aleros; ahora es una tapia encalada de 2,2 m. La única foto es lejana y a contraluz y solo muestra el lado norte: el resto de la tapia se supone igual, apoyado en que la ortofoto muestra el recinto cerrado. El frente de la entrada queda sin tapia porque el edificio blanco se ve hasta el suelo, aunque conserva la colisión catastral. El edificio de la entrada (cubierta de un agua, dos huecos y chimenea), la caseta de ladrillo y los cipreses tienen alturas estimadas; los cipreses se sitúan por la ortofoto y su altura se ha subido respecto al MDS de vegetación (5-7 m), que suaviza las copas estrechas. No se modelan puerta, tumbas, farolas propias ni los árboles sin hoja de la entrada.
+
