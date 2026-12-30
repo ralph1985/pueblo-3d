@@ -6,7 +6,8 @@ import './dron.css';
 
 /** Marcador en pantalla (OSD) del modo dron. */
 export default function MarcadorDron() {
-  const modo = useUi((u) => u.modoVuelo);
+  const modo = useUi((u) => u.modoVuelo),
+    fuera = useUi((u) => u.vista === 'fuera');
   const vel = useRef<HTMLElement>(null),
     alt = useRef<HTMLElement>(null),
     gas = useRef<HTMLDivElement>(null);
@@ -32,8 +33,11 @@ export default function MarcadorDron() {
   return (
     <>
       <div className="osd" aria-hidden="true">
-        <div className="osd-horizonte" ref={horizonte} />
-        <div className="osd-mira" />
+        {/* El horizonte y la mira son de la cámara de a bordo. */}
+        <div hidden={fuera}>
+          <div className="osd-horizonte" ref={horizonte} />
+          <div className="osd-mira" />
+        </div>
         <div className="osd-dato izquierda">
           <strong ref={vel}>0</strong>km/h
         </div>
@@ -50,7 +54,7 @@ export default function MarcadorDron() {
       {!TACTIL && (
         <p className="dron-ayuda">
           W/S gas · A/D guiñada · Flechas: cabeceo y alabeo · Ratón: {modo === 'acro' ? 'cabeceo y alabeo' : 'guiñada'}{' '}
-          · Mayús: a fondo
+          · Mayús: a fondo · X: vista
         </p>
       )}
     </>

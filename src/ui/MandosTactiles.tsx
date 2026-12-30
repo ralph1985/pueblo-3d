@@ -3,11 +3,16 @@ import { entrada, getUi, girarDedo, setUi, useUi } from '../entrada';
 import { recordarMira, sabeMirar } from '../preferencias';
 import { ANDAR, palanca } from './joystick';
 import { CAMPO } from '../parametros';
+import Pedales from './Pedales';
+import './coche.css';
 
 /** Botones que siguen funcionando con un toque, pero desde los que también se puede empezar a arrastrar. */
 const BOTONES = '.boton-mando, .mapa:not(.grande), .creditos:not(.abierto)';
 const UMBRAL = 9,
-  MARGEN = 64;
+  MARGEN = 64,
+  /** Recorrido del volante del coche a cada lado, y lo que hace falta a los lados para que quepa entero. */
+  GIRO = 76,
+  MARGEN_VOLANTE = 104;
 type Dedo = { id: number; x: number; y: number };
 
 /**
@@ -20,8 +25,11 @@ type Dedo = { id: number; x: number; y: number };
 export default function MandosTactiles() {
   const dentro = useUi((u) => u.dentro),
     dron = useUi((u) => u.dron),
-    guiado = useUi((u) => u.guiado);
+    coche = useUi((u) => u.coche),
+    guiado = useUi((u) => u.guiado),
+    panel = useUi((u) => u.panel);
   const tapado = useUi((u) => u.mapa || u.nota);
+  const volante = useRef<HTMLDivElement>(null);
   const izquierdo = useRef<HTMLDivElement>(null),
     derecho = useRef<HTMLDivElement>(null);
 
@@ -45,6 +53,7 @@ export default function MandosTactiles() {
       mueve = null;
       entrada.joyX = entrada.joyY = 0;
       pintar(izquierdo.current, null);
+      pintar(volante.current, null);
     };
     const soltarMira = () => {
       mira = null;
@@ -59,12 +68,21 @@ export default function MandosTactiles() {
     };
 
     const mover = (x: number, y: number) => {
+      if (coche) {
+        // Volante: solo cuenta lo horizontal, y el centro acompaña al dedo que se pasa del tope.
+        const dx = Math.max(-GIRO, Math.min(GIRO, x - mueve!.x));
+        mueve!.x = x - dx;
+        entrada.joyX = dx / GIRO;
+        pintar(volante.current, mueve, dx);
+        return;
+      }
       const p = palanca(mueve!.x, mueve!.y, x, y, !dron);
       mueve!.x = p.x;
       mueve!.y = p.y;
       entrada.joyX = p.ejeX;
       entrada.joyY = p.ejeY;
-      pintar(izquierdo.current, mueve, p.dx, p.dy, !dron && Math.hypot(p.ejeX, p.ejeY) > ANDAR + 0.1);
+      const corre = !dron && Math.hypot(p.ejeX, p.ejeY) > ANDAR + 0.1;
+      pintar(izquierdo.current, mueve, p.dx, p.dy, corre);
     };
     const mirar = (x: number, y: number) => {
       const d = mira!;
@@ -90,11 +108,14 @@ export default function MandosTactiles() {
       // El modo campo trae su propia palanca: aquí solo se mira.
       if (!guiado && !CAMPO && x < innerWidth / 2 && !mueve) {
         // Cerca del borde, el aro se mete hacia dentro para que quepa entero.
-        mueve = dron
-          ? { id, x, y }
-          : { id, x: Math.max(MARGEN, x), y: Math.min(innerHeight - MARGEN, Math.max(MARGEN, y)) };
+        if (dron) mueve = { id, x, y };
+        else {
+          const margen = coche ? MARGEN_VOLANTE : MARGEN;
+          mueve = { id, x: Math.max(margen, x), y: Math.min(innerHeight - MARGEN, Math.max(MARGEN, y)) };
+        }
         mover(x, y);
-      } else if (!mira) {
+      } else if (!mira && !coche) {
+        // En el coche la derecha es de los pedales.
         mira = { id, x, y };
         entrada.mirando = true;
         if (dron) pintar(derecho.current, mira);
@@ -104,6 +125,7 @@ export default function MandosTactiles() {
     const abajo = (e: PointerEvent) => {
       if (e.isPrimary) soltar(); // no hay otro dedo puesto: lo que quedara, fuera
       const t = e.target as Element;
+      if (t.closest('.pedales')) return; // los pedales se atienden solos
       if (t.closest(BOTONES)) espera.set(e.pointerId, { id: e.pointerId, x: e.clientX, y: e.clientY });
       else if (t.closest('.tactil')) coger(e.pointerId, e.clientX, e.clientY);
     };
@@ -160,7 +182,7 @@ export default function MandosTactiles() {
       document.removeEventListener('visibilitychange', ocultar);
       document.removeEventListener('gesturestart', no);
     };
-  }, [dentro, tapado, dron, guiado]);
+  }, [dentro, tapado, dron, coche, guiado, panel]);
 
   // «Atrás», fácil de hacer sin querer desde el borde: cierra lo abierto o vuelve a la portada.
   useEffect(() => {
@@ -179,15 +201,22 @@ export default function MandosTactiles() {
 
   if (!dentro) return null;
   return (
-    <div className="tactil">
-      <div className={dron ? 'joy fantasma dron' : 'joy fantasma'} ref={izquierdo} hidden={guiado || CAMPO}>
-        <div className="pomo" />
-      </div>
+    <div className={coche ? 'tactil con-coche' : 'tactil'}>
+      {coche ? (
+        <div className="volante fantasma" ref={volante} hidden={guiado}>
+          <div className="pomo" />
+        </div>
+      ) : (
+        <div className={dron ? 'joy fantasma dron' : 'joy fantasma'} ref={izquierdo} hidden={guiado || CAMPO}>
+          <div className="pomo" />
+        </div>
+      )}
       {dron && (
         <div className="joy fantasma derecho" ref={derecho}>
           <div className="pomo" />
         </div>
       )}
+      {coche && !tapado && !panel && <Pedales />}
     </div>
   );
 }

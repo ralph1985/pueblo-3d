@@ -5,7 +5,7 @@ import { seguirOrientacion, type ErrorBrujula } from './brujula/seguimiento';
 import type { Lectura, Situacion } from './gps/posicion';
 import { seguirPosicion, type ErrorGps } from './gps/seguimiento';
 import type { Mirada } from './notas';
-import { MEDIR, NOTAS, TACTIL, URL_ } from './parametros';
+import { CAMPO, MEDIR, NOTAS, TACTIL, URL_ } from './parametros';
 import { recordarTutorial, tutorialVisto } from './preferencias';
 
 export const entrada = {
@@ -31,6 +31,9 @@ export const entrada = {
   ratonX: 0,
   ratonY: 0,
   reiniciar: false,
+  /** Los pedales táctiles del coche, pisados. */
+  gas: false,
+  freno: false,
   lecturaGps: null as Lectura | null,
   /** Hacia dónde apunta el móvil, mientras la brújula está activa. */
   orientacion: null as Quaternion | null,
@@ -63,8 +66,14 @@ type Ui = {
   rapido: boolean;
   raton: boolean;
   dron: boolean;
+  /** Conduciendo el coche radiocontrol. */
+  coche: boolean;
+  /** La vista del coche se elige aparte de la del dron: se empieza viéndolo desde fuera. */
+  vistaCoche: 'dentro' | 'fuera';
   modoVuelo: 'acro' | 'nivelado';
   camara: number;
+  /** Desde dónde se ve el vehículo que se maneja. No se recuerda entre visitas, como el resto del vuelo. */
+  vista: 'dentro' | 'fuera';
   gps: EstadoGps | null;
   guiado: boolean;
   brujula: EstadoBrujula | null;
@@ -85,8 +94,11 @@ const almacen = crearAlmacen<Ui>({
   rapido: false,
   raton: false,
   dron: false,
+  coche: false,
+  vistaCoche: 'fuera',
   modoVuelo: TACTIL ? 'nivelado' : 'acro',
   camara: 25,
+  vista: 'dentro',
   gps: null,
   guiado: false,
   brujula: null,
@@ -129,6 +141,11 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (getUi().panel && MOVIMIENTO.has(e.code)) return;
+  // El freno del coche. En un botón enfocado con el teclado, el espacio sigue siendo suyo.
+  if (e.code === 'Space' && getUi().coche && !getUi().panel && !t?.matches?.('button:focus-visible, a:focus-visible')) {
+    entrada.teclas.add(e.code);
+    e.preventDefault();
+  }
   if (MOVIMIENTO.has(e.code)) {
     entrada.teclas.add(e.code);
     e.preventDefault();
@@ -136,13 +153,15 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyV' && !e.repeat) alternarAereo();
   if (e.code === 'KeyM' && !e.repeat) setUi({ mapa: !getUi().mapa, panel: false });
   if (e.code === 'KeyR' && !e.repeat) {
-    if (getUi().dron) entrada.reiniciar = true;
+    if (getUi().dron || getUi().coche) entrada.reiniciar = true;
     else alternarRapido();
   }
   if (e.code === 'KeyG' && !e.repeat && !e.ctrlKey && !e.metaKey) alternarGps();
   if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey) alternarDron();
+  if (e.code === 'KeyK' && !e.repeat && !e.ctrlKey && !e.metaKey && getUi().dentro) alternarCoche();
   if (e.code === 'KeyT' && !e.repeat && getUi().dron) alternarModoVuelo();
   if (e.code === 'KeyC' && !e.repeat && getUi().dron) cambiarCamara();
+  if (e.code === 'KeyX' && !e.repeat && !e.ctrlKey && !e.metaKey && (getUi().dron || getUi().coche)) alternarVista();
 });
 export function capturarRaton() {
   if (TACTIL || document.pointerLockElement) return;
@@ -192,9 +211,10 @@ export function cerrarTutorial() {
 export const entrar = () =>
   setUi({ dentro: true, tutorial: getUi().tutorial || !(tutorialVisto() || MEDIR || NOTAS || URL_.has('go')) });
 
-/** Deja la vista aérea o el dron. */
+/** Deja la vista aérea, el dron o el coche. */
 export function volverALaCalle() {
-  if (getUi().dron) alternarDron();
+  if (getUi().coche) alternarCoche();
+  else if (getUi().dron) alternarDron();
   else if (entrada.aereo) alternarAereo();
 }
 export function alternarRapido() {
@@ -207,7 +227,20 @@ export function alternarDron() {
     apagarGps();
     apagarBrujula();
   }
-  setUi({ dron: !getUi().dron });
+  setUi({ dron: !getUi().dron, coche: false });
+}
+/** El coche no convive con el dron, la vista aérea, la ubicación, la brújula ni el modo campo. */
+export function alternarCoche() {
+  if (CAMPO) return;
+  if (!getUi().coche) {
+    volverALaCalle();
+    apagarGps();
+    apagarBrujula();
+  }
+  // Lo que se estuviera pulsando era de otro modo.
+  entrada.joyX = entrada.joyY = entrada.joy2X = entrada.joy2Y = 0;
+  entrada.reiniciar = entrada.gas = entrada.freno = false;
+  setUi({ coche: !getUi().coche });
 }
 let detenerGps: (() => void) | null = null;
 function apagarGps() {
@@ -221,7 +254,7 @@ export function alternarGps() {
     apagarGps();
     return;
   }
-  if (getUi().dron) setUi({ dron: false });
+  if (getUi().dron || getUi().coche) setUi({ dron: false, coche: false });
   setUi({ gps: { estado: 'buscando' } });
   let fallo = false;
   const detener = seguirPosicion(
@@ -264,7 +297,7 @@ export function alternarBrujula() {
     apagarBrujula();
     return;
   }
-  if (getUi().dron) setUi({ dron: false });
+  if (getUi().dron || getUi().coche) setUi({ dron: false, coche: false });
   setUi({ brujula: 'buscando' });
   ajuste = 0;
   let fallo = false,
@@ -300,19 +333,30 @@ export function alternarModoVuelo() {
 export function cambiarCamara() {
   setUi({ camara: INCLINACIONES[(INCLINACIONES.indexOf(getUi().camara) + 1) % INCLINACIONES.length] });
 }
+export function alternarVista() {
+  const otra = (v: 'dentro' | 'fuera') => (v === 'dentro' ? 'fuera' : 'dentro');
+  if (getUi().coche) setUi({ vistaCoche: otra(getUi().vistaCoche) });
+  else setUi({ vista: otra(getUi().vista) });
+}
 export function alternarAereo() {
-  if (getUi().dron) setUi({ dron: false });
+  if (getUi().dron || getUi().coche) setUi({ dron: false, coche: false });
   entrada.aereo = !entrada.aereo;
   if (entrada.aereo) entrada.pitch = Math.min(entrada.pitch, -0.55);
   else entrada.pitch = Math.max(entrada.pitch, -0.2);
   setUi({ aereo: entrada.aereo });
 }
-addEventListener('keyup', (e) => entrada.teclas.delete(e.code));
+addEventListener('keyup', (e) => {
+  // Si no, al soltar el freno se pulsaría el botón que tuviera el foco.
+  if (e.code === 'Space' && entrada.teclas.has(e.code)) e.preventDefault();
+  entrada.teclas.delete(e.code);
+});
 addEventListener('blur', () => entrada.teclas.clear());
 
 export const SENS_RATON = 0.0022,
   SENS_DEDO = 0.0055;
 export function girar(dx: number, dy: number, sens: number) {
+  // En el coche la cámara va con él.
+  if (getUi().coche) return;
   if (getUi().dron) {
     entrada.ratonX += dx;
     entrada.ratonY += dy;

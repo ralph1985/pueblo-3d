@@ -4,7 +4,8 @@ import { SENS_RATON, capturarRaton, cerrarPanel, getUi, girar, setUi, useUi, ven
 export default function RatonEscritorio() {
   const dentro = useUi((u) => u.dentro),
     raton = useUi((u) => u.raton),
-    ventana = useUi((u) => u.nota || u.panel || u.excluir);
+    ventana = useUi((u) => u.nota || u.panel || u.excluir),
+    coche = useUi((u) => u.coche);
   useEffect(() => {
     const mover = (e: MouseEvent) => {
       if (document.pointerLockElement) girar(e.movementX, e.movementY, SENS_RATON);
@@ -28,6 +29,7 @@ export default function RatonEscritorio() {
       document.removeEventListener('pointerlockchange', cambio);
     };
   }, []);
-  if (!dentro || raton || ventana) return null;
+  // En el coche no se mira con el ratón: el aviso solo lo taparía.
+  if (!dentro || raton || ventana || coche) return null;
   return <div className="aviso-raton">Haz clic para mirar</div>;
 }

@@ -14,7 +14,7 @@ const teclado: Palancas = { gas: 0, guinada: 0, cabeceo: 0, alabeo: 0 };
 let botones: boolean[] = [];
 
 /** Mando conectado con reparto estándar (Mode 2): izquierda gas y guiñada, derecha cabeceo y alabeo. */
-function leerMando() {
+export function leerMando() {
   const mando = navigator.getGamepads?.().find((g) => g?.connected && g.axes.length >= 4);
   if (!mando) {
     botones = [];
@@ -29,6 +29,8 @@ function leerMando() {
     cabeceo: zona(-mando.axes[3]),
     alabeo: zona(mando.axes[2]),
     reiniciar: pulsado(0),
+    /** Solo lo usa el coche radiocontrol: botón B o gatillo izquierdo. */
+    freno: !!(botones[1] || botones[6]),
     cambiarModo: pulsado(3),
   };
 }
