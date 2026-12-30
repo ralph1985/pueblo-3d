@@ -236,6 +236,31 @@ test('sin cámara o sin espacio se avisa y la maqueta sigue', async ({ browser }
   }
 });
 
+test('el toque que elige una casa no pulsa el botón que aparece bajo el dedo', async ({ browser }) => {
+  const { context, page } = await movil(browser);
+  try {
+    await page.goto(`${scene}/?campo&go&calidad=baja`);
+    await page.getByRole('button', { name: 'Empezar' }).tap();
+    await expect(casa(page)).toContainText('Sin casa elegida');
+    const volver = page.getByRole('button', { name: 'Volver a automática' });
+    const tarjeta = (await page.locator('.campo-casa').boundingBox())!;
+    const x = tarjeta.x + 60,
+      y = tarjeta.y + tarjeta.height + 22;
+    await page.touchscreen.tap(x, y);
+    // El clic del toque llega después de soltar el dedo: se le da tiempo de sobra.
+    await page.waitForTimeout(1000);
+    await expect(casa(page)).toContainText('elegida');
+    await expect(casa(page)).toContainText('muro-prueba');
+    const b = (await volver.boundingBox())!;
+    expect(x > b.x && x < b.x + b.width && y > b.y && y < b.y + b.height, 'el botón sale bajo el dedo').toBe(true);
+    // Un toque aparte sí lo pulsa.
+    await page.touchscreen.tap(x, y);
+    await expect(casa(page)).toContainText('Sin casa elegida');
+  } finally {
+    await context.close();
+  }
+});
+
 test('sin rumbo fiable ninguna casa se elige sola, pero se puede tocar', async ({ browser }) => {
   const { context, page, errores } = await movil(browser);
   try {
