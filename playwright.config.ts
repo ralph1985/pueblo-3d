@@ -3,7 +3,8 @@ import { hardware, pending, preview, scene } from './tests/e2e/settings';
 
 export default defineConfig({
   testDir: './tests/e2e',
-  fullyParallel: false,
+  // En CI se reparte prueba a prueba entre varias máquinas; cada una las ejecuta de una en una.
+  fullyParallel: !!process.env.CI,
   workers: 1,
   timeout: 120_000,
   expect: { timeout: 20_000 },

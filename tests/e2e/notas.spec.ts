@@ -42,7 +42,7 @@ test('en el móvil, arrastrar desde un botón mira sin pulsarlo y «Atrás» vue
   const context = await browser.newContext(devices['iPhone 13']);
   try {
     const page = await context.newPage();
-    // Sonda: los últimos eventos, por si falla el toque en «Abrir plano» (pasó una vez en CI, sin reproducir).
+    // Sonda: los últimos eventos, para distinguir un clic que el visor descarta de uno que el navegador no crea.
     await page.addInitScript(() => {
       const w = window as any,
         vistos: [Event, number][] = [];
@@ -94,13 +94,19 @@ test('en el móvil, arrastrar desde un botón mira sin pulsarlo y «Atrás» vue
     await expect(page.getByRole('dialog')).toHaveCount(0);
     // Tras un arrastre, el visor descarta los clics durante 60 ms: nadie toca tan rápido, pero la prueba sí.
     await page.evaluate(() => new Promise((r) => setTimeout(r, 100)));
-    await page.getByRole('button', { name: 'Abrir plano' }).tap();
-    await expect(page.getByRole('button', { name: 'Cerrar plano' }))
-      .toBeVisible()
-      .catch(async (error) => {
-        console.log('Eventos antes del fallo:', await page.evaluate(() => (window as any).__sonda()));
-        throw error;
-      });
+    // En CI, Chromium a veces entrega el toque sin crear su clic: solo entonces se vuelve a tocar.
+    const abierto = page.getByRole('button', { name: 'Cerrar plano' });
+    for (let intento = 1; ; intento++) {
+      await page.getByRole('button', { name: 'Abrir plano' }).tap();
+      const visible = await abierto.waitFor({ timeout: 5000 }).then(
+        () => true,
+        () => false,
+      );
+      if (visible) break;
+      const eventos: { tipo: string }[] = await page.evaluate(() => (window as any).__sonda());
+      if (intento === 3 || eventos.at(-1)?.tipo === 'click')
+        throw new Error(`El plano no se abre al tocarlo: ${JSON.stringify(eventos)}`);
+    }
     await page.goBack();
     await expect(page.getByRole('button', { name: 'Abrir plano' })).toBeVisible();
     await page.goBack();
