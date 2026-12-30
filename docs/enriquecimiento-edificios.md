@@ -18,7 +18,7 @@ La unidad de trabajo es una **parte catastral**. Se mejora cada atributo para el
 | `data/enriquecimiento/<municipio>/catalogo.json` | ID, hash, fecha de captura y lote. |
 | `data/enriquecimiento/<municipio>/base.json` | Proveedores, ediciones conocidas, referencias protegidas, limitaciones, prioridades y metadatos no sensibles del lote. |
 | `data/enriquecimiento/<municipio>/observaciones.json` | Observaciones por atributo y parte con origen y huellas comprobados. |
-| `public/data/<inventario>.json` | Inventario versionado y legible por el visor y los informes. Decláralo como `inventarioEdificios` en la configuración municipal. |
+| `municipios/<id>/public/data/<inventario>.json` | Inventario versionado y legible por el visor y los informes. Decláralo como `inventarioEdificios` en la configuración municipal. |
 | `docs/municipios/<municipio>-enriquecimiento.md` | Informe acumulativo generado por script. |
 
 Un inventario v1 contiene el ID municipal, el origen de la escena, las fuentes, los lotes con sus ID de fotos, una lista de referencias protegidas y las fichas por ID de parte. Cada ficha conserva el contorno, los huecos, los valores previos, los atributos documentados, las carencias, el estado de validación y el historial de cambios. Las referencias aceptadas son de 14 caracteres, con sufijo opcional `_partN`. Las fichas con `bloqueada` se conservan para cotejo y quedan excluidas de la aplicación.
@@ -37,11 +37,11 @@ python3 -m venv .venv
 # LOTES y TRABAJO apuntan a carpetas privadas externas a Git.
 # MUNICIPIO apunta a data/enriquecimiento/<id>. RAW apunta a los recortes geográficos.
 .venv/bin/python scripts/registrar_fotos.py "$LOTES" "$TRABAJO" "$MUNICIPIO/catalogo.json" --lote "$LOTE"
-.venv/bin/python scripts/generar_inventario.py public/data/pueblo.json config.json "$RAW/orto.jpg" "$RAW/mdsn.tif" \
-  "$MUNICIPIO/catalogo.json" public/data/inventario-edificios.json "$MUNICIPIO/base.json" \
+.venv/bin/python scripts/generar_inventario.py municipios/<id>/public/data/pueblo.json municipios/<id>/config.json "$RAW/orto.jpg" "$RAW/mdsn.tif" \
+  "$MUNICIPIO/catalogo.json" municipios/<id>/public/data/inventario-edificios.json "$MUNICIPIO/base.json" \
   --lote "$LOTE" --fecha "$FECHA" --observar "$MUNICIPIO/observaciones.json"
-npm run validate:models
-python3 scripts/informe_enriquecimiento.py public/data/pueblo.json public/data/inventario-edificios.json "$INFORME"
+PUEBLO=<id> npm run validate:models
+PUEBLO=<id> python3 scripts/informe_enriquecimiento.py municipios/<id>/public/data/pueblo.json municipios/<id>/public/data/inventario-edificios.json "$INFORME"
 ```
 
 Obtén el MDSn de edificación desde el WCS del IGN con un recorte ajustado al casco. Documenta el producto, la resolución y la edición cuando conste. Conserva los GeoTIFF y la ortofoto fuera de Git. El generador registra las huellas SHA-256 de los insumos usados. La fecha del lote indica su incorporación y la fecha del catálogo indica la captura. [MDSn del IGN](https://pnoa.ign.es/pnoa-lidar/modelo-digital-de-superficie-normalizado) · [WCS](https://wcs-mds.idee.es/mds?SERVICE=WCS&REQUEST=GetCapabilities)
@@ -89,19 +89,19 @@ Al enviar, el vecino puede marcar «Quiero salir en los créditos» y escribir u
 Nada se publica solo. Para que un nombre salga en los créditos:
 
 1. Rafa lo revisa y lo confirma. Un agente no publica nombres por iniciativa propia.
-2. Se añade a `colaboradores` en el `config.json` de la rama municipal ([municipios](municipios.md#colaboradores)) y se ejecuta `npm run validate:models`.
+2. Se añade a `colaboradores` en `municipios/<id>/config.json` ([municipios](municipios.md#colaboradores)) y se ejecuta `PUEBLO=<id> npm run validate:models`.
 
 Quien pida retirarlo: quítalo de la lista y publica de nuevo. El historial de Git puede conservarlo, y así se le avisa antes de enviar.
 
 ## Avance del pueblo
 
-`public/data/<avance>.json`, declarado como `estadoCampo` en `config.json`, es opcional y apunta referencias catastrales en tres listas: `terminadas`, `propuestas` y `conFotos`. El resto está sin datos. Terminada significa aprobada a mano: ni los datos del inventario ni su confianza bastan. Los edificios con modelo propio ya validado se apuntan igual, uno a uno.
+`municipios/<id>/public/data/<avance>.json`, declarado como `estadoCampo` en `municipios/<id>/config.json`, es opcional y apunta referencias catastrales en tres listas: `terminadas`, `propuestas` y `conFotos`. El resto está sin datos. Terminada significa aprobada a mano: ni los datos del inventario ni su confianza bastan. Los edificios con modelo propio ya validado se apuntan igual, uno a uno.
 
 ```sh
-node scripts/estado-campo.mjs public/data/pueblo.json config.json public/data/estado-campo.json
-node scripts/estado-campo.mjs public/data/pueblo.json config.json public/data/estado-campo.json terminada REF1 REF2
-node scripts/estado-campo.mjs public/data/pueblo.json config.json public/data/estado-campo.json quitar REF1
-npm run validate:models
+node scripts/estado-campo.mjs municipios/<id>/public/data/pueblo.json municipios/<id>/config.json municipios/<id>/public/data/estado-campo.json
+node scripts/estado-campo.mjs municipios/<id>/public/data/pueblo.json municipios/<id>/config.json municipios/<id>/public/data/estado-campo.json terminada REF1 REF2
+node scripts/estado-campo.mjs municipios/<id>/public/data/pueblo.json municipios/<id>/config.json municipios/<id>/public/data/estado-campo.json quitar REF1
+PUEBLO=<id> npm run validate:models
 ```
 
 El contador llama casa a la referencia con uso residencial en el Catastro; naves, almacenes y demás van aparte. En `?campo` los vecinos ven «Ya está» o «Faltan fotos»; `?campo=equipo` enseña los cuatro estados. El archivo es público.
@@ -112,11 +112,11 @@ Quien pide no salir no tiene estado propio ni lista: su referencia se quita con 
 
 El lote puede llevar `respuestas` (con `formatoRespuestas: 1`), y entonces quizá ninguna foto. Cada una tiene `id`, `tipo`, `fecha`, `nota` y `punto` (metros de la escena y coordenadas). En las de `tipo: muro`, `respuesta` es `no-existe`, `distinto`, `bien` o `falta`; `clase` es `tapia`, `contencion` o nula; `linea` es el trozo tocado en metros de la escena y `geo` el mismo en coordenadas; `material` acompaña a `distinto`. Las de `tipo: punto` llevan `categoria` (`parque`, `arbol`, `mobiliario`, `calle` u `otro`). Las fotos de una respuesta llevan su `id` en `respuesta`.
 
-En el móvil de quien responde, lo marcado como `no-existe` deja de verse con la misma función que usa `sinTapias`; los datos no cambian. Nada se aplica solo: se aplica lo que se apruebe. Los tramos no tienen identificador, así que se trabaja con la línea. `zonasSinTapias(linea)` de `src/campo/muros.ts` da los polígonos para `sinTapias`, estrechos para no llevarse otro muro (si el origen ha cambiado, antes `enEscena(origen, geo)`). `retoque(linea)` da el equivalente para `scripts/cerramientos.json`; `build.py` actúa sobre el cerramiento más cercano a menos de 2,5 m, así que tras regenerar comprueba que es el mismo. Un muro de contención se quita con `retoque(linea, true)`.
+En el móvil de quien responde, lo marcado como `no-existe` deja de verse con la misma función que usa `sinTapias`; los datos no cambian. Nada se aplica solo: se aplica lo que se apruebe. Los tramos no tienen identificador, así que se trabaja con la línea. `zonasSinTapias(linea)` de `src/campo/muros.ts` da los polígonos para `sinTapias`, estrechos para no llevarse otro muro (si el origen ha cambiado, antes `enEscena(origen, geo)`). `retoque(linea)` da el equivalente para `municipios/<id>/cerramientos.json`; `build.py` actúa sobre el cerramiento más cercano a menos de 2,5 m, así que tras regenerar comprueba que es el mismo. Un muro de contención se quita con `retoque(linea, true)`.
 
 `scripts/aplicar-muros.mjs` hace ese paso con las tapias. Sin el último argumento solo informa; con él, añade las zonas a un JSON que el modelo del municipio pasa a `sinTapias`. También quita los cabos de menos de 2,5 m que queden de un muro tocado y señala con «VECINO» cualquier otro muro afectado.
 
 ```sh
-node scripts/aplicar-muros.mjs lote.json public/data/pueblo.json config.json
-node scripts/aplicar-muros.mjs lote.json public/data/pueblo.json config.json src/modelos/<id>/sin-tapias.json
+node scripts/aplicar-muros.mjs lote.json municipios/<id>/public/data/pueblo.json municipios/<id>/config.json
+node scripts/aplicar-muros.mjs lote.json municipios/<id>/public/data/pueblo.json municipios/<id>/config.json src/modelos/<id>/sin-tapias.json
 ```

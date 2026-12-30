@@ -12,7 +12,7 @@ type Lista = { condiciones?: Partial<Condiciones>; vistas?: Vista[] };
 
 test('capturas del municipio', async ({ browser, baseURL }) => {
   test.setTimeout(0);
-  expect(pending, `${municipio.id} no tiene escena: ejecútalo en la rama de un municipio`).toBe(false);
+  expect(pending, `${municipio.id} no tiene escena: ejecútalo con PUEBLO=<id>`).toBe(false);
   expect(CONTRA && resolve(CONTRA), 'SALIDA y CONTRA deben ser carpetas distintas').not.toBe(resolve(SALIDA));
   // Contra una tanda anterior se repiten sus cámaras, para que solo cambie la escena.
   const archivo = VISTAS ?? (CONTRA ? join(CONTRA, 'camaras.json') : undefined);

@@ -2,37 +2,38 @@
 
 ## Lista de alta
 
-Sigue los pasos en orden. `<id>` es el identificador del municipio y el nombre de su rama.
+Sigue los pasos en orden. `<id>` es el identificador del municipio y el nombre de su carpeta. Las órdenes llevan `PUEBLO=<id>` delante.
 
-1. [ ] Crea la rama `<id>` desde `common`, en su propio worktree ([ramas](branching.md)). Trabaja en una rama temporal que salga de ella.
-2. [ ] Deja la configuración pendiente: `id`, `nombre`, `descripcion` y `"estado": "pendiente"` en `config.json`, sin `casco`, `entorno`, `origen`, `inicio`, `puntosInteres` ni `nombresOsm`, y sin datos de escena. Inicia `docs/municipios/<id>.md`.
+1. [ ] Crea una rama temporal desde `common`, en su propio worktree, y la carpeta `municipios/<id>/` con `config.json` y `public/`.
+2. [ ] Deja la configuración pendiente: `id`, `nombre`, `descripcion` y `"estado": "pendiente"` en `municipios/<id>/config.json`, sin `casco`, `entorno`, `origen`, `inicio`, `puntosInteres` ni `nombresOsm`, y sin datos de escena. Inicia `docs/municipios/<id>.md`.
 3. [ ] Verifica los límites y puntos de interés con sus fuentes. Solo entonces registra `casco`, `entorno` y los campos opcionales y cambia a `"estado": "listo"` (pasos 2 y 3 del detalle).
-4. [ ] Descarga y genera con `python3 scripts/fetch.py --force` y `python3 scripts/build.py`, en el entorno virtual del paso 4 del detalle.
-5. [ ] Valida: `npm run validate:data -- --require-ready`, `npm run validate:models`, `npm run typecheck`, `npm run test:unit`, `npm run build` y `npm run test:e2e` ([pruebas](pruebas.md)).
+4. [ ] Descarga y genera con `PUEBLO=<id> python3 scripts/fetch.py --force` y `PUEBLO=<id> python3 scripts/build.py`, en el entorno virtual del paso 4 del detalle.
+5. [ ] Valida, con `PUEBLO=<id>`: `npm run validate:data -- --require-ready`, `npm run validate:models`, `npm run typecheck`, `npm run test:unit`, `npm run build` y `npm run test:e2e` ([pruebas](pruebas.md)).
 6. [ ] Si los necesitas, añade los opcionales y repite la validación. Cada clave de `config.json` es independiente y requiere su archivo:
    - `modeloEdificio`: `src/modelos/<nombre>/index.ts` ([modelos personalizados](modelos-personalizados.md)).
-   - `modeloLidar`: un JSON en `public/data/` (misma guía).
-   - `inventarioEdificios`: un JSON en `public/data/` ([enriquecimiento](enriquecimiento-edificios.md)).
+   - `modeloLidar`: un JSON en `municipios/<id>/public/data/` (misma guía).
+   - `inventarioEdificios`: un JSON en `municipios/<id>/public/data/` ([enriquecimiento](enriquecimiento-edificios.md)).
 7. [ ] Versiona los resultados públicos y su procedencia, y facilita a Rafa una vista previa privada por Tailnet para que valide la escena en escritorio y móvil.
-8. [ ] Abre las PR: primero la de las mejoras compartidas hacia `common` y después la municipal hacia `<id>` ([ramas](branching.md)). En una rama nueva, acuerda antes con Rafa su alta en `.github/workflows/ci.yml` y en la protección de GitHub: hoy solo cubren `common`, `palomares` y `belmontejo`.
+8. [ ] Añade `<id>` a la matriz `town` de `.github/workflows/ci.yml` (una prueba unitaria lo exige) y abre la PR a `common`.
 9. [ ] Publica solo con la autorización de Rafa ([despliegue](deployment.md)).
 
 ## Carpeta de cada pueblo
 
 Con `PUEBLO=<id>`, el desarrollo, el build, los validadores, las pruebas de navegador, `fetch.py` y `build.py` usan `municipios/<id>/` en lugar de la raíz: `config.json`, `public/` (iconos y `data/`) y `data/raw/`, que Git ignora. Por ejemplo, `PUEBLO=<id> npm run dev`. Las licencias de `public/licencias/` son comunes y se añaden solas. Un identificador desconocido, o que no coincida con el `id` de su configuración, detiene el comando. `dominio`, en `config.json`, es el de la web publicada, sin `https://`; con `PUEBLO`, Vercel no publica si no coincide con el del proyecto. Las fichas y retoques opcionales de `build.py` (`fachadas.json`, `calle.json`, `cerramientos.json` y `mobiliario.json`) se leen también de la carpeta del pueblo.
 
-Sin la variable se usa la raíz, como en las ramas municipales actuales. Es la fase 2 del [plan de ramas](plan-main-live.md): hasta la siguiente, los pueblos siguen en sus ramas.
+Sin la variable se usa la raíz. Palomares y Belmontejo tienen ya su carpeta, y sus ramas no reciben cambios: es la fase 3 del [plan de ramas](plan-main-live.md).
 
 ## Detalle de la configuración y la generación
 
-1. Crea la rama desde `common`. En el `config.json` raíz, establece el `id` estable que se usará como nombre de rama, el `nombre`, la `descripcion` y `estado: pendiente`. Conserva la estructura `public/data/` vacía e inicia `docs/municipios/<id>.md` con el estado y las fuentes por verificar.
+1. En `municipios/<id>/config.json`, establece el `id` estable, igual al nombre de la carpeta, el `nombre`, la `descripcion` y `estado: pendiente`. Inicia `docs/municipios/<id>.md` con el estado y las fuentes por verificar.
 2. Contrasta el centro con IGN o CartoCiudad y el perímetro real con PNOA, Catastro y OSM. Documenta las fuentes. Cuando la geografía esté verificada, registra `casco` y `entorno` con `sur`, `norte`, `oeste` y `este` en grados WGS84 y marca el estado `listo`. El entorno debe contener el casco. La extensión del horizonte se decide según el relieve.
 3. `origen` puede fijar la latitud y longitud del punto de referencia. `inicio` usa latitud, longitud y `rumbo` en grados horarios desde el norte. Comprueba que el jugador aparece fuera de los edificios. `puntosInteres` contiene registros verificados con `nombre`, `tipo`, `lat`, `lon` y, para un vaso de piscina, un `contorno` de cuatro pares `[lat, lon]`. `nombresOsm` permite corregir una grafía por identificador `tipo/id` sin variar la geometría. `creditos` añade a los créditos del visor fuentes propias del municipio con `nombre`, `licencia` y `url`.
-   El icono de la web es genérico. Para usar el escudo del municipio, sustituye `favicon.ico` (16, 32 y 48 px), `favicon.png` (192 px) y `apple-touch-icon.png` (180 px, sin transparencia) en `public/`, dentro de su rama. Comprueba la licencia de la imagen y cita su autoría en `creditos` y en `docs/municipios/<id>.md`.
+   El icono de la web es genérico. Para usar el escudo del municipio, sustituye `favicon.ico` (16, 32 y 48 px), `favicon.png` (192 px) y `apple-touch-icon.png` (180 px, sin transparencia) en `municipios/<id>/public/`. Comprueba la licencia de la imagen y cita su autoría en `creditos` y en `docs/municipios/<id>.md`.
    `tema` adapta el aspecto del visor a la web del pueblo (ver [Aspecto del municipio](#aspecto-del-municipio)).
 4. Genera en el worktree del municipio con un entorno virtual local. Usa Python 3.14, la versión de CI. Pillow requiere Python 3.11 o posterior.
 
 ```sh
+export PUEBLO=<id>
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r requirements-gis.txt

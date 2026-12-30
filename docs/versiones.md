@@ -1,5 +1,7 @@
 # Versiones y novedades
 
+> **En transición.** Los pueblos viven ya en `common`, en `municipios/<id>/`. Las ramas `palomares` y `belmontejo` están congeladas: no abras PR hacia ellas, porque fusionar ahí despliega en producción. Lo que esta guía diga de las ramas municipales queda en suspenso hasta actualizarla en la fase 5 del [plan](plan-main-live.md).
+
 `CHANGELOG.md` es la única lista de novedades. La versión de su primera entrada publicada coincide con `version` en `package.json` y `package-lock.json`, y `tests/unit/changelog.test.mjs` lo comprueba.
 
 ## Qué número subir

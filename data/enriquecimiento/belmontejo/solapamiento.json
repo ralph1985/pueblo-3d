@@ -1,0 +1,50 @@
+{
+  "lote": "dron-2018-12",
+  "pares": [
+    {
+      "fotos": [
+        "56195d8bedc305da",
+        "d541cac701bb5b0a"
+      ],
+      "homografia": 1202,
+      "fundamental": 1202,
+      "baseHorizontalGpsM": 0.2
+    },
+    {
+      "fotos": [
+        "605336463400977a",
+        "16ce612f1878f30c"
+      ],
+      "homografia": 511,
+      "fundamental": 506,
+      "baseHorizontalGpsM": 0.2
+    },
+    {
+      "fotos": [
+        "16ce612f1878f30c",
+        "bf50e3fb4b423c21"
+      ],
+      "homografia": 344,
+      "fundamental": 341,
+      "baseHorizontalGpsM": 0.3
+    },
+    {
+      "fotos": [
+        "bf50e3fb4b423c21",
+        "84e06713853969a1"
+      ],
+      "homografia": 280,
+      "fundamental": 280,
+      "baseHorizontalGpsM": 0.1
+    },
+    {
+      "fotos": [
+        "085d06f26c086aeb",
+        "7e87c7c1f240e3c8"
+      ],
+      "homografia": 31,
+      "fundamental": 44,
+      "baseHorizontalGpsM": 48.1
+    }
+  ]
+}

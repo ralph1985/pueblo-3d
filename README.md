@@ -17,13 +17,12 @@ Necesitas [NVM](https://github.com/nvm-sh/nvm) (Node.js según `.nvmrc`), Python
 ```sh
 git clone https://github.com/ralph1985/pueblo-3d.git
 cd pueblo-3d
-git switch palomares   # o belmontejo
 nvm install
 npm ci
-npm run dev
+PUEBLO=palomares npm run dev   # o belmontejo
 ```
 
-La rama por defecto, `common`, contiene el motor sin ningún escenario: al arrancarla solo verás la pantalla de municipio pendiente.
+Sin `PUEBLO` se arranca el motor sin ningún escenario: solo verás la pantalla de municipio pendiente.
 
 ## Controles
 
