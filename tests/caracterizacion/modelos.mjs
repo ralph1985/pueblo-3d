@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { carpetaPueblo } from '../../scripts/pueblo.ts';
 import { conHuellaCambiada, conOrigenDesplazado, sinEdificio } from './escenarios.mjs';
 import { caja, huella, redondear, resumirColisiones, resumirMalla, unir } from './geometria.mjs';
 
@@ -38,9 +39,10 @@ export async function abrirMotor(raiz) {
   }
 }
 
-/** Lee `config.json` y `public/data/` como el visor, sin red. */
-export async function cargarMunicipio(motor, raiz) {
-  const base = raiz instanceof URL ? fileURLToPath(raiz) : raiz;
+/** Lee `config.json` y `public/data/` del pueblo como el visor, sin red. Sin `pueblo`, los de la raíz. */
+export async function cargarMunicipio(motor, raiz, pueblo = process.env.PUEBLO) {
+  const repo = raiz instanceof URL ? fileURLToPath(raiz) : raiz;
+  const base = join(repo, carpetaPueblo(repo, pueblo));
   const leer = async (ruta) => JSON.parse(await readFile(join(base, ruta), 'utf8'));
   const municipio = await leer('config.json');
   const json = motor.leerJsonEscena(await leer('public/data/pueblo.json'));
@@ -266,11 +268,11 @@ export async function caracterizarModelo(motor, { municipio, datos, modelo, inve
   };
 }
 
-/** Caracteriza el modelo del municipio configurado en `raiz` (la rama municipal). */
-export async function caracterizarMunicipio(raiz) {
+/** Caracteriza el modelo de un pueblo. Sin `pueblo`, el configurado en `raiz`. */
+export async function caracterizarMunicipio(raiz, pueblo = process.env.PUEBLO) {
   const { motor, cargar, cerrar } = await abrirMotor(raiz);
   try {
-    const entrada = await cargarMunicipio(motor, raiz);
+    const entrada = await cargarMunicipio(motor, raiz, pueblo);
     const id = entrada.municipio.modeloEdificio;
     if (!id) throw new Error('La configuración no declara modeloEdificio');
     const { default: modelo } = await cargar(`/src/modelos/${id}/index.ts`);

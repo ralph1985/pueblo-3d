@@ -10,6 +10,7 @@ const raiz = fileURLToPath(new URL('../../', import.meta.url));
 const COPIAS = [
   'scripts/validate-models.mjs',
   'scripts/require-release.mjs',
+  'scripts/pueblo.ts',
   'src/lidar.ts',
   'src/inventario.ts',
   'src/recursos-opcionales.ts',
@@ -36,7 +37,7 @@ const lidar = {
 const inventario = { version: 1, municipio: 'x', origen, partes: {}, fuentes: {}, lotes: {}, protegidas: [] };
 
 // Ejecuta el script real sobre una copia temporal; las cadenas se escriben tal cual y null crea un directorio.
-function ejecutar(t, config, archivos = {}, script = 'validate-models.mjs') {
+function ejecutar(t, config, archivos = {}, script = 'validate-models.mjs', pueblo = '') {
   const root = mkdtempSync(join(tmpdir(), 'pueblo-models-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   for (const ruta of COPIAS) {
@@ -50,7 +51,11 @@ function ejecutar(t, config, archivos = {}, script = 'validate-models.mjs') {
     if (contenido !== null)
       writeFileSync(destino, typeof contenido === 'string' ? contenido : JSON.stringify(contenido));
   }
-  return spawnSync(process.execPath, [join(root, 'scripts', script)], { cwd: root, encoding: 'utf8' });
+  return spawnSync(process.execPath, [join(root, 'scripts', script)], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, PUEBLO: pueblo },
+  });
 }
 
 function rechaza(resultado, ...esperados) {
@@ -150,4 +155,21 @@ test('el guard de release explica una escena ausente o corrupta', (t) => {
       'npm run datos',
     );
   }
+});
+
+test('con PUEBLO se valida la carpeta de ese pueblo, no la raíz', (t) => {
+  const config = { id: 'x', nombre: 'x', modeloLidar: 'malla.json' };
+  const enX = (extra) => ({ 'municipios/x/config.json': config, ...extra });
+  const validar = (archivos, pueblo = 'x') => ejecutar(t, { id: 'common' }, archivos, 'validate-models.mjs', pueblo);
+  const completo = {
+    'municipios/x/public/data/pueblo.json': escena,
+    'municipios/x/public/data/malla.json': lidar,
+  };
+  const bien = validar(enX(completo));
+  assert.equal(bien.status, 0, bien.stderr);
+  assert.match(bien.stdout, /Modelo LiDAR válido/);
+  rechaza(validar(enX({ 'public/data/malla.json': lidar })), 'municipios/x/public/data/malla.json no existe');
+  rechaza(validar(enX(completo), 'y'), 'falta municipios/y/config.json');
+  rechaza(validar(enX(completo), '../x'), 'no es un identificador válido');
+  rechaza(validar({ 'municipios/y/config.json': config }, 'y'), 'lleva el id "x"');
 });

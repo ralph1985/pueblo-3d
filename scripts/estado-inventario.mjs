@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { seleccionarAplicaciones, validarInventario } from '../src/inventario.ts';
 import { validarModeloLidar } from '../src/lidar.ts';
 
@@ -22,7 +23,7 @@ if (config.modeloEdificio) {
   // Carga el mismo módulo municipal del visor para conocer qué partes reserva.
   const { createServer } = await import('vite');
   const servidor = await createServer({
-    root: dirname(resolve(rutaConfig)),
+    root: fileURLToPath(new URL('..', import.meta.url)),
     configFile: false,
     appType: 'custom',
     optimizeDeps: { noDiscovery: true, include: [] },

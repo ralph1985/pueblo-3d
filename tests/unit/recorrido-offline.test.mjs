@@ -20,7 +20,11 @@ function cerca(obtenido, esperado, tolerancia, mensaje) {
 function recorrer(t, ...opciones) {
   const dir = mkdtempSync(join(tmpdir(), 'pueblo-3d-recorrido-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const r = spawnSync('python3', [PRODUCTOR, dir, ...opciones], { encoding: 'utf8', timeout: 60_000 });
+  const r = spawnSync('python3', [PRODUCTOR, dir, ...opciones], {
+    encoding: 'utf8',
+    timeout: 60_000,
+    env: { ...process.env, PUEBLO: '' },
+  });
   assert.equal(r.status, 0, `Falló el productor o el validador:\n${r.error ?? ''}${r.stdout}${r.stderr}`);
   assert.match(r.stdout, /Demo: datos verificados/, 'El validador no llegó a ejecutarse');
   for (const archivo of ['pueblo.json', 'terreno.bin']) {

@@ -1,4 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { carpetaPueblo, comprobarIdentidad } from './pueblo.ts';
 import { MAX_BYTES_INVENTARIO, nombreInventario, validarInventario } from '../src/inventario.ts';
 import { MAX_BYTES_AVANCE, nombreAvance, validarAvance } from '../src/campo/estados.ts';
 import { MAX_BYTES_LIDAR, nombreArchivoLidar, validarModeloLidar } from '../src/lidar.ts';
@@ -9,6 +11,12 @@ const fallar = (mensaje) => {
   console.error(mensaje);
   process.exit(1);
 };
+let carpeta = '';
+try {
+  carpeta = carpetaPueblo(fileURLToPath(new URL('..', import.meta.url)));
+} catch (error) {
+  fallar(error.message);
+}
 // Ejecuta una operación sobre un archivo y explica el fallo sin volcar la traza de Node.
 const acceder = (clave, archivo, remedio, operacion) => {
   try {
@@ -28,11 +36,16 @@ const leer = (clave, archivo, remedio) =>
 const escena = (clave) =>
   leer(
     `config.json ("${clave}" necesita la escena)`,
-    'public/data/pueblo.json',
+    `${carpeta}public/data/pueblo.json`,
     `Genera la escena con "npm run datos" (docs/municipios.md) o retira "${clave}" de config.json.`,
   );
 
-const config = leer('Configuración municipal', 'config.json', 'Corrige el archivo en la raíz del repositorio.');
+const config = leer('Configuración municipal', `${carpeta}config.json`, 'Corrige el archivo.');
+try {
+  comprobarIdentidad(config);
+} catch (error) {
+  fallar(error.message);
+}
 if (config.tema !== undefined) {
   let tema;
   try {
@@ -44,7 +57,7 @@ if (config.tema !== undefined) {
     const clave = `config.json "tema.escudo": "${tema.escudo}"`;
     const info = acceder(
       clave,
-      `public/${tema.escudo}`,
+      `${carpeta}public/${tema.escudo}`,
       'Añade la imagen, corrige el nombre o retira la clave.',
       (url) => statSync(url),
     );
@@ -77,7 +90,7 @@ if (config.modeloEdificio !== undefined) {
 }
 if (config.modeloLidar !== undefined) {
   if (!nombreArchivoLidar(config.modeloLidar)) throw new Error('Nombre de archivo LiDAR inválido');
-  const archivo = `public/data/${config.modeloLidar}`;
+  const archivo = `${carpeta}public/data/${config.modeloLidar}`;
   const clave = `config.json "modeloLidar": "${config.modeloLidar}"`;
   const remedio =
     'Genéralo con scripts/modelo_lidar.py (docs/modelos-personalizados.md), corrige el nombre o retira la clave.';
@@ -89,7 +102,7 @@ if (config.modeloLidar !== undefined) {
 
 if (config.inventarioEdificios !== undefined) {
   if (!nombreInventario(config.inventarioEdificios)) throw new Error('Nombre del inventario inválido');
-  const archivo = `public/data/${config.inventarioEdificios}`;
+  const archivo = `${carpeta}public/data/${config.inventarioEdificios}`;
   const clave = `config.json "inventarioEdificios": "${config.inventarioEdificios}"`;
   const remedio =
     'Genéralo con scripts/generar_inventario.py (docs/enriquecimiento-edificios.md), corrige el nombre o retira la clave.';
@@ -101,7 +114,7 @@ if (config.inventarioEdificios !== undefined) {
 
 if (config.estadoCampo !== undefined) {
   if (!nombreAvance(config.estadoCampo)) throw new Error('Nombre del avance inválido');
-  const archivo = `public/data/${config.estadoCampo}`;
+  const archivo = `${carpeta}public/data/${config.estadoCampo}`;
   const clave = `config.json "estadoCampo": "${config.estadoCampo}"`;
   const remedio =
     'Genéralo con scripts/estado-campo.mjs (docs/enriquecimiento-edificios.md), corrige el nombre o retira la clave.';

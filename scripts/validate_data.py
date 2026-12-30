@@ -5,6 +5,8 @@ import math
 import re
 from pathlib import Path
 
+from pueblo import carpeta_pueblo
+
 RAIZ = Path(__file__).resolve().parents[1]
 COORDENADAS = ('sur', 'norte', 'oeste', 'este')
 CAMPOS_GEOGRAFICOS = ('casco', 'entorno', 'origen', 'inicio', 'puntosInteres', 'nombresOsm')
@@ -139,10 +141,11 @@ def main():
     parser.add_argument('--require-ready', action='store_true', help='Requiere un escenario completo')
     args = parser.parse_args()
     try:
-        config = json.loads((RAIZ / 'config.json').read_text(encoding='utf-8'))
+        carpeta = Path(carpeta_pueblo(str(RAIZ)))
+        config = json.loads((carpeta / 'config.json').read_text(encoding='utf-8'))
         listo = validar_configuracion(config)
-        json_path = RAIZ / 'public/data/pueblo.json'
-        bin_path = RAIZ / 'public/data/terreno.bin'
+        json_path = carpeta / 'public/data/pueblo.json'
+        bin_path = carpeta / 'public/data/terreno.bin'
         if listo:
             validar_escenario(config, json.loads(json_path.read_text(encoding='utf-8')), bin_path.read_bytes())
         else:

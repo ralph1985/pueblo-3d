@@ -14,6 +14,7 @@ from shapely import (MultiPoint, Polygon, box, constrained_delaunay_triangles,
 
 from build import Proy, anillos, campo, leer_gml
 from atomic_write import escribir_atomico
+from pueblo import carpeta_pueblo
 
 
 def suelo_visor(escena, terreno, x, z):
@@ -196,7 +197,7 @@ def malla(poligono, puntos, plano, paso, local, cota_base):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--escena', type=Path, default=Path('public/data/pueblo.json'))
+    parser.add_argument('--escena', type=Path, default=Path(carpeta_pueblo(), 'public/data/pueblo.json'))
     parser.add_argument('--catastro', type=Path, required=True)
     parser.add_argument('--ref', required=True, help='Referencia catastral visible en pueblo.json')
     parser.add_argument('--salida', type=Path, required=True)

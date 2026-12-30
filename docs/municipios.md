@@ -17,6 +17,12 @@ Sigue los pasos en orden. `<id>` es el identificador del municipio y el nombre d
 8. [ ] Abre las PR: primero la de las mejoras compartidas hacia `common` y después la municipal hacia `<id>` ([ramas](branching.md)). En una rama nueva, acuerda antes con Rafa su alta en `.github/workflows/ci.yml` y en la protección de GitHub: hoy solo cubren `common`, `palomares` y `belmontejo`.
 9. [ ] Publica solo con la autorización de Rafa ([despliegue](deployment.md)).
 
+## Carpeta de cada pueblo
+
+Con `PUEBLO=<id>`, el desarrollo, el build, los validadores, las pruebas de navegador, `fetch.py` y `build.py` usan `municipios/<id>/` en lugar de la raíz: `config.json`, `public/` (iconos y `data/`) y `data/raw/`, que Git ignora. Por ejemplo, `PUEBLO=<id> npm run dev`. Las licencias de `public/licencias/` son comunes y se añaden solas. Un identificador desconocido, o que no coincida con el `id` de su configuración, detiene el comando. `dominio`, en `config.json`, es el de la web publicada, sin `https://`; con `PUEBLO`, Vercel no publica si no coincide con el del proyecto. Las fichas y retoques opcionales de `build.py` (`fachadas.json`, `calle.json`, `cerramientos.json` y `mobiliario.json`) se leen también de la carpeta del pueblo.
+
+Sin la variable se usa la raíz, como en las ramas municipales actuales. Es la fase 2 del [plan de ramas](plan-main-live.md): hasta la siguiente, los pueblos siguen en sus ramas.
+
 ## Detalle de la configuración y la generación
 
 1. Crea la rama desde `common`. En el `config.json` raíz, establece el `id` estable que se usará como nombre de rama, el `nombre`, la `descripcion` y `estado: pendiente`. Conserva la estructura `public/data/` vacía e inicia `docs/municipios/<id>.md` con el estado y las fuentes por verificar.

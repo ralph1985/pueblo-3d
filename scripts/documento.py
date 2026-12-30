@@ -5,9 +5,10 @@ import os
 from fetch import CONFIG
 from geometria import r1
 from muros import CERRAMIENTOS
+from pueblo import ruta_retoque
 from rejillas import PASO_CASCO, PASO_ENTORNO, en_rejilla
 
-MOBILIARIO = os.path.join(os.path.dirname(__file__), 'mobiliario.json')
+MOBILIARIO = ruta_retoque('mobiliario.json')
 
 
 def montar_documento(*, lat0, lon0, alt0, proy, casco, meta, odx, odz, edificios, calles, cauces,
