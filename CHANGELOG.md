@@ -7,6 +7,11 @@ Historia de Pueblo 3D contada para quien lo visita. La versión 1.0.0 es el proy
 - El dron también se puede pilotar viéndolo desde fuera: cámbialo en Ajustes o con la tecla X.
 - Coche radiocontrol: conduce por las calles un cochecito a escala, viéndolo desde fuera o desde dentro. Se elige en Ajustes o con la tecla K; en el móvil se gira deslizando el pulgar izquierdo y a la derecha están los pedales de acelerar y frenar.
 
+## [2.10.2] - 2026-12-30
+### Corregido
+- En el modo campo, si la maqueta no sigue a tu móvil (sin brújula, sin permiso o sin saber dónde está el norte), ya no elige una casa por su cuenta: te avisa y te pide que la toques.
+- En el modo campo, tocar una casa ya no la deselecciona al momento cuando el botón «Volver a automática» aparece bajo el dedo.
+
 ## [2.10.1] - 2026-12-30
 ### Corregido
 - En el modo campo, un lote que se está preparando ya no puede incluir una foto o una respuesta que borres mientras tanto.

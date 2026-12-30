@@ -3,6 +3,7 @@ import type { Escena } from '../campo/maqueta';
 import { setCasa, useCasa } from '../campo/estado';
 import { cargarAvance, estadosDe, type Referencia } from '../campo/estados';
 import { referenciaDe } from '../campo/lote';
+import { useUi, type EstadoBrujula } from '../entrada';
 import { EQUIPO } from '../parametros';
 import { ASPECTO, type AvanceCargado } from './CampoPlano';
 
@@ -28,21 +29,34 @@ function estadoDe(id: string, refs: Map<string, Referencia> | null, avance: Avan
   return EQUIPO ? ASPECTO[e].detalle : ASPECTO[e].vecino;
 }
 
+/** Por qué no se elige sola: la maqueta no está mirando hacia donde enfoca el móvil. */
+const sinRumbo = (b: EstadoBrujula | null) =>
+  b === 'buscando'
+    ? 'Esperando a la brújula…'
+    : b === 'sin-norte'
+      ? 'La brújula no da el norte.'
+      : 'La maqueta no sigue a tu móvil.';
+
 export default function Casa({ refs, avance }: { refs: Map<string, Referencia> | null; avance: AvanceCargado }) {
   const tocada = useCasa((c) => c.tocada),
     delante = useCasa((c) => c.delante);
-  const id = tocada ?? delante;
+  const brujula = useUi((u) => u.brujula),
+    fiable = brujula === 'activa';
+  const id = tocada ?? (fiable ? delante : undefined);
   const estado = id ? estadoDe(id, refs, avance) : '';
   return (
     <div className="campo-casa">
       <p aria-live="polite">
-        <strong>{id ? referenciaDe(id) : 'Sin casa delante'}</strong>
+        <strong>{id ? referenciaDe(id) : fiable ? 'Sin casa delante' : 'Sin casa elegida'}</strong>
         {estado && <b>{estado}</b>}
         <span>
           {id
             ? `${id.includes('_part') ? `${id.slice(id.indexOf('_part') + 1)} · ` : ''}${tocada ? 'elegida' : 'automática'}`
-            : 'Mira a una o tócala'}
+            : fiable
+              ? 'Mira a una o tócala'
+              : 'Toca la casa en la maqueta.'}
         </span>
+        {!fiable && <small>{sinRumbo(brujula)}</small>}
       </p>
       {tocada && (
         <button type="button" onClick={() => setCasa({ tocada: undefined })}>
