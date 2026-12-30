@@ -3,8 +3,17 @@ import { devices, expect, test, type Browser, type Page } from '@playwright/test
 import { instalarFixture } from './fixture';
 import { hardware, pending, scene } from './settings';
 
-test.use({ launchOptions: { args: [...(hardware ? ['--use-gl=angle', '--use-angle=gl-egl'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
-  '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } });
+test.use({
+  launchOptions: {
+    args: [
+      ...(hardware
+        ? ['--use-gl=angle', '--use-angle=gl-egl']
+        : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
+      '--use-fake-device-for-media-stream',
+      '--use-fake-ui-for-media-stream',
+    ],
+  },
+});
 
 /** `acepta` son los tipos que admite canShare; `fin`, cómo termina share. */
 async function movil(browser: Browser, acepta: string[], extra: object = {}) {
@@ -13,15 +22,27 @@ async function movil(browser: Browser, acepta: string[], extra: object = {}) {
   await instalarFixture(page);
   await page.addInitScript((tipos) => {
     const w = window as any;
-    w.__orden = []; w.__compartido = []; w.__fin = 'bien';
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
-      writeText: async (t: string) => { w.__orden.push(`copiar ${t}`); if (w.__sinPortapapeles) throw new Error('no'); },
-    } });
+    w.__orden = [];
+    w.__compartido = [];
+    w.__fin = 'bien';
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (t: string) => {
+          w.__orden.push(`copiar ${t}`);
+          if (w.__sinPortapapeles) throw new Error('no');
+        },
+      },
+    });
     navigator.canShare = (d) => (d?.files ?? []).every((f) => tipos.includes(f.type));
     navigator.share = async (d) => {
       w.__archivos = d!.files;
       w.__orden.push(`compartir ${navigator.userActivation.isActive}`);
-      w.__compartido.push({ titulo: d!.title, texto: d!.text, archivos: d!.files!.map((f) => ({ nombre: f.name, tipo: f.type, bytes: f.size })) });
+      w.__compartido.push({
+        titulo: d!.title,
+        texto: d!.text,
+        archivos: d!.files!.map((f) => ({ nombre: f.name, tipo: f.type, bytes: f.size })),
+      });
       if (w.__fin !== 'bien') throw new DOMException('no', w.__fin);
     };
   }, acepta);
@@ -39,32 +60,50 @@ const TODO = ['application/zip', 'image/jpeg', 'text/plain'];
 async function sembrar(page: Page, mb: number[], ancho = 320, alto = 240) {
   // Sin ?campo la base no se abre: así se crea la versión anterior.
   await page.goto(`${scene}/?go&calidad=baja`);
-  await page.evaluate(async ({ mb, ancho, alto }) => {
-    const lienzo = document.createElement('canvas');
-    lienzo.width = ancho; lienzo.height = alto;
-    lienzo.getContext('2d')!.fillRect(0, 0, ancho / 2, alto);
-    const jpeg = new Uint8Array(await (await new Promise<Blob>((bien) => lienzo.toBlob((b) => bien(b!), 'image/jpeg'))).arrayBuffer());
-    await new Promise<void>((bien, mal) => {
-      const p = indexedDB.open('pueblo-campo', 1);
-      p.onupgradeneeded = () => {
-        p.result.createObjectStore('fichas', { keyPath: 'id' }).createIndex('municipio', 'municipio');
-        p.result.createObjectStore('imagenes');
-      };
-      p.onerror = () => mal(p.error);
-      p.onsuccess = () => {
-        const t = p.result.transaction(['fichas', 'imagenes'], 'readwrite');
-        mb.forEach((n, i) => {
-          const id = `202605011000${String(i).padStart(5, '0')}-0000`;
-          const datos = new Uint8Array(Math.max(jpeg.length, n * 1e6));
-          datos.set(jpeg);
-          t.objectStore('fichas').put({ id, municipio: 'fixture', fecha: '2026-05-01T10:00:00.000Z', referencia: `casa${i}`, parte: `casa${i}`, ancho, alto, nota: '' });
-          t.objectStore('imagenes').put(datos.buffer, id);
-        });
-        t.oncomplete = () => { p.result.close(); bien(); };
-        t.onerror = () => mal(t.error);
-      };
-    });
-  }, { mb, ancho, alto });
+  await page.evaluate(
+    async ({ mb, ancho, alto }) => {
+      const lienzo = document.createElement('canvas');
+      lienzo.width = ancho;
+      lienzo.height = alto;
+      lienzo.getContext('2d')!.fillRect(0, 0, ancho / 2, alto);
+      const jpeg = new Uint8Array(
+        await (await new Promise<Blob>((bien) => lienzo.toBlob((b) => bien(b!), 'image/jpeg'))).arrayBuffer(),
+      );
+      await new Promise<void>((bien, mal) => {
+        const p = indexedDB.open('pueblo-campo', 1);
+        p.onupgradeneeded = () => {
+          p.result.createObjectStore('fichas', { keyPath: 'id' }).createIndex('municipio', 'municipio');
+          p.result.createObjectStore('imagenes');
+        };
+        p.onerror = () => mal(p.error);
+        p.onsuccess = () => {
+          const t = p.result.transaction(['fichas', 'imagenes'], 'readwrite');
+          mb.forEach((n, i) => {
+            const id = `202605011000${String(i).padStart(5, '0')}-0000`;
+            const datos = new Uint8Array(Math.max(jpeg.length, n * 1e6));
+            datos.set(jpeg);
+            t.objectStore('fichas').put({
+              id,
+              municipio: 'fixture',
+              fecha: '2026-05-01T10:00:00.000Z',
+              referencia: `casa${i}`,
+              parte: `casa${i}`,
+              ancho,
+              alto,
+              nota: '',
+            });
+            t.objectStore('imagenes').put(datos.buffer, id);
+          });
+          t.oncomplete = () => {
+            p.result.close();
+            bien();
+          };
+          t.onerror = () => mal(t.error);
+        };
+      });
+    },
+    { mb, ancho, alto },
+  );
   await page.goto(`${scene}/?campo&go&calidad=baja`);
 }
 
@@ -74,9 +113,13 @@ async function abrir(page: Page, n: number) {
 }
 const hoja = (page: Page) => page.getByRole('dialog', { name: 'Fotos' });
 const estado = (page: Page, nombre: string) => hoja(page).getByRole('status', { name: nombre });
-const boton = (page: Page, name: string | RegExp) => hoja(page).getByRole('button', { name, exact: typeof name === 'string' });
+const boton = (page: Page, name: string | RegExp) =>
+  hoja(page).getByRole('button', { name, exact: typeof name === 'string' });
 const leer = (page: Page, clave: '__orden' | '__compartido') => page.evaluate((k) => (window as any)[k], clave);
-const fin = (page: Page, valor: string) => page.evaluate((v) => { (window as any).__fin = v; }, valor);
+const fin = (page: Page, valor: string) =>
+  page.evaluate((v) => {
+    (window as any).__fin = v;
+  }, valor);
 /** El texto de lo último compartido: el ZIP va sin comprimir, así que `lote.json` se lee tal cual. */
 const contenido = (page: Page) => page.evaluate(async () => (await (window as any).__archivos[0].text()) as string);
 const colaborador = (texto: string) => texto.match(/"colaborador": (\{[^}]*\})/)?.[1];
@@ -90,7 +133,9 @@ async function compartir(page: Page) {
 
 test.beforeEach(() => test.skip(!pending, 'usa la escena mínima'));
 
-test('aceptar, compartir un correo y dejar el resto pendiente; marcar y borrar las compartidas', async ({ browser }) => {
+test('aceptar, compartir un correo y dejar el resto pendiente; marcar y borrar las compartidas', async ({
+  browser,
+}) => {
   const { context, page, errores } = await movil(browser, TODO);
   try {
     await sembrar(page, [10, 7, 10]);
@@ -123,7 +168,9 @@ test('aceptar, compartir un correo y dejar el resto pendiente; marcar y borrar l
     await boton(page, 'Volver').tap();
     await expect(hoja(page).getByText(/Compartida el/)).toHaveCount(2);
     await expect(hoja(page)).toContainText('Se enviará 1 foto');
-    await page.evaluate(() => { (window as any).__sinPortapapeles = true; });
+    await page.evaluate(() => {
+      (window as any).__sinPortapapeles = true;
+    });
     await boton(page, 'Enviar por correo').tap();
     await boton(page, 'Compartir').tap();
     await expect(hoja(page)).toContainText('No queda nada por compartir');
@@ -150,7 +197,9 @@ test('aceptar, compartir un correo y dejar el resto pendiente; marcar y borrar l
     await boton(page, 'Borrar lo ya compartido').tap();
     await expect(hoja(page).getByRole('heading', { name: 'Fotos · 0' })).toBeVisible();
     expect(errores).toEqual([]);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('lo aceptado antes del límite de 18 años obliga a ver las condiciones otra vez', async ({ browser }) => {
@@ -167,7 +216,9 @@ test('lo aceptado antes del límite de 18 años obliga a ver las condiciones otr
     await boton(page, 'Enviar por correo').tap();
     await expect(hoja(page).getByRole('heading', { name: 'Enviar por correo' })).toBeVisible();
     expect(errores).toEqual([]);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('la copia que se envía se reduce y la original sigue entera', async ({ browser }) => {
@@ -180,19 +231,24 @@ test('la copia que se envía se reduce y la original sigue entera', async ({ bro
     await boton(page, 'Compartir').tap();
     await expect(estado(page, 'Envío')).toContainText('Compartidas');
     const [{ archivos }] = await leer(page, '__compartido');
-    const medidas = await page.evaluate(() => new Promise<number[]>((bien) => {
-      indexedDB.open('pueblo-campo').onsuccess = (e) => {
-        const p = (e.target as IDBOpenDBRequest).result.transaction('imagenes').objectStore('imagenes').getAll();
-        p.onsuccess = async () => {
-          const i = await createImageBitmap(new Blob([p.result[0]]));
-          bien([i.width, i.height, p.result[0].byteLength]);
-        };
-      };
-    }));
+    const medidas = await page.evaluate(
+      () =>
+        new Promise<number[]>((bien) => {
+          indexedDB.open('pueblo-campo').onsuccess = (e) => {
+            const p = (e.target as IDBOpenDBRequest).result.transaction('imagenes').objectStore('imagenes').getAll();
+            p.onsuccess = async () => {
+              const i = await createImageBitmap(new Blob([p.result[0]]));
+              bien([i.width, i.height, p.result[0].byteLength]);
+            };
+          };
+        }),
+    );
     expect(medidas.slice(0, 2)).toEqual([4032, 3024]);
     expect(archivos[1].bytes).toBeLessThan(medidas[2]);
     expect(errores).toEqual([]);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('desde la tercera foto de una casa se avisa, y al llegar a quince sin enviar se recuerda', async ({ browser }) => {
@@ -200,7 +256,8 @@ test('desde la tercera foto de una casa se avisa, y al llegar a quince sin envia
   try {
     await sembrar(page, Array(12).fill(0));
     await page.getByRole('button', { name: 'Empezar' }).tap();
-    const aviso = page.getByRole('status', { name: 'Fotos' }), disparo = page.getByRole('button', { name: 'Hacer foto' });
+    const aviso = page.getByRole('status', { name: 'Fotos' }),
+      disparo = page.getByRole('button', { name: 'Hacer foto' });
     await expect(page.locator('.campo-casa p')).toContainText('muro-prueba');
     for (let n = 13; n <= 14; n++) {
       await disparo.tap();
@@ -220,7 +277,9 @@ test('desde la tercera foto de una casa se avisa, y al llegar a quince sin envia
     await hoja.getByRole('button', { name: 'Cerrar' }).tap();
     await expect(hoja).toHaveCount(0);
     await expect(disparo).toBeEnabled();
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('sin compartir archivos: descarga, mailto y confirmación a mano', async ({ browser }) => {
@@ -245,7 +304,9 @@ test('sin compartir archivos: descarga, mailto y confirmación a mano', async ({
     await boton(page, 'Volver').tap();
     await expect(hoja(page).getByText(/Compartida el/)).toHaveCount(1);
     expect(errores).toEqual([]);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('sin ZIP compartible, van las fotos sueltas', async ({ browser }) => {
@@ -263,7 +324,9 @@ test('sin ZIP compartible, van las fotos sueltas', async ({ browser }) => {
     expect(archivos).toHaveLength(10);
     expect(archivos[0].tipo).toBe('text/plain');
     expect(archivos[1].nombre).toMatch(/^2026.*\.jpg$/);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('si compartir falla, se pasa a descargar', async ({ browser }) => {
@@ -279,16 +342,22 @@ test('si compartir falla, se pasa a descargar', async ({ browser }) => {
     await expect(boton(page, 'Descargar las fotos')).toBeEnabled();
     await boton(page, 'Volver').tap();
     await expect(hoja(page).getByText(/Compartida el/)).toHaveCount(0);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('quien quiere sale en el lote con su nombre; sin marcar o sin nombre no viaja nada', async ({ browser }) => {
   const { context, page, errores } = await movil(browser, TODO);
   try {
     await page.addInitScript(() => {
-      const w = window as any, toBlob = HTMLCanvasElement.prototype.toBlob;
+      const w = window as any,
+        toBlob = HTMLCanvasElement.prototype.toBlob;
       w.__reducidas = 0;
-      HTMLCanvasElement.prototype.toBlob = function (...a) { w.__reducidas++; return toBlob.apply(this, a); };
+      HTMLCanvasElement.prototype.toBlob = function (...a) {
+        w.__reducidas++;
+        return toBlob.apply(this, a);
+      };
     });
     await sembrar(page, [0], 4032, 3024);
     await abrir(page, 1);
@@ -327,7 +396,9 @@ test('quien quiere sale en el lote con su nombre; sin marcar o sin nombre no via
     // Se recuerda para el siguiente envío y al desmarcar se olvida.
     await page.reload();
     await abrir(page, 0);
-    await hoja(page).getByRole('checkbox', { name: /Incluir lo ya compartido/ }).check();
+    await hoja(page)
+      .getByRole('checkbox', { name: /Incluir lo ya compartido/ })
+      .check();
     await boton(page, 'Enviar por correo').tap();
     await expect(casilla(page)).toBeChecked();
     await expect(campo(page)).toHaveValue('  Vecina   Inventada ');
@@ -338,7 +409,9 @@ test('quien quiere sale en el lote con su nombre; sin marcar o sin nombre no via
     expect(colaborador(await compartir(page))).toBeUndefined();
     expect(await page.evaluate(() => localStorage.getItem('pueblo-campo-colaborador'))).toBeNull();
     expect(errores).toEqual([]);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('el nombre va también en las fotos sueltas', async ({ browser }) => {
@@ -353,7 +426,9 @@ test('el nombre va también en las fotos sueltas', async ({ browser }) => {
     await expect(boton(page, 'Compartir')).toBeEnabled();
     const texto = await compartir(page);
     expect(JSON.parse(texto).colaborador.nombre).toBe('Vecino Inventado');
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('al descargar, cambiar el nombre pide descargar otro archivo', async ({ browser }) => {
@@ -381,7 +456,9 @@ test('al descargar, cambiar el nombre pide descargar otro archivo', async ({ bro
     const href = await hoja(page).getByRole('link', { name: 'Abrir el correo' }).getAttribute('href');
     expect(decodeURIComponent(href!)).toContain(segundo.nombre);
     expect(errores).toEqual([]);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('en 320 px la casilla y el campo caben y se pueden tocar', async ({ browser }) => {
@@ -395,11 +472,14 @@ test('en 320 px la casilla y el campo caben y se pueden tocar', async ({ browser
     await campo(page).tap();
     await expect(campo(page)).toBeFocused();
     await expect(campo(page)).toBeInViewport({ ratio: 1 });
-    for (const zona of [hoja(page).locator('.campo-casilla'), campo(page)]) expect((await zona.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    for (const zona of [hoja(page).locator('.campo-casilla'), campo(page)])
+      expect((await zona.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect(await hoja(page).evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
     await campo(page).press('Enter');
     await expect(campo(page)).not.toBeFocused();
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('los créditos enseñan los colaboradores en orden alfabético', async ({ page }) => {
@@ -409,25 +489,37 @@ test('los créditos enseñan los colaboradores en orden alfabético', async ({ p
   const panel = page.getByRole('dialog', { name: 'Ajustes' });
   await panel.getByRole('button', { name: 'Créditos' }).click();
   await expect(panel.getByRole('heading', { name: 'Colaboradores' })).toBeVisible();
-  await expect(panel.locator('.colaboradores li')).toHaveText(['Álvaro de Mentira', 'Nuria Inventada', 'Ñeca Ficticia', 'Zoe Prueba']);
+  await expect(panel.locator('.colaboradores li')).toHaveText([
+    'Álvaro de Mentira',
+    'Nuria Inventada',
+    'Ñeca Ficticia',
+    'Zoe Prueba',
+  ]);
 });
 
 test('la fila de Ajustes lleva al modo campo solo en el móvil con cámara', async ({ browser }) => {
   const fila = (page: Page) => page.getByRole('link', { name: 'Fotografiar casas' });
   const { context, page } = await movil(browser, TODO);
   try {
-    await page.addInitScript(() => { navigator.mediaDevices.enumerateDevices = async () => [{ kind: 'videoinput' } as MediaDeviceInfo]; });
+    await page.addInitScript(() => {
+      navigator.mediaDevices.enumerateDevices = async () => [{ kind: 'videoinput' } as MediaDeviceInfo];
+    });
     await page.goto(`${scene}/?go&calidad=baja`);
     await page.getByRole('button', { name: /^Ajustes/ }).tap();
     await fila(page).tap();
     await expect(page.getByRole('heading', { name: 'Fotografiar casas' })).toBeVisible();
     expect(new URL(page.url()).searchParams.get('calidad')).toBe('baja');
-    await expect(page.getByRole('link', { name: 'Salir del modo campo' })).toHaveAttribute('href', /^(?!.*campo).*calidad=baja/);
+    await expect(page.getByRole('link', { name: 'Salir del modo campo' })).toHaveAttribute(
+      'href',
+      /^(?!.*campo).*calidad=baja/,
+    );
     // Apaisado: los dos botones caben sin desplazarse.
     await page.setViewportSize({ width: 844, height: 340 });
     await expect(page.getByRole('button', { name: 'Empezar' })).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('link', { name: 'Salir del modo campo' })).toBeInViewport({ ratio: 1 });
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
   const escritorio = await browser.newContext();
   try {
     const otra = await escritorio.newPage();
@@ -436,7 +528,9 @@ test('la fila de Ajustes lleva al modo campo solo en el móvil con cámara', asy
     await otra.getByRole('button', { name: /^Ajustes/ }).click();
     await expect(otra.getByRole('dialog', { name: 'Ajustes' })).toContainText('Privacidad');
     await expect(fila(otra)).toHaveCount(0);
-  } finally { await escritorio.close(); }
+  } finally {
+    await escritorio.close();
+  }
 });
 
 test('los permisos denegados se pueden reintentar sin recargar', async ({ browser }) => {
@@ -445,12 +539,16 @@ test('los permisos denegados se pueden reintentar sin recargar', async ({ browse
     await page.addInitScript(() => {
       const w = window as any;
       w.__pedidas = 0;
-      (DeviceOrientationEvent as any).requestPermission = async () => { w.__pedidas++; return 'denied'; };
+      (DeviceOrientationEvent as any).requestPermission = async () => {
+        w.__pedidas++;
+        return 'denied';
+      };
     });
     await page.goto(`${scene}/?campo&go&calidad=baja`);
     await page.getByRole('button', { name: 'Empezar' }).tap();
     // Sin permiso de ubicación en el contexto, el GPS también se deniega.
-    for (const name of ['Reintentar GPS', 'Reintentar brújula']) await expect(page.getByRole('button', { name })).toBeVisible();
+    for (const name of ['Reintentar GPS', 'Reintentar brújula'])
+      await expect(page.getByRole('button', { name })).toBeVisible();
     await page.getByRole('button', { name: 'Reintentar brújula' }).tap();
     await expect.poll(() => page.evaluate(() => (window as any).__pedidas)).toBe(2);
     await expect(page.getByRole('button', { name: 'Reintentar brújula' })).toBeVisible();
@@ -458,5 +556,7 @@ test('los permisos denegados se pueden reintentar sin recargar', async ({ browse
     await context.setGeolocation({ latitude: 40, longitude: -2, accuracy: 8 });
     await page.getByRole('button', { name: 'Reintentar GPS' }).tap();
     await expect(page.getByText('precisión ±8 m')).toBeVisible();
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });

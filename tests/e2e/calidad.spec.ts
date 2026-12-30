@@ -4,8 +4,13 @@ import { pending, scene } from './settings';
 
 test.use({ viewport: { width: 300, height: 200 }, deviceScaleFactor: 2 });
 
-for (const [calidad, final] of [['', 375], ['&calidad=normal', 600]] as const) {
-  test(`un dispositivo lento ${calidad ? 'conserva la resolución fijada' : 'baja la resolución y la mantiene'}`, async ({ page }) => {
+for (const [calidad, final] of [
+  ['', 375],
+  ['&calidad=normal', 600],
+] as const) {
+  test(`un dispositivo lento ${calidad ? 'conserva la resolución fijada' : 'baja la resolución y la mantiene'}`, async ({
+    page,
+  }) => {
     test.skip(!pending, 'necesita la escena mínima para que el coste dependa de la resolución');
     test.setTimeout(240_000); // cuenta fotogramas: en una máquina lenta tarda más, pero mide lo mismo
     await instalarFixture(page);
@@ -30,7 +35,7 @@ for (const [calidad, final] of [['', 375], ['&calidad=normal', 600]] as const) {
     await expect.poll(() => page.evaluate(() => (window as any).__anchoInicial), { timeout: 30_000 }).toBe(600);
     const reloj = () => page.evaluate(() => performance.now());
     const pasan = async (segundos: number) => {
-      const hasta = await reloj() + segundos * 1000;
+      const hasta = (await reloj()) + segundos * 1000;
       await expect.poll(reloj, { timeout: 120_000 }).toBeGreaterThan(hasta);
     };
     if (calidad) await pasan(20);

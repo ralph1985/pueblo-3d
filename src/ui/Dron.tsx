@@ -7,8 +7,11 @@ import './dron.css';
 /** Marcador en pantalla (OSD) del modo dron. */
 export default function MarcadorDron() {
   const modo = useUi((u) => u.modoVuelo);
-  const vel = useRef<HTMLElement>(null), alt = useRef<HTMLElement>(null), gas = useRef<HTMLDivElement>(null);
-  const horizonte = useRef<HTMLDivElement>(null), aviso = useRef<HTMLDivElement>(null);
+  const vel = useRef<HTMLElement>(null),
+    alt = useRef<HTMLElement>(null),
+    gas = useRef<HTMLDivElement>(null);
+  const horizonte = useRef<HTMLDivElement>(null),
+    aviso = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let f = 0;
     const pintar = () => {
@@ -31,12 +34,25 @@ export default function MarcadorDron() {
       <div className="osd" aria-hidden="true">
         <div className="osd-horizonte" ref={horizonte} />
         <div className="osd-mira" />
-        <div className="osd-dato izquierda"><strong ref={vel}>0</strong>km/h</div>
-        <div className="osd-dato derecha"><strong ref={alt}>0</strong>m</div>
-        <div className="osd-gas"><div ref={gas} /></div>
-        <div className="osd-aviso" ref={aviso} hidden>¡Estrellado!</div>
+        <div className="osd-dato izquierda">
+          <strong ref={vel}>0</strong>km/h
+        </div>
+        <div className="osd-dato derecha">
+          <strong ref={alt}>0</strong>m
+        </div>
+        <div className="osd-gas">
+          <div ref={gas} />
+        </div>
+        <div className="osd-aviso" ref={aviso} hidden>
+          ¡Estrellado!
+        </div>
       </div>
-      {!TACTIL && <p className="dron-ayuda">W/S gas · A/D guiñada · Flechas: cabeceo y alabeo · Ratón: {modo === 'acro' ? 'cabeceo y alabeo' : 'guiñada'} · Mayús: a fondo</p>}
+      {!TACTIL && (
+        <p className="dron-ayuda">
+          W/S gas · A/D guiñada · Flechas: cabeceo y alabeo · Ratón: {modo === 'acro' ? 'cabeceo y alabeo' : 'guiñada'}{' '}
+          · Mayús: a fondo
+        </p>
+      )}
     </>
   );
 }

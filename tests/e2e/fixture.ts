@@ -7,14 +7,22 @@ export const fin = entorno.offset + 2 * entorno.nx * entorno.nz;
 export const ROTULO_BORDE = 'Punto de interés de prueba en el borde occidental';
 export const escenaPrueba = {
   origen: { nombre: 'Escena de prueba', lat: 40, lon: -2, alt: 0 },
-  inicio: { x: 0, z: 0, rumbo: 0 }, terreno: { casco, entorno },
-  edificios: [{ id: 'muro-prueba', p: [-5,-9,-5,-5,5,-5,5,-9], plantas: 2, h0: 0, h1: 0, color: '#b08060' }],
-  calles: [{ id: 1, tipo: 'residential', ancho: 5, p: [-25,0,0,25,0,0] }],
-  zonas: [], cauces: [], pois: [{ nombre: ROTULO_BORDE, tipo: 'place=square', x: -29, y: 0, z: -22 }],
-  attribution: { texto: 'Geometría sintética local', fuentes: [{ nombre: 'Fuente de prueba', licencia: 'Sin licencia publicada', url: 'https://example.org/fuente' }] },
+  inicio: { x: 0, z: 0, rumbo: 0 },
+  terreno: { casco, entorno },
+  edificios: [{ id: 'muro-prueba', p: [-5, -9, -5, -5, 5, -5, 5, -9], plantas: 2, h0: 0, h1: 0, color: '#b08060' }],
+  calles: [{ id: 1, tipo: 'residential', ancho: 5, p: [-25, 0, 0, 25, 0, 0] }],
+  zonas: [],
+  cauces: [],
+  pois: [{ nombre: ROTULO_BORDE, tipo: 'place=square', x: -29, y: 0, z: -22 }],
+  attribution: {
+    texto: 'Geometría sintética local',
+    fuentes: [{ nombre: 'Fuente de prueba', licencia: 'Sin licencia publicada', url: 'https://example.org/fuente' }],
+  },
 };
 
 export async function instalarFixture(page: Page) {
   await page.route('**/data/pueblo.json', (route) => route.fulfill({ json: escenaPrueba }));
-  await page.route('**/data/terreno.bin', (route) => route.fulfill({ contentType: 'application/octet-stream', body: Buffer.alloc(fin) }));
+  await page.route('**/data/terreno.bin', (route) =>
+    route.fulfill({ contentType: 'application/octet-stream', body: Buffer.alloc(fin) }),
+  );
 }

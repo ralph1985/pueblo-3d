@@ -11,7 +11,8 @@ export const huella = (valor) => createHash('sha256').update(JSON.stringify(valo
 
 export function caja(pos) {
   if (!pos.length) return null;
-  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  const min = [Infinity, Infinity, Infinity],
+    max = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < pos.length; i++) {
     min[i % 3] = Math.min(min[i % 3], pos[i]);
     max[i % 3] = Math.max(max[i % 3], pos[i]);
@@ -21,19 +22,22 @@ export function caja(pos) {
 
 /** Une varias mallas (la principal y sus detalles) sin tocarlas. */
 export function unir(mallas) {
-  return Object.fromEntries(['pos', 'col', 'asp'].map(k => [k, mallas.flatMap(m => m[k])]));
+  return Object.fromEntries(['pos', 'col', 'asp'].map((k) => [k, mallas.flatMap((m) => m[k])]));
 }
 
 // Triángulos independientes del orden de emisión; se respeta el sentido de cada cara.
 function sinOrden({ pos, col, asp }) {
   const triangulos = [];
   for (let t = 0; t < pos.length / 9; t++) {
-    const v = [0, 1, 2].map(k => {
+    const v = [0, 1, 2].map((k) => {
       const n = t * 3 + k;
-      return JSON.stringify([pos.slice(n * 3, n * 3 + 3), col.slice(n * 3, n * 3 + 3), asp.slice(n * 4, n * 4 + 4)]
-        .map(a => a.map(redondear)));
+      return JSON.stringify(
+        [pos.slice(n * 3, n * 3 + 3), col.slice(n * 3, n * 3 + 3), asp.slice(n * 4, n * 4 + 4)].map((a) =>
+          a.map(redondear),
+        ),
+      );
     });
-    triangulos.push([0, 1, 2].map(k => v[k] + v[(k + 1) % 3] + v[(k + 2) % 3]).sort()[0]);
+    triangulos.push([0, 1, 2].map((k) => v[k] + v[(k + 1) % 3] + v[(k + 2) % 3]).sort()[0]);
   }
   return triangulos.sort();
 }
@@ -41,7 +45,9 @@ function sinOrden({ pos, col, asp }) {
 export function resumirMalla(malla) {
   const { pos, col, asp } = malla;
   // Materiales por triángulo (primer vértice): color en sRGB y tipo de aspecto (aparejo.ts).
-  const colores = {}, aspectos = {}, color = new Color();
+  const colores = {},
+    aspectos = {},
+    color = new Color();
   for (let t = 0; t < Math.floor(pos.length / 9); t++) {
     const hex = `#${color.setRGB(col[t * 9], col[t * 9 + 1], col[t * 9 + 2]).getHexString()}`;
     colores[hex] = (colores[hex] ?? 0) + 1;
@@ -62,6 +68,6 @@ export function resumirMalla(malla) {
 }
 
 export const resumirColisiones = ({ segmentos = [], plantas = [] } = {}) => ({
-  segmentos: segmentos.map(s => s.map(redondear)),
-  plantas: plantas.map(p => p.map(redondear)),
+  segmentos: segmentos.map((s) => s.map(redondear)),
+  plantas: plantas.map((p) => p.map(redondear)),
 });

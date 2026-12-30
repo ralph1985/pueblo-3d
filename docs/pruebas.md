@@ -57,6 +57,33 @@ ACTUALIZAR_REFERENCIAS=1 node --test tests/unit/modelo-<id>.test.mjs
 
 Un fallo indica pieza y campo, por ejemplo `edificios.<referencia>.pieza.huellas.colores`. Las coordenadas, colores y aspecto se redondean a 0,0001 antes de calcular la huella. `huellas.sinOrden` se mantiene si solo cambia el orden de los triángulos. `registro` guarda el SHA del que salió la referencia y no se compara. Un cambio del terreno, de las huellas o del motor de fallback también puede alterarla: revisa la causa antes de actualizar.
 
+## Capturas antes y después de un inmueble
+
+`npm run capturas`, en la rama de un municipio, compila la escena y deja un PNG por vista en `capturas/actual/`, carpeta que Git ignora. Las condiciones son fijas (día, hora, calidad, modo de edificios, ventana de 960×640 a escala 1, movimiento reducido, sin interfaz) y la imagen se congela cuando la escena está montada. Sin más, saca una vista de cada pieza y elemento del modelo municipal, encuadrada a partir de su caja por el lado más despejado. No entra en la CI.
+
+```sh
+SALIDA=capturas/antes npm run capturas
+# …cambia el modelo o los datos…
+CONTRA=capturas/antes SALIDA=capturas/despues npm run capturas
+```
+
+Con `CONTRA` se repiten las cámaras y condiciones de `camaras.json`, que cada tanda guarda junto a sus imágenes, y se anota cuántos píxeles cambian; de las vistas distintas queda además un `.diferencia.png` con lo cambiado en magenta. Otras variables: `IDS=id,elemento` para sacar solo algunas, `HORA=21:00`, `MODELO=original|lidar|personalizado` y `VISTAS=vistas.json` para una lista propia:
+
+```json
+{
+  "condiciones": { "hora": "20:30" },
+  "vistas": [
+    { "id": "<id de parte o nombre de elemento>" },
+    { "id": "<id>", "nombre": "desde-el-sur", "rumbo": 0, "elevacion": 30 },
+    { "nombre": "a-mano", "pos": [0, 20, 3], "yaw": 0, "pitch": -10 }
+  ]
+}
+```
+
+`rumbo` es el lado desde el que se mira (0, sur; 90, este) y `pos`, `yaw` y `pitch` son los de la dirección del visor. La elección del lado tiene en cuenta huellas y árboles, pero no tapias ni cubiertas: revisa las imágenes. Con SwiftShader cada vista tarda decenas de segundos; `PW_GL=hardware` usa la GPU, y solo se deben comparar tandas hechas con el mismo equipo y renderizador. Si el puerto 43519 está ocupado, `PUERTO_CAPTURAS` elige otro.
+
+`capturas.spec.ts` comprueba en `common`, con una escena inventada, que dos pasadas dan la misma imagen y que se detectan una planta más y otro color de fachada. Tolera un píxel de cada 5000 con diferencias de más de 3 niveles sobre 255; los cambios que prueba alteran más de 1 de cada 100.
+
 ## Software y GPU
 
 Por defecto Playwright usa **SwiftShader por software**. `PW_GL=hardware npm run test:e2e` permite comprobar un controlador OpenGL/EGL compatible en Linux y exige un renderizador distinto de SwiftShader y llvmpipe. No uses los FPS de software como referencia de rendimiento en un dispositivo real.

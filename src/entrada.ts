@@ -9,20 +9,27 @@ import { MEDIR, NOTAS, TACTIL, URL_ } from './parametros';
 import { recordarTutorial, tutorialVisto } from './preferencias';
 
 export const entrada = {
-  yaw: 0, pitch: 0,
+  yaw: 0,
+  pitch: 0,
   teclas: new Set<string>(),
-  joyX: 0, joyY: 0,
+  joyX: 0,
+  joyY: 0,
   /** Hay un dedo mirando, y si ya se ha usado alguna vez para mirar. */
-  mirando: false, sabeMirar: false,
+  mirando: false,
+  sabeMirar: false,
   /** Giro del dedo pendiente: el bucle 3D lo reparte en unos fotogramas para suavizarlo. */
-  giroX: 0, giroY: 0,
+  giroX: 0,
+  giroY: 0,
   aereo: false,
   rapido: false,
-  x: 0, z: 0,
+  x: 0,
+  z: 0,
   /** Metros sobre la altura normal de los ojos. */
   altura: 0,
-  joy2X: 0, joy2Y: 0,
-  ratonX: 0, ratonY: 0,
+  joy2X: 0,
+  joy2Y: 0,
+  ratonX: 0,
+  ratonY: 0,
   reiniciar: false,
   lecturaGps: null as Lectura | null,
   /** Hacia dónde apunta el móvil, mientras la brújula está activa. */
@@ -46,23 +53,92 @@ export type EstadoGps = Situacion | { estado: 'buscando' | ErrorGps };
 
 export type EstadoBrujula = 'buscando' | 'activa' | 'sin-norte' | ErrorBrujula;
 
-type Ui = { dentro: boolean; lugar: string; cargado: boolean; error: string | null; aereo: boolean; mapa: boolean; rapido: boolean; raton: boolean; dron: boolean; modoVuelo: 'acro' | 'nivelado'; camara: number; gps: EstadoGps | null; guiado: boolean; brujula: EstadoBrujula | null; nota: boolean; panel: boolean; excluir: boolean; tutorial: boolean; perdido: boolean; avance: number };
-const almacen = crearAlmacen<Ui>({ dentro: URL_.has('go'), lugar: '', cargado: false, error: null, aereo: false, mapa: false, rapido: false, raton: false, dron: false, modoVuelo: TACTIL ? 'nivelado' : 'acro', camara: 25, gps: null, guiado: false, brujula: null, nota: false, panel: false, excluir: false, tutorial: false, perdido: false, avance: 0 });
-export const getUi = almacen.leer, setUi = almacen.poner, useUi = almacen.usar;
+type Ui = {
+  dentro: boolean;
+  lugar: string;
+  cargado: boolean;
+  error: string | null;
+  aereo: boolean;
+  mapa: boolean;
+  rapido: boolean;
+  raton: boolean;
+  dron: boolean;
+  modoVuelo: 'acro' | 'nivelado';
+  camara: number;
+  gps: EstadoGps | null;
+  guiado: boolean;
+  brujula: EstadoBrujula | null;
+  nota: boolean;
+  panel: boolean;
+  excluir: boolean;
+  tutorial: boolean;
+  perdido: boolean;
+  avance: number;
+};
+const almacen = crearAlmacen<Ui>({
+  dentro: URL_.has('go'),
+  lugar: '',
+  cargado: false,
+  error: null,
+  aereo: false,
+  mapa: false,
+  rapido: false,
+  raton: false,
+  dron: false,
+  modoVuelo: TACTIL ? 'nivelado' : 'acro',
+  camara: 25,
+  gps: null,
+  guiado: false,
+  brujula: null,
+  nota: false,
+  panel: false,
+  excluir: false,
+  tutorial: false,
+  perdido: false,
+  avance: 0,
+});
+export const getUi = almacen.leer,
+  setUi = almacen.poner,
+  useUi = almacen.usar;
 
-const MOVIMIENTO = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
+const MOVIMIENTO = new Set([
+  'KeyW',
+  'KeyA',
+  'KeyS',
+  'KeyD',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'ShiftLeft',
+  'ShiftRight',
+]);
 addEventListener('keydown', (e) => {
   const t = e.target as HTMLElement | null;
   // En los campos de formulario las teclas son suyas: las flechas cambian la opción del selector.
   if (t?.tagName === 'TEXTAREA' || t?.tagName === 'INPUT' || t?.tagName === 'SELECT') return;
-  if (NOTAS && getUi().dentro && e.code === 'KeyN' && !e.repeat && !e.ctrlKey && !e.metaKey) { e.preventDefault(); abrirNota(); return; }
+  if (NOTAS && getUi().dentro && e.code === 'KeyN' && !e.repeat && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault();
+    abrirNota();
+    return;
+  }
   if (getUi().nota) return;
-  if (e.code === 'KeyO' && getUi().dentro && !e.repeat && !e.ctrlKey && !e.metaKey) { if (getUi().panel) cerrarPanel(); else abrirPanel(); return; }
+  if (e.code === 'KeyO' && getUi().dentro && !e.repeat && !e.ctrlKey && !e.metaKey) {
+    if (getUi().panel) cerrarPanel();
+    else abrirPanel();
+    return;
+  }
   if (getUi().panel && MOVIMIENTO.has(e.code)) return;
-  if (MOVIMIENTO.has(e.code)) { entrada.teclas.add(e.code); e.preventDefault(); }
+  if (MOVIMIENTO.has(e.code)) {
+    entrada.teclas.add(e.code);
+    e.preventDefault();
+  }
   if (e.code === 'KeyV' && !e.repeat) alternarAereo();
   if (e.code === 'KeyM' && !e.repeat) setUi({ mapa: !getUi().mapa, panel: false });
-  if (e.code === 'KeyR' && !e.repeat) { if (getUi().dron) entrada.reiniciar = true; else alternarRapido(); }
+  if (e.code === 'KeyR' && !e.repeat) {
+    if (getUi().dron) entrada.reiniciar = true;
+    else alternarRapido();
+  }
   if (e.code === 'KeyG' && !e.repeat && !e.ctrlKey && !e.metaKey) alternarGps();
   if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey) alternarDron();
   if (e.code === 'KeyT' && !e.repeat && getUi().dron) alternarModoVuelo();
@@ -74,7 +150,9 @@ export function capturarRaton() {
   try {
     const r = c?.requestPointerLock() as Promise<void> | undefined;
     r?.catch?.(() => {});
-  } catch { /* Sin captura del ratón se sigue igual. */ }
+  } catch {
+    /* Sin captura del ratón se sigue igual. */
+  }
 }
 /** Con una nota o los ajustes abiertos, el ratón se suelta a propósito y no se vuelve a la portada. */
 export const ventanaAbierta = () => getUi().nota || getUi().panel || getUi().excluir;
@@ -111,7 +189,8 @@ export function cerrarTutorial() {
   setUi({ tutorial: false });
 }
 /** Entra desde la portada, con el tutorial la primera vez o si quedó a medias. No al medir, corregir o venir de un enlace directo. */
-export const entrar = () => setUi({ dentro: true, tutorial: getUi().tutorial || !(tutorialVisto() || MEDIR || NOTAS || URL_.has('go')) });
+export const entrar = () =>
+  setUi({ dentro: true, tutorial: getUi().tutorial || !(tutorialVisto() || MEDIR || NOTAS || URL_.has('go')) });
 
 /** Deja la vista aérea o el dron. */
 export function volverALaCalle() {
@@ -124,7 +203,10 @@ export function alternarRapido() {
 }
 export function alternarDron() {
   if (!getUi().dron && entrada.aereo) alternarAereo();
-  if (!getUi().dron) { apagarGps(); apagarBrujula(); }
+  if (!getUi().dron) {
+    apagarGps();
+    apagarBrujula();
+  }
   setUi({ dron: !getUi().dron });
 }
 let detenerGps: (() => void) | null = null;
@@ -135,23 +217,36 @@ function apagarGps() {
   setUi({ gps: null, guiado: false });
 }
 export function alternarGps() {
-  if (detenerGps) { apagarGps(); return; }
+  if (detenerGps) {
+    apagarGps();
+    return;
+  }
   if (getUi().dron) setUi({ dron: false });
   setUi({ gps: { estado: 'buscando' } });
   let fallo = false;
   const detener = seguirPosicion(
-    (l) => { entrada.lecturaGps = l; },
-    (estado) => { fallo = true; apagarGps(); setUi({ gps: { estado } }); },
+    (l) => {
+      entrada.lecturaGps = l;
+    },
+    (estado) => {
+      fallo = true;
+      apagarGps();
+      setUi({ gps: { estado } });
+    },
   );
-  if (fallo) detener(); else detenerGps = detener;
+  if (fallo) detener();
+  else detenerGps = detener;
 }
 let detenerBrujula: (() => void) | null = null;
 // Giro horizontal que se suma al sensor: lo corrige el dedo, porque las brújulas se desvían.
-let ajuste = 0, ajusteInicial = 0;
+let ajuste = 0,
+  ajusteInicial = 0;
 /** Lo que se le está sumando a la brújula, en radianes. */
 export const ajusteBrujula = () => ajuste;
 /** Deshace la corrección hecha con el dedo. */
-export const centrarBrujula = () => { ajuste = ajusteInicial; };
+export const centrarBrujula = () => {
+  ajuste = ajusteInicial;
+};
 const VERTICAL = new Vector3(0, 1, 0);
 function apagarBrujula() {
   detenerBrujula?.();
@@ -160,12 +255,17 @@ function apagarBrujula() {
   setUi({ brujula: null });
 }
 export function alternarBrujula() {
-  if (detenerBrujula) { apagarBrujula(); return; }
+  if (detenerBrujula) {
+    apagarBrujula();
+    return;
+  }
   if (getUi().dron) setUi({ dron: false });
   setUi({ brujula: 'buscando' });
   ajuste = 0;
-  let fallo = false, conNorte: boolean | undefined;
-  const giro = new Quaternion(), movil = new Quaternion();
+  let fallo = false,
+    conNorte: boolean | undefined;
+  const giro = new Quaternion(),
+    movil = new Quaternion();
   const detener = seguirOrientacion(
     (l) => {
       orientar(l.alpha, l.beta, l.gamma, screen.orientation?.angle ?? 0, movil);
@@ -176,11 +276,18 @@ export function alternarBrujula() {
         ajuste = ajusteInicial = l.norte ? 0 : entrada.yaw - Math.atan2(-frente.x, -frente.z);
         setUi({ brujula: l.norte ? 'activa' : 'sin-norte' });
       }
-      entrada.orientacion = (entrada.orientacion ?? new Quaternion()).copy(giro.setFromAxisAngle(VERTICAL, ajuste)).multiply(movil);
+      entrada.orientacion = (entrada.orientacion ?? new Quaternion())
+        .copy(giro.setFromAxisAngle(VERTICAL, ajuste))
+        .multiply(movil);
     },
-    (estado) => { fallo = true; apagarBrujula(); setUi({ brujula: estado }); },
+    (estado) => {
+      fallo = true;
+      apagarBrujula();
+      setUi({ brujula: estado });
+    },
   );
-  if (fallo) detener(); else detenerBrujula = detener;
+  if (fallo) detener();
+  else detenerBrujula = detener;
 }
 export function alternarModoVuelo() {
   setUi({ modoVuelo: getUi().modoVuelo === 'acro' ? 'nivelado' : 'acro' });
@@ -198,18 +305,32 @@ export function alternarAereo() {
 addEventListener('keyup', (e) => entrada.teclas.delete(e.code));
 addEventListener('blur', () => entrada.teclas.clear());
 
-export const SENS_RATON = 0.0022, SENS_DEDO = 0.0055;
+export const SENS_RATON = 0.0022,
+  SENS_DEDO = 0.0055;
 export function girar(dx: number, dy: number, sens: number) {
-  if (getUi().dron) { entrada.ratonX += dx; entrada.ratonY += dy; return; }
-  if (entrada.orientacion) { ajuste -= dx * sens; return; }
+  if (getUi().dron) {
+    entrada.ratonX += dx;
+    entrada.ratonY += dy;
+    return;
+  }
+  if (entrada.orientacion) {
+    ajuste -= dx * sens;
+    return;
+  }
   entrada.yaw -= dx * sens;
   entrada.pitch = Math.max(-1.35, Math.min(1.35, entrada.pitch - dy * sens));
 }
 /** Giro con el dedo, algo menor en vertical. Lo aplica `aplicarGiro`. */
-export function girarDedo(dx: number, dy: number) { entrada.giroX += dx; entrada.giroY += dy * 0.75; }
+export function girarDedo(dx: number, dy: number) {
+  entrada.giroX += dx;
+  entrada.giroY += dy * 0.75;
+}
 export function aplicarGiro(dt: number) {
   if (Math.abs(entrada.giroX) + Math.abs(entrada.giroY) < 0.01) return;
-  const k = 1 - Math.exp(-dt * 32), dx = entrada.giroX * k, dy = entrada.giroY * k;
-  entrada.giroX -= dx; entrada.giroY -= dy;
+  const k = 1 - Math.exp(-dt * 32),
+    dx = entrada.giroX * k,
+    dy = entrada.giroY * k;
+  entrada.giroX -= dx;
+  entrada.giroY -= dy;
   girar(dx, dy, SENS_DEDO);
 }

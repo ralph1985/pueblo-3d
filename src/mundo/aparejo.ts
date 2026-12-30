@@ -1,4 +1,13 @@
-import { DataTexture, DoubleSide, LinearFilter, type Material, MeshStandardMaterial, RedFormat, RepeatWrapping, UnsignedByteType } from 'three';
+import {
+  DataTexture,
+  DoubleSide,
+  LinearFilter,
+  type Material,
+  MeshStandardMaterial,
+  RedFormat,
+  RepeatWrapping,
+  UnsignedByteType,
+} from 'three';
 import { iluminar } from './iluminar';
 
 // Aparejos con relieve, firmes y material del terreno. Adaptado de la versión 2 de Pueblo 3D,
@@ -30,15 +39,24 @@ export function texturaRuido() {
   if (RUIDO.value) return RUIDO;
   const px = new Uint8Array(N * N);
   let s = 20261223;
-  for (let k = 0; k < px.length; k++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; px[k] = s >>> 24; }
+  for (let k = 0; k < px.length; k++) {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    px[k] = s >>> 24;
+  }
   const t = new DataTexture(px, N, N, RedFormat, UnsignedByteType);
-  t.wrapS = t.wrapT = RepeatWrapping; t.minFilter = t.magFilter = LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true;
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.minFilter = t.magFilter = LinearFilter;
+  t.unpackAlignment = 1;
+  t.needsUpdate = true;
   RUIDO.value = t;
   return RUIDO;
 }
 
 /** En calidad baja no se lee la textura: el ruido vale siempre lo mismo. */
-const ruidoGLSL = (nombre: string, sencillo: boolean) => sencillo ? `float ${nombre}(vec2 p) { return 0.5; }\n` : `uniform sampler2D uRuido;
+const ruidoGLSL = (nombre: string, sencillo: boolean) =>
+  sencillo
+    ? `float ${nombre}(vec2 p) { return 0.5; }\n`
+    : `uniform sampler2D uRuido;
 float ${nombre}(vec2 p) { vec2 i = floor(p), f = p - i; return textureLod(uRuido, (i + f * f * (3. - 2. * f) + 0.5) / ${N}., 0.).r; }
 `;
 
@@ -248,8 +266,12 @@ if (gRel.x != 0. || gRel.y != 0.) {
 
 /** Encadena un retoque del sombreador con lo que ya tenga el material. */
 function encadenar<M extends Material>(m: M, clave: string, retoque: M['onBeforeCompile']): M {
-  const antes = m.onBeforeCompile.bind(m), previa = m.customProgramCacheKey();
-  m.onBeforeCompile = (s, r) => { antes(s, r); retoque(s, r); };
+  const antes = m.onBeforeCompile.bind(m),
+    previa = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => {
+    antes(s, r);
+    retoque(s, r);
+  };
   m.customProgramCacheKey = () => previa + clave;
   return m;
 }
@@ -263,13 +285,26 @@ export function conAparejo<M extends Material>(m: M, sencillo = false): M {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAsp = aspecto;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\n' + glsl(sencillo))
-      .replace('#include <color_fragment>', '#include <color_fragment>\nif (vAsp.z > 0.5) diffuseColor.rgb = aparejo(diffuseColor.rgb, vAsp);');
-    if (!sencillo) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELIEVE);
+      .replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\nif (vAsp.z > 0.5) diffuseColor.rgb = aparejo(diffuseColor.rgb, vAsp);',
+      );
+    if (!sencillo)
+      s.fragmentShader = s.fragmentShader.replace(
+        '#include <normal_fragment_maps>',
+        '#include <normal_fragment_maps>\n' + RELIEVE,
+      );
   });
 }
 
 export function materialMuros(sencillo = false) {
-  const m = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0, side: DoubleSide });
+  const m = new MeshStandardMaterial({
+    vertexColors: true,
+    flatShading: true,
+    roughness: 0.95,
+    metalness: 0,
+    side: DoubleSide,
+  });
   m.onBeforeCompile = iluminar;
   return conAparejo(m, sencillo);
 }
@@ -283,10 +318,15 @@ export function conTerreno<M extends Material>(m: M, sencillo = false): M {
   return encadenar(m, '+terreno', (s) => {
     s.uniforms.uRuido = texturaRuido();
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>
+      .replace(
+        '#include <common>',
+        `#include <common>
 float hT(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-${ruidoGLSL('rT', false)}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
+${ruidoGLSL('rT', false)}`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
 {
   float lejosT = length(vViewPosition);
   if (lejosT < 160.) {
@@ -303,6 +343,7 @@ ${ruidoGLSL('rT', false)}`)
     }
     diffuseColor.rgb = mix(c1, c0, smoothstep(100., 160., lejosT));
   }
-}`);
+}`,
+      );
   });
 }

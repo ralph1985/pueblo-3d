@@ -14,17 +14,24 @@ const INVISIBLES = /[\p{Cc}\p{Zl}\p{Zp}\u200b\u200e\u200f\u202a-\u202e\u2066-\u2
 export function limpiarNombre(texto: string): string {
   const limpio = texto.replace(INVISIBLES, ' ').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
   // Sin partir por la mitad un carácter de dos unidades, como un emoji.
-  return limpio.slice(0, LARGO_NOMBRE).replace(/[\ud800-\udbff]$/, '').trim();
+  return limpio
+    .slice(0, LARGO_NOMBRE)
+    .replace(/[\ud800-\udbff]$/, '')
+    .trim();
 }
 
-const fallar = (mensaje: string): never => { throw new Error(`config.json "colaboradores": ${mensaje}`); };
+const fallar = (mensaje: string): never => {
+  throw new Error(`config.json "colaboradores": ${mensaje}`);
+};
 
 export function validarColaboradores(v: unknown): string[] {
   if (!Array.isArray(v) || v.length > MAXIMO) fallar(`debe ser una lista de ${MAXIMO} nombres como mucho`);
   const vistos = new Set<string>();
   for (const nombre of v as unknown[]) {
     if (typeof nombre !== 'string' || !nombre || nombre !== limpiarNombre(nombre)) {
-      fallar(`cada nombre es un texto de 1 a ${LARGO_NOMBRE} caracteres, en una línea, sin «<» ni «>» ni espacios de más: ${JSON.stringify(nombre)}`);
+      fallar(
+        `cada nombre es un texto de 1 a ${LARGO_NOMBRE} caracteres, en una línea, sin «<» ni «>» ni espacios de más: ${JSON.stringify(nombre)}`,
+      );
     }
     const clave = (nombre as string).normalize('NFC').toLocaleLowerCase('es');
     if (vistos.has(clave)) fallar(`nombre repetido: ${nombre}`);

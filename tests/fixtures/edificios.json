@@ -1,0 +1,334 @@
+{
+  "registro": {
+    "sha": "228166663279464dde209e0fa1c4c8223fee1654",
+    "conCambios": false
+  },
+  "dosAguas": {
+    "malla": {
+      "triangulos": 120,
+      "posiciones": "6b8e21f573318ad1",
+      "colores": "19c6e45925135220",
+      "aspecto": "7ff3f285c197fe59",
+      "sinOrden": "da1c33664417cf95"
+    },
+    "detalles": {
+      "trozos": [
+        [32, 32],
+        [96, 32]
+      ],
+      "triangulos": 2978,
+      "posiciones": "1180bfc3eca624ce",
+      "colores": "948236e9108f68fc",
+      "aspecto": "0536041781438d7f",
+      "sinOrden": "e06a10878cd15ebd"
+    },
+    "segmentos": {
+      "total": 16,
+      "huella": "c54c1ab64783c6f5"
+    },
+    "plantas": [],
+    "salas": {
+      "total": 0,
+      "huella": "4f53cda18c2baa0c"
+    },
+    "suelo": "6b9b4a8faf2dac0d"
+  },
+  "cuatroAguas": {
+    "malla": {
+      "triangulos": 238,
+      "posiciones": "3ee06b07ce226618",
+      "colores": "77ecef7d552df8e6",
+      "aspecto": "7e1d12f6f51c4a3d",
+      "sinOrden": "6ee53d3755ff6c8e"
+    },
+    "detalles": {
+      "trozos": [
+        [32, 32]
+      ],
+      "triangulos": 0,
+      "posiciones": "4f53cda18c2baa0c",
+      "colores": "4f53cda18c2baa0c",
+      "aspecto": "4f53cda18c2baa0c",
+      "sinOrden": "4f53cda18c2baa0c"
+    },
+    "segmentos": {
+      "total": 18,
+      "huella": "b1965ca477c8b141"
+    },
+    "plantas": [],
+    "salas": {
+      "total": 0,
+      "huella": "4f53cda18c2baa0c"
+    },
+    "suelo": "6b9b4a8faf2dac0d"
+  },
+  "rasgos": {
+    "malla": {
+      "triangulos": 90,
+      "posiciones": "f0308287bf5a9351",
+      "colores": "5384f3745ee132b4",
+      "aspecto": "8f5f1b19d093fa9e",
+      "sinOrden": "c8a4d6853cb3ab04"
+    },
+    "detalles": {
+      "trozos": [
+        [32, 32]
+      ],
+      "triangulos": 0,
+      "posiciones": "4f53cda18c2baa0c",
+      "colores": "4f53cda18c2baa0c",
+      "aspecto": "4f53cda18c2baa0c",
+      "sinOrden": "4f53cda18c2baa0c"
+    },
+    "segmentos": {
+      "total": 12,
+      "huella": "ce1bdb4a2360e2ac"
+    },
+    "plantas": [],
+    "salas": {
+      "total": 0,
+      "huella": "4f53cda18c2baa0c"
+    },
+    "suelo": "6b9b4a8faf2dac0d"
+  },
+  "naves": {
+    "malla": {
+      "triangulos": 120,
+      "posiciones": "645735a34ef831c7",
+      "colores": "e8b8b8d84189d38c",
+      "aspecto": "954d3c3bf6500bbf",
+      "sinOrden": "c7305df2b3a3e9e0"
+    },
+    "detalles": {
+      "trozos": [
+        [32, 32],
+        [96, 32]
+      ],
+      "triangulos": 198,
+      "posiciones": "8ed8618743a8d805",
+      "colores": "b6486b8aa6a7a474",
+      "aspecto": "592bf45985586906",
+      "sinOrden": "5e58b2fcd4f573e6"
+    },
+    "segmentos": {
+      "total": 16,
+      "huella": "32017471a142d6d3"
+    },
+    "plantas": [],
+    "salas": {
+      "total": 0,
+      "huella": "4f53cda18c2baa0c"
+    },
+    "suelo": "6b9b4a8faf2dac0d"
+  },
+  "muros": {
+    "malla": {
+      "triangulos": 492,
+      "posiciones": "d655a77c1797c75e",
+      "colores": "794b744953a190ae",
+      "aspecto": "7eb78618e25aa5a7",
+      "sinOrden": "38dc3c07d15feb35"
+    },
+    "detalles": {
+      "trozos": [
+        [32, 32],
+        [96, 32],
+        [160, 32],
+        [224, 32]
+      ],
+      "triangulos": 8766,
+      "posiciones": "859275d5c95eea98",
+      "colores": "0c3280afc5ea1fd5",
+      "aspecto": "7b08350f1ff14f22",
+      "sinOrden": "56a049026615913a"
+    },
+    "segmentos": {
+      "total": 56,
+      "huella": "e823ca232d9280a7"
+    },
+    "plantas": [],
+    "salas": {
+      "total": 0,
+      "huella": "4f53cda18c2baa0c"
+    },
+    "suelo": "6b9b4a8faf2dac0d"
+  },
+  "vecindad": {
+    "malla": {
+      "triangulos": 180,
+      "posiciones": "6d23654cb4da8b1c",
+      "colores": "8d673e2919c17334",
+      "aspecto": "a53220782ce0d4c5",
+      "sinOrden": "83eb3c770cd149e5"
+    },
+    "detalles": {
+      "trozos": [
+        [32, 32]
+      ],
+      "triangulos": 1632,
+      "posiciones": "019698333588a83c",
+      "colores": "4d93756defcfc139",
+      "aspecto": "5eff59c7d0bb58fc",
+      "sinOrden": "407700a783c91722"
+    },
+    "segmentos": {
+      "total": 24,
+      "huella": "983f7596cf67bc78"
+    },
+    "plantas": [],
+    "salas": {
+      "total": 0,
+      "huella": "4f53cda18c2baa0c"
+    },
+    "suelo": "6b9b4a8faf2dac0d"
+  },
+  "sinVecinas": {
+    "malla": {
+      "triangulos": 60,
+      "posiciones": "f37a2e4b79e73a10",
+      "colores": "9527681b2f515258",
+      "aspecto": "c704f6e71364d7f7",
+      "sinOrden": "a0398adba6223498"
+    },
+    "detalles": {
+      "trozos": [
+        [32, 32]
+      ],
+      "triangulos": 1038,
+      "posiciones": "761bfde9f21109ae",
+      "colores": "512a4d5b19c4e44b",
+      "aspecto": "98f0189a42770b3b",
+      "sinOrden": "21473b9862ec8cbc"
+    },
+    "segmentos": {
+      "total": 8,
+      "huella": "744c4812d7898c3a"
+    },
+    "plantas": [],
+    "salas": {
+      "total": 0,
+      "huella": "4f53cda18c2baa0c"
+    },
+    "suelo": "6b9b4a8faf2dac0d"
+  },
+  "abiertas": {
+    "malla": {
+      "triangulos": 340,
+      "posiciones": "9e41a22a5a0ce3d3",
+      "colores": "ea5d84d9aa6cfe74",
+      "aspecto": "d0acfc9bf81753be",
+      "sinOrden": "1ab41c81fa3abe40"
+    },
+    "detalles": {
+      "trozos": [
+        [32, 32]
+      ],
+      "triangulos": 1994,
+      "posiciones": "c76315f56aff5801",
+      "colores": "c28753f78e89c487",
+      "aspecto": "0a239e193be2afe1",
+      "sinOrden": "610002bc25d40ab1"
+    },
+    "segmentos": {
+      "total": 38,
+      "huella": "080d438f549b4958"
+    },
+    "plantas": [],
+    "salas": {
+      "total": 3,
+      "huella": "344d787e659369e2"
+    },
+    "suelo": "4f7a5e398668dfe3"
+  },
+  "degenerados": {
+    "malla": {
+      "triangulos": 55,
+      "posiciones": "1cdf8fc9af83b018",
+      "colores": "6aa624b36f847002",
+      "aspecto": "6215e445bf3c457f",
+      "sinOrden": "65237cf9b6f87b41"
+    },
+    "detalles": {
+      "trozos": [
+        [32, 32]
+      ],
+      "triangulos": 662,
+      "posiciones": "86860407383abea3",
+      "colores": "7226ac2a252ecf35",
+      "aspecto": "c540351197cfcfd2",
+      "sinOrden": "7c01d5347e6e2f85"
+    },
+    "segmentos": {
+      "total": 9,
+      "huella": "7c2bd1d03e0671eb"
+    },
+    "plantas": [],
+    "salas": {
+      "total": 0,
+      "huella": "4f53cda18c2baa0c"
+    },
+    "suelo": "6b9b4a8faf2dac0d"
+  },
+  "lidar": {
+    "malla": {
+      "triangulos": 33,
+      "posiciones": "71fadef3e676b50d",
+      "colores": "3c24070c86bc60e4",
+      "aspecto": "8f4ebac09bf3b1f5",
+      "sinOrden": "6f3df83e3f08e227"
+    },
+    "detalles": {
+      "trozos": [
+        [32, 32]
+      ],
+      "triangulos": 822,
+      "posiciones": "53881b1908f14b74",
+      "colores": "cf449b1b4031dd25",
+      "aspecto": "c9e1bc78ea4dd692",
+      "sinOrden": "b49ece9e64aff903"
+    },
+    "segmentos": {
+      "total": 16,
+      "huella": "4f339e004a2878a4"
+    },
+    "plantas": [],
+    "salas": {
+      "total": 0,
+      "huella": "4f53cda18c2baa0c"
+    },
+    "suelo": "6b9b4a8faf2dac0d"
+  },
+  "municipal": {
+    "malla": {
+      "triangulos": 123,
+      "posiciones": "c3a2cc9da76b3b5f",
+      "colores": "93b1b56e65457f50",
+      "aspecto": "c976d25fd7466fee",
+      "sinOrden": "728955266b002e98"
+    },
+    "detalles": {
+      "trozos": [
+        [32, 32],
+        [96, 32]
+      ],
+      "triangulos": 3042,
+      "posiciones": "ef37c7af95e11950",
+      "colores": "55e0efda2b7576ea",
+      "aspecto": "22fd6fca2be2a11c",
+      "sinOrden": "ac3d83e107b86bfd"
+    },
+    "segmentos": {
+      "total": 30,
+      "huella": "6937ad649f056538"
+    },
+    "plantas": [
+      [0, 0, 10, 0, 10, 8, 0, 8],
+      [0, 0, 1, 0, 1, 1]
+    ],
+    "salas": {
+      "total": 0,
+      "huella": "4f53cda18c2baa0c"
+    },
+    "suelo": "6b9b4a8faf2dac0d"
+  }
+}

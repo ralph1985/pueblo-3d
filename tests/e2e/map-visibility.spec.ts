@@ -3,14 +3,16 @@ import { instalarFixture } from './fixture';
 import { pending, scene } from './settings';
 
 declare global {
-  interface Window { framesMapa: number }
+  interface Window {
+    framesMapa: number;
+  }
 }
 
 async function contarMapa(page: Page) {
   return page.evaluate(async () => {
     const comienzo = window.framesMapa;
     for (let frame = 0; frame < 30; frame++) {
-      await new Promise<void>(resolver => requestAnimationFrame(() => resolver()));
+      await new Promise<void>((resolver) => requestAnimationFrame(() => resolver()));
     }
     return window.framesMapa - comienzo;
   });
