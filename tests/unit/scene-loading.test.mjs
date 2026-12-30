@@ -4,17 +4,28 @@ import { prepararEscena } from '../../src/preparar-escena.ts';
 import { conPlazoOpcional } from '../../src/recursos-opcionales.ts';
 
 const municipio = {
-  id: 'test', nombre: 'Escena de prueba', estado: 'listo',
-  modeloLidar: 'modelo.json', modeloEdificio: 'edificio', inventarioEdificios: 'inventario.json',
+  id: 'test',
+  nombre: 'Escena de prueba',
+  estado: 'listo',
+  modeloLidar: 'modelo.json',
+  modeloEdificio: 'edificio',
+  inventarioEdificios: 'inventario.json',
 };
 const base = {
-  origen: { nombre: municipio.nombre, lat: 40, lon: -2, alt: 0 }, edificios: [],
-  tapias: [[0, 0, 10, 0]], tapiaTipos: [{ tipo: 'verja' }],
+  origen: { nombre: municipio.nombre, lat: 40, lon: -2, alt: 0 },
+  edificios: [],
+  tapias: [[0, 0, 10, 0]],
+  tapiaTipos: [{ tipo: 'verja' }],
   attribution: { texto: 'Fixture local', fuentes: [] },
 };
 const inventario = {
-  version: 1, municipio: municipio.id, origen: base.origen,
-  partes: {}, fuentes: {}, lotes: {}, protegidas: [],
+  version: 1,
+  municipio: municipio.id,
+  origen: base.origen,
+  partes: {},
+  fuentes: {},
+  lotes: {},
+  protegidas: [],
 };
 
 function cargadores(overrides = {}) {
@@ -22,9 +33,18 @@ function cargadores(overrides = {}) {
   return {
     llamadas,
     deps: {
-      datos: async (...args) => { llamadas.datos.push(args); return base; },
-      modelo: async (...args) => { llamadas.modelo.push(args); return undefined; },
-      inventario: async (...args) => { llamadas.inventario.push(args); return undefined; },
+      datos: async (...args) => {
+        llamadas.datos.push(args);
+        return base;
+      },
+      modelo: async (...args) => {
+        llamadas.modelo.push(args);
+        return undefined;
+      },
+      inventario: async (...args) => {
+        llamadas.inventario.push(args);
+        return undefined;
+      },
       ...overrides,
     },
   };
@@ -53,9 +73,20 @@ test('prepararEscena inicia los tres cargadores en paralelo y conserva sus resul
   const iniciadas = [];
   let resolverDatos;
   const resultado = prepararEscena(municipio, new URLSearchParams('modelo=personalizado'), {
-    datos: () => { iniciadas.push('datos'); return new Promise(resolve => { resolverDatos = resolve; }); },
-    modelo: async () => { iniciadas.push('modelo'); return undefined; },
-    inventario: async () => { iniciadas.push('inventario'); return inventario; },
+    datos: () => {
+      iniciadas.push('datos');
+      return new Promise((resolve) => {
+        resolverDatos = resolve;
+      });
+    },
+    modelo: async () => {
+      iniciadas.push('modelo');
+      return undefined;
+    },
+    inventario: async () => {
+      iniciadas.push('inventario');
+      return inventario;
+    },
   });
   assert.deepEqual(iniciadas, ['datos', 'modelo', 'inventario']);
   resolverDatos(base);
@@ -91,23 +122,47 @@ test('un inventario opcional ausente no impide preparar la escena', async () => 
 
 test('reserva las piezas municipales y LiDAR frente a inventario, y omite solo la ficha inválida', async () => {
   const ids = ['A0000000000001', 'A0000000000002', 'A0000000000003', 'A0000000000004'];
-  const edificios = ids.map(id => ({ id, p: [0, 0, 4, 0, 4, 4], huecos: [], h0: 0, h1: 0, plantas: 2, color: null }));
+  const edificios = ids.map((id) => ({ id, p: [0, 0, 4, 0, 4, 4], huecos: [], h0: 0, h1: 0, plantas: 2, color: null }));
   const escenaBase = { ...base, edificios, partesLidar: new Map([[ids[1], { cubierta: [], muros: [] }]]) };
   const ficha = (e) => ({
-    referencia: e.id, huella: { p: e.p, huecos: [] },
+    referencia: e.id,
+    huella: { p: e.p, huecos: [] },
     original: { h1: e.h1, plantas: e.plantas, colorCubierta: e.color, colorFachada: null },
-    atributos: { colorCubierta: {
-      valor: '#abcdef', principal: 'fuente', estado: 'verificado', confianza: 'alta',
-      detalle: 'observación de prueba', fecha: null, fuentes: ['fuente'],
-    } },
-    fotos: [], pendientes: [], validacion: 'validado', historial: [],
+    atributos: {
+      colorCubierta: {
+        valor: '#abcdef',
+        principal: 'fuente',
+        estado: 'verificado',
+        confianza: 'alta',
+        detalle: 'observación de prueba',
+        fecha: null,
+        fuentes: ['fuente'],
+      },
+    },
+    fotos: [],
+    pendientes: [],
+    validacion: 'validado',
+    historial: [],
   });
   const recurso = {
-    ...inventario, protegidas: [ids[3]], fuentes: { fuente: { nombre: 'Fuente de prueba', tipo: 'otro' } },
-    partes: { [ids[0]]: ficha(edificios[0]), [ids[1]]: ficha(edificios[1]),
-      [ids[2]]: ficha(edificios[2]), [ids[3]]: ficha(edificios[3]), [ids[4] ?? 'A0000000000005']: null },
+    ...inventario,
+    protegidas: [ids[3]],
+    fuentes: { fuente: { nombre: 'Fuente de prueba', tipo: 'otro' } },
+    partes: {
+      [ids[0]]: ficha(edificios[0]),
+      [ids[1]]: ficha(edificios[1]),
+      [ids[2]]: ficha(edificios[2]),
+      [ids[3]]: ficha(edificios[3]),
+      [ids[4] ?? 'A0000000000005']: null,
+    },
   };
-  const modelo = { edificios: { [ids[0]]: m => { m.tri([0, 0, 0], [1, 0, 0], [0, 1, 0], '#ffffff'); } } };
+  const modelo = {
+    edificios: {
+      [ids[0]]: (m) => {
+        m.tri([0, 0, 0], [1, 0, 0], [0, 1, 0], '#ffffff');
+      },
+    },
+  };
   const { deps } = cargadores({
     datos: async () => escenaBase,
     modelo: async () => modelo,
@@ -131,10 +186,15 @@ test('reserva las piezas municipales y LiDAR frente a inventario, y omite solo l
 });
 
 test('un timeout opcional se degrada sin bloquear el resultado base', async () => {
-  const conTimeout = (cargar) => async (...args) => {
-    try { return await conPlazoOpcional(() => cargar(...args), 5); }
-    catch { return undefined; }
-  };
+  const conTimeout =
+    (cargar) =>
+    async (...args) => {
+      try {
+        return await conPlazoOpcional(() => cargar(...args), 5);
+      } catch {
+        return undefined;
+      }
+    };
   const { deps } = cargadores({
     modelo: conTimeout(() => new Promise(() => {})),
     inventario: conTimeout(() => new Promise(() => {})),

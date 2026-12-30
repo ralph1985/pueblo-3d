@@ -8,7 +8,8 @@ export const MAXIMO_FOTOS = 15;
 /** Chrome no comparte más de diez archivos a la vez: nueve fotos y sus datos. */
 export const MAXIMO_SUELTAS = 9;
 /** Lado mayor y calidad de la copia que viaja por correo. La original no se toca. */
-export const LADO = 2500, CALIDAD = 0.82;
+export const LADO = 2500,
+  CALIDAD = 0.82;
 /** Lo que ocupa cada foto además de la imagen: sus datos y las cabeceras del ZIP. */
 const EXTRA = 2_000;
 
@@ -23,7 +24,10 @@ export function medidas(ancho: number, alto: number, lado = LADO): [number, numb
  * una: no se queda ninguna sin poder enviarse.
  */
 export async function llenarCorreo<T, R extends { bytes: number }>(
-  fotos: T[], preparar: (foto: T) => Promise<R>, cuantas = MAXIMO_FOTOS, maximo = MAXIMO,
+  fotos: T[],
+  preparar: (foto: T) => Promise<R>,
+  cuantas = MAXIMO_FOTOS,
+  maximo = MAXIMO,
 ): Promise<R[]> {
   const caben: R[] = [];
   let ocupado = 0;
@@ -38,8 +42,10 @@ export async function llenarCorreo<T, R extends { bytes: number }>(
 }
 
 /** Las pendientes; con `todas`, detrás van las ya compartidas para que no quiten el sitio a las nuevas. */
-export const porEnviar = <T extends { compartida?: string }>(fichas: T[], todas: boolean): T[] =>
-  [...fichas.filter((f) => !f.compartida), ...(todas ? fichas.filter((f) => f.compartida) : [])];
+export const porEnviar = <T extends { compartida?: string }>(fichas: T[], todas: boolean): T[] => [
+  ...fichas.filter((f) => !f.compartida),
+  ...(todas ? fichas.filter((f) => f.compartida) : []),
+];
 
 export const contar = (n: number, una = 'foto', varias = `${una}s`) => `${n} ${n === 1 ? una : varias}`;
 

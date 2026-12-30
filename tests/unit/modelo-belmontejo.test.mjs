@@ -22,12 +22,15 @@ const fichas = await (async () => {
 
 test('el modelo municipal no cambia', async () => {
   const actual = await caracterizarMunicipio(RAIZ);
-  assert.deepEqual(Object.keys(actual.edificios), fichas.flatMap(f => f.partes).sort(),
-    'las piezas del modelo ya no coinciden con las partes de las fichas');
+  assert.deepEqual(
+    Object.keys(actual.edificios),
+    fichas.flatMap((f) => f.partes).sort(),
+    'las piezas del modelo ya no coinciden con las partes de las fichas',
+  );
   try {
     await comprobarReferencia(REFERENCIA, actual);
   } catch (error) {
-    const afectados = fichas.filter(f => f.partes.some(id => error.message.includes(id))).map(f => f.nombre);
+    const afectados = fichas.filter((f) => f.partes.some((id) => error.message.includes(id))).map((f) => f.nombre);
     if (afectados.length) error.message = `Inmuebles afectados: ${afectados.join(', ')}.\n${error.message}`;
     throw error;
   }
@@ -38,7 +41,7 @@ test('el modelo municipal no cambia', async () => {
 });
 
 test('cada ficha declara identidad y procedencia', () => {
-  assert.equal(new Set(fichas.map(f => f.id)).size, fichas.length, 'hay identificadores repetidos');
+  assert.equal(new Set(fichas.map((f) => f.id)).size, fichas.length, 'hay identificadores repetidos');
   for (const { id, nombre, fuentes, medidas } of fichas) {
     assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
     for (const [clave, { valor, condicion, fuente }] of Object.entries(medidas)) {
@@ -53,40 +56,51 @@ test('la iglesia se reconoce aunque el Catastro intercambie los números de sus 
   const { motor, cargar, cerrar } = await abrirMotor(RAIZ);
   t.after(cerrar);
   const { datos } = await cargarMunicipio(motor, RAIZ);
-  const { default: { edificios } } = await cargar('/src/modelos/belmontejo/index.ts');
+  const {
+    default: { edificios },
+  } = await cargar('/src/modelos/belmontejo/index.ts');
   const partes = ['6185602WK5068N_part1', '6185602WK5068N_part2'];
   const dibujar = (id, como) => {
     const malla = new motor.Malla();
-    assert.ok(motor.integrarModelo(malla, id, m => edificios[como](m, datos, { ...datos.edificios.find(e => e.id === id), id: como })));
+    assert.ok(
+      motor.integrarModelo(malla, id, (m) =>
+        edificios[como](m, datos, { ...datos.edificios.find((e) => e.id === id), id: como }),
+      ),
+    );
     return malla.pos;
   };
   partes.forEach((id, i) => assert.deepEqual(dibujar(id, partes[1 - i]), dibujar(id, id)));
 });
 
 // --- Colisiones con el pueblo montado como en el visor. ---
-const RADIO = .35, PASO = .2; // los de src/mundo/Jugador.tsx
+const RADIO = 0.35,
+  PASO = 0.2; // los de src/mundo/Jugador.tsx
 
-const vertices = (p) => p.flatMap((v, i) => i % 2 ? [] : [[v, p[i + 1]]]);
+const vertices = (p) => p.flatMap((v, i) => (i % 2 ? [] : [[v, p[i + 1]]]));
 const entre = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
 function distancia([x, z], [ax, az], [bx, bz]) {
-  const ux = bx - ax, uz = bz - az;
+  const ux = bx - ax,
+    uz = bz - az;
   const t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz)));
   return Math.hypot(x - ax - ux * t, z - az - uz * t);
 }
 
 /** Camina de frente hacia el punto `t` del paño `a`-`b` desde `lejos` metros por fuera de `planta`. */
 function caminar(motor, paredes, planta, a, b, t, lejos) {
-  const destino = entre(a, b, t), largo = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const destino = entre(a, b, t),
+    largo = Math.hypot(b[0] - a[0], b[1] - a[1]);
   let n = [(b[1] - a[1]) / largo, (a[0] - b[0]) / largo];
-  if (motor.dentro(destino[0] + n[0] * .05, destino[1] + n[1] * .05, planta)) n = [-n[0], -n[1]];
+  if (motor.dentro(destino[0] + n[0] * 0.05, destino[1] + n[1] * 0.05, planta)) n = [-n[0], -n[1]];
   let p = [destino[0] + n[0] * lejos, destino[1] + n[1] * lejos];
   const pasos = Math.ceil(lejos / PASO);
-  for (let i = 0; i < pasos; i++) p = paredes.mover(p[0], p[1], -n[0] * lejos / pasos, -n[1] * lejos / pasos, RADIO);
+  for (let i = 0; i < pasos; i++)
+    p = paredes.mover(p[0], p[1], (-n[0] * lejos) / pasos, (-n[1] * lejos) / pasos, RADIO);
   return distancia(p, a, b);
 }
 
-const junto = (d, texto) => assert.ok(Math.abs(d - RADIO) < .02, `${texto}: queda a ${d.toFixed(2)} m y debía quedar a ${RADIO} m`);
+const junto = (d, texto) =>
+  assert.ok(Math.abs(d - RADIO) < 0.02, `${texto}: queda a ${d.toFixed(2)} m y debía quedar a ${RADIO} m`);
 
 test('las colisiones del modelo municipal siguen en su sitio', async (t) => {
   const { motor, cargar, cerrar } = await abrirMotor(RAIZ);
@@ -97,16 +111,20 @@ test('las colisiones del modelo municipal siguen en su sitio', async (t) => {
   const { montarMundo } = await cargar('/src/mundo/ensamblar.ts');
   const montar = async (modo) => {
     const escena = await prepararEscena(municipio, new URLSearchParams({ modelo: modo }), {
-      datos: async (_, lidar) => lidar ? datos : { ...datos, partesLidar: undefined },
-      modelo: async (id) => id ? modelo : undefined,
+      datos: async (_, lidar) => (lidar ? datos : { ...datos, partesLidar: undefined }),
+      modelo: async (id) => (id ? modelo : undefined),
       inventario: async (archivo) => archivo && structuredClone(inventario),
     });
     return montarMundo(escena.datos, escena.modelo, false).paredes;
   };
-  const propio = await montar('personalizado'), original = await montar('original');
-  const planta = (id) => datos.edificios.find(e => e.id === id).p;
+  const propio = await montar('personalizado'),
+    original = await montar('original');
+  const planta = (id) => datos.edificios.find((e) => e.id === id).p;
   // Paño que va del vértice `i` al siguiente del anillo de la parte.
-  const pano = (id, i) => { const v = vertices(planta(id)); return [v[i], v[(i + 1) % v.length]]; };
+  const pano = (id, i) => {
+    const v = vertices(planta(id));
+    return [v[i], v[(i + 1) % v.length]];
+  };
   const contra = (paredes, id, i, s, lejos) => {
     const [a, b] = pano(id, i);
     return caminar(motor, paredes, planta(id), a, b, s / Math.hypot(b[0] - a[0], b[1] - a[1]), lejos);
@@ -133,9 +151,10 @@ test('las colisiones del modelo municipal siguen en su sitio', async (t) => {
 
   await t.test('Iglesia: se pasa entre contrafuertes y la portada no se atraviesa', () => {
     // Paño sur: contrafuertes al 22 % y 46 % de su largo, portada al 70 %.
-    const [a, b] = pano('6185602WK5068N_part1', 9), largo = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    junto(contra(propio, '6185602WK5068N_part1', 9, largo * .34, 1.5), 'entre contrafuertes');
-    junto(contra(propio, '6185602WK5068N_part1', 9, largo * .70, 1.5), 'portada');
+    const [a, b] = pano('6185602WK5068N_part1', 9),
+      largo = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    junto(contra(propio, '6185602WK5068N_part1', 9, largo * 0.34, 1.5), 'entre contrafuertes');
+    junto(contra(propio, '6185602WK5068N_part1', 9, largo * 0.7, 1.5), 'portada');
   });
 
   // Colisiones propias del modelo, leídas de la referencia: si la pieza deja de darlas,
@@ -150,7 +169,7 @@ test('las colisiones del modelo municipal siguen en su sitio', async (t) => {
       assert.equal(plantas.length, cuantas);
       plantas.forEach((p, n) => {
         const [, , c, d] = vertices(p);
-        junto(caminar(motor, propio, p, c, d, .5, .8), `planta ${n}`);
+        junto(caminar(motor, propio, p, c, d, 0.5, 0.8), `planta ${n}`);
       });
     });
   }

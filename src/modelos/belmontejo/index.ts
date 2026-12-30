@@ -11,15 +11,21 @@ import { viviendaPorche } from './vivienda-porche';
 
 const inmuebles: Inmueble[] = [iglesia, consistorio, viviendaPorche, viviendaPatio, viviendaBalaustrada];
 
-export const fichas = inmuebles.map(i => i.ficha);
+export const fichas = inmuebles.map((i) => i.ficha);
 
 const despejado = [
-  ...viviendaPorche.despejado!, ...viviendaPatio.despejado!, ...ENTRE_VIVIENDAS, ...viviendaBalaustrada.despejado!,
+  ...viviendaPorche.despejado!,
+  ...viviendaPatio.despejado!,
+  ...ENTRE_VIVIENDAS,
+  ...viviendaBalaustrada.despejado!,
 ];
 
 const modelo: ModeloMunicipal = {
-  sinTapias: despejado.map(poligono => ({ poligono, origen: REFERENCIA })),
-  edificios: Object.fromEntries(inmuebles.flatMap(({ ficha, partes }) =>
-    Object.entries(partes).map(([id, parte]) => [id, integrar(ficha.origen, parte)]))),
+  sinTapias: despejado.map((poligono) => ({ poligono, origen: REFERENCIA })),
+  edificios: Object.fromEntries(
+    inmuebles.flatMap(({ ficha, partes }) =>
+      Object.entries(partes).map(([id, parte]) => [id, integrar(ficha.origen, parte)]),
+    ),
+  ),
 };
 export default modelo;

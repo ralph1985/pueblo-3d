@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { seleccionarAplicaciones, validarInventario } from '../src/inventario.ts';
 import { validarModeloLidar } from '../src/lidar.ts';
 
-const leer = ruta => JSON.parse(readFileSync(ruta, 'utf8'));
+const leer = (ruta) => JSON.parse(readFileSync(ruta, 'utf8'));
 const [rutaEscena, rutaInventario, rutaConfig] = process.argv.slice(2);
 const escena = leer(rutaEscena);
 const config = leer(rutaConfig);
@@ -22,7 +22,9 @@ if (config.modeloEdificio) {
   // Carga el mismo módulo municipal del visor para conocer qué partes reserva.
   const { createServer } = await import('vite');
   const servidor = await createServer({
-    root: dirname(resolve(rutaConfig)), configFile: false, appType: 'custom',
+    root: dirname(resolve(rutaConfig)),
+    configFile: false,
+    appType: 'custom',
     optimizeDeps: { noDiscovery: true, include: [] },
     server: { middlewareMode: true, ws: false, watch: null },
   });
@@ -35,7 +37,9 @@ if (config.modeloEdificio) {
 }
 
 const aplicaciones = seleccionarAplicaciones(escena, inventario, fichas, reservadas);
-console.log(JSON.stringify({
-  vigentes: [...fichas.keys()],
-  aplicados: Object.fromEntries([...aplicaciones].map(([id, a]) => [id, a.atributos])),
-}));
+console.log(
+  JSON.stringify({
+    vigentes: [...fichas.keys()],
+    aplicados: Object.fromEntries([...aplicaciones].map(([id, a]) => [id, a.atributos])),
+  }),
+);

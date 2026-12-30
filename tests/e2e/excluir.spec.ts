@@ -5,26 +5,38 @@ import { pending, scene } from './settings';
 /** Una segunda casa al este de la de la escena mínima, para poder cambiar. */
 async function preparar(page: Page) {
   await instalarFixture(page);
-  await page.route('**/data/pueblo.json', (route) => route.fulfill({ json: {
-    ...escenaPrueba,
-    edificios: [...escenaPrueba.edificios, { id: 'otra-casa', p: [8, -9, 8, -5, 16, -5, 16, -9], plantas: 2, h0: 0, h1: 0, color: '#b08060' }],
-  } }));
+  await page.route('**/data/pueblo.json', (route) =>
+    route.fulfill({
+      json: {
+        ...escenaPrueba,
+        edificios: [
+          ...escenaPrueba.edificios,
+          { id: 'otra-casa', p: [8, -9, 8, -5, 16, -5, 16, -9], plantas: 2, h0: 0, h1: 0, color: '#b08060' },
+        ],
+      },
+    }),
+  );
 }
 
 const dialogo = (page: Page) => page.getByRole('dialog', { name: 'No quiero que salga mi casa' });
-const correo = async (page: Page) => new URL((await dialogo(page).getByRole('link', { name: 'Abrir el correo' }).getAttribute('href'))!);
+const correo = async (page: Page) =>
+  new URL((await dialogo(page).getByRole('link', { name: 'Abrir el correo' }).getAttribute('href'))!);
 
 test.beforeEach(() => test.skip(!pending, 'usa la escena mínima'));
 
 test('en ordenador y solo con el teclado: elegir, cambiar, enviar y cancelar', async ({ page }) => {
   await preparar(page);
-  const pedidas: string[] = [], errores: string[] = [];
+  const pedidas: string[] = [],
+    errores: string[] = [];
   page.on('request', (r) => pedidas.push(r.url()));
   page.on('pageerror', (e) => errores.push(e.message));
   await page.goto(`${scene}/?go&calidad=baja`);
   await expect(page.getByRole('button', { name: /^Ajustes/ })).toBeVisible();
   expect(pedidas.filter((u) => /excluir/i.test(u))).toEqual([]);
-  const pulsar = async (name: string | RegExp) => { await page.getByRole('button', { name }).focus(); await page.keyboard.press('Enter'); };
+  const pulsar = async (name: string | RegExp) => {
+    await page.getByRole('button', { name }).focus();
+    await page.keyboard.press('Enter');
+  };
   await pulsar(/^Ajustes/);
   await pulsar('No quiero que salga mi casa');
   await expect(dialogo(page).getByRole('heading', { name: 'Señala tu casa' })).toBeFocused();
@@ -92,5 +104,7 @@ test('en el móvil: tocar la casa y confirmar', async ({ browser }) => {
     await expect(dialogo(page)).toContainText('No hace falta demostrar nada ni dar motivos');
     await dialogo(page).getByRole('button', { name: 'Cancelar' }).tap();
     await expect(dialogo(page)).toHaveCount(0);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });

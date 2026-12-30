@@ -12,12 +12,16 @@ import { avanceVacio, marcar, MAX_BYTES_AVANCE, recuento, referencias, validarAv
 const [rutaEscena, rutaConfig, ruta, orden, ...ids] = process.argv.slice(2);
 const ORDENES = { terminada: 'terminada', propuesta: 'propuesta', 'con-fotos': 'conFotos', quitar: 'sinDatos' };
 if (!ruta || (orden && (!ORDENES[orden] || !ids.length))) {
-  console.error('Uso: estado-campo.mjs <pueblo.json> <config.json> <estado.json> [terminada|propuesta|con-fotos|quitar REF...]');
+  console.error(
+    'Uso: estado-campo.mjs <pueblo.json> <config.json> <estado.json> [terminada|propuesta|con-fotos|quitar REF...]',
+  );
   process.exit(2);
 }
 const leer = (r) => JSON.parse(readFileSync(r, 'utf8'));
 try {
-  const escena = leer(rutaEscena), { id } = leer(rutaConfig), hoy = new Date().toISOString().slice(0, 10);
+  const escena = leer(rutaEscena),
+    { id } = leer(rutaConfig),
+    hoy = new Date().toISOString().slice(0, 10);
   const refs = referencias(escena.edificios);
   let avance = existsSync(ruta) ? validarAvance(leer(ruta), escena, id) : avanceVacio(id, escena.origen, hoy);
   if (orden) {
@@ -31,7 +35,8 @@ try {
     writeFileSync(ruta, texto);
   }
   const { casas, otros, restantes } = recuento(avance, refs);
-  const linea = (c) => `terminadas ${c.terminada}, propuesta ${c.propuesta}, con fotos ${c.conFotos}, sin datos ${c.sinDatos}`;
+  const linea = (c) =>
+    `terminadas ${c.terminada}, propuesta ${c.propuesta}, con fotos ${c.conFotos}, sin datos ${c.sinDatos}`;
   console.log(`Casas: ${casas.total} (${linea(casas)}). Quedan ${restantes}.`);
   console.log(`Otros edificios: ${otros.total} (${linea(otros)}).`);
 } catch (error) {

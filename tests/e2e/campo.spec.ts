@@ -5,31 +5,50 @@ import { hardware, pending, scene } from './settings';
 
 test.use({
   launchOptions: {
-    args: [...(hardware ? ['--use-gl=angle', '--use-angle=gl-egl'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
-      '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+    args: [
+      ...(hardware
+        ? ['--use-gl=angle', '--use-angle=gl-egl']
+        : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
+      '--use-fake-device-for-media-stream',
+      '--use-fake-ui-for-media-stream',
+    ],
   },
 });
 
 async function movil(browser: Browser, extra: object = {}) {
   const context = await browser.newContext({
-    ...devices['iPhone 13'], permissions: ['camera', 'geolocation', 'accelerometer', 'gyroscope', 'magnetometer'],
-    geolocation: { latitude: 40, longitude: -2, accuracy: 8 }, ...extra,
+    ...devices['iPhone 13'],
+    permissions: ['camera', 'geolocation', 'accelerometer', 'gyroscope', 'magnetometer'],
+    geolocation: { latitude: 40, longitude: -2, accuracy: 8 },
+    ...extra,
   });
   const page = await context.newPage();
   await instalarFixture(page);
-  const errores: string[] = [], fuera: string[] = [];
+  const errores: string[] = [],
+    fuera: string[] = [];
   page.on('pageerror', (e) => errores.push(e.message));
-  page.on('request', (r) => { if (r.method() !== 'GET' || !/^(http:\/\/127\.0\.0\.1|blob:|data:)/.test(r.url())) fuera.push(r.url()); });
+  page.on('request', (r) => {
+    if (r.method() !== 'GET' || !/^(http:\/\/127\.0\.0\.1|blob:|data:)/.test(r.url())) fuera.push(r.url());
+  });
   return { context, page, errores, fuera };
 }
 
-const posicion = (page: Page) => page.evaluate(() => { const { x, z } = (window as any).__jugador; return { x, z } as { x: number; z: number }; });
+const posicion = (page: Page) =>
+  page.evaluate(() => {
+    const { x, z } = (window as any).__jugador;
+    return { x, z } as { x: number; z: number };
+  });
 const casa = (page: Page) => page.locator('.campo-casa p');
 /** Un sensor real emite sin parar: se repite hasta que se escucha. Alpha 0: mirando al norte. */
-const norte = (page: Page) => expect(async () => {
-  await page.evaluate(() => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 0, beta: 90, gamma: 0, absolute: true })));
-  await expect(page.getByText('arrastra para ajustar')).toBeVisible({ timeout: 500 });
-}).toPass();
+const norte = (page: Page) =>
+  expect(async () => {
+    await page.evaluate(() =>
+      dispatchEvent(
+        new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 0, beta: 90, gamma: 0, absolute: true }),
+      ),
+    );
+    await expect(page.getByText('arrastra para ajustar')).toBeVisible({ timeout: 500 });
+  }).toPass();
 
 test.beforeEach(() => test.skip(!pending, 'usa la escena mínima'));
 
@@ -41,7 +60,9 @@ test('sin ?campo no se descarga nada del modo campo', async ({ browser }) => {
     await page.goto(`${scene}/?go`);
     await expect(page.getByRole('button', { name: 'Abrir plano' })).toBeVisible();
     expect(pedidas.filter((u) => /campo|estado-/i.test(u))).toEqual([]);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('modo campo: corregir, elegir casa, disparar, borrar y exportar', async ({ browser }) => {
@@ -56,10 +77,18 @@ test('modo campo: corregir, elegir casa, disparar, borrar y exportar', async ({ 
     const disparo = page.getByRole('button', { name: 'Hacer foto' });
     await expect(disparo).toBeEnabled();
     // El lienzo ocupa solo su mitad y no se deforma.
-    const lienzo = () => page.evaluate(() => {
-      const c = document.querySelector<HTMLCanvasElement>('canvas[data-engine]')!, r = c.getBoundingClientRect();
-      return { ancho: r.width, alto: r.height, arriba: r.top, deforma: Math.abs(c.width / c.height - r.width / r.height), pantalla: innerHeight };
-    });
+    const lienzo = () =>
+      page.evaluate(() => {
+        const c = document.querySelector<HTMLCanvasElement>('canvas[data-engine]')!,
+          r = c.getBoundingClientRect();
+        return {
+          ancho: r.width,
+          alto: r.height,
+          arriba: r.top,
+          deforma: Math.abs(c.width / c.height - r.width / r.height),
+          pantalla: innerHeight,
+        };
+      });
     await expect.poll(async () => (await lienzo()).deforma).toBeLessThan(0.02);
     const vertical = await lienzo();
     expect(vertical.arriba).toBeGreaterThan(vertical.pantalla * 0.45);
@@ -83,12 +112,15 @@ test('modo campo: corregir, elegir casa, disparar, borrar y exportar', async ({ 
     await page.waitForTimeout(1500);
     const antes = await posicion(page);
     const caja = (await page.getByRole('group', { name: 'Corregir la posición' }).boundingBox())!;
-    const x = caja.x + caja.width / 2, y = caja.y + caja.height / 2;
+    const x = caja.x + caja.width / 2,
+      y = caja.y + caja.height / 2;
     await touch('touchStart', x, y);
     await touch('touchMove', x, y + 60);
     try {
       await expect.poll(async () => (await posicion(page)).z - antes.z, { timeout: 60_000 }).toBeGreaterThan(1);
-    } finally { await touch('touchEnd'); }
+    } finally {
+      await touch('touchEnd');
+    }
     await page.waitForTimeout(1500);
     const corregida = await posicion(page);
     expect(Math.hypot(corregida.x, corregida.z)).toBeLessThanOrEqual(8.1);
@@ -109,7 +141,10 @@ test('modo campo: corregir, elegir casa, disparar, borrar y exportar', async ({ 
     await page.getByRole('button', { name: 'Empezar' }).tap();
     await page.getByRole('button', { name: 'Enviar · 2' }).tap();
     page.once('dialog', (d) => void d.accept());
-    await page.getByRole('button', { name: /^Borrar la foto/ }).first().tap();
+    await page
+      .getByRole('button', { name: /^Borrar la foto/ })
+      .first()
+      .tap();
     await expect(page.getByRole('heading', { name: 'Fotos · 1' })).toBeVisible();
 
     await page.getByText('Opciones avanzadas').tap();
@@ -118,15 +153,30 @@ test('modo campo: corregir, elegir casa, disparar, borrar y exportar', async ({ 
     const descarga = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Guardar o compartir el ZIP' }).tap();
     const ruta = await (await descarga).path();
-    const zip = JSON.parse(execFileSync('python3', ['-I', '-c', [
-      'import base64,json,sys,zipfile', 'z=zipfile.ZipFile(sys.argv[1])', 'assert z.testzip() is None', 'l=json.loads(z.read("lote.json"))',
-      'print(json.dumps({"nombres":z.namelist(),"lote":l,"jpeg":base64.b64encode(z.read(l["fotos"][0]["archivo"])[:3]).decode()}))',
-    ].join('\n'), ruta]).toString());
+    const zip = JSON.parse(
+      execFileSync('python3', [
+        '-I',
+        '-c',
+        [
+          'import base64,json,sys,zipfile',
+          'z=zipfile.ZipFile(sys.argv[1])',
+          'assert z.testzip() is None',
+          'l=json.loads(z.read("lote.json"))',
+          'print(json.dumps({"nombres":z.namelist(),"lote":l,"jpeg":base64.b64encode(z.read(l["fotos"][0]["archivo"])[:3]).decode()}))',
+        ].join('\n'),
+        ruta,
+      ]).toString(),
+    );
     expect(zip.jpeg).toBe(Buffer.from([0xff, 0xd8, 0xff]).toString('base64'));
     expect(zip.lote).toMatchObject({ version: 1, municipio: 'fixture' });
     const [foto] = zip.lote.fotos;
     expect(zip.nombres).toEqual(['lote.json', foto.archivo]);
-    expect(foto).toMatchObject({ parte: 'muro-prueba', referencia: 'muro-prueba', seleccion: 'automatica', nota: 'puerta verde' });
+    expect(foto).toMatchObject({
+      parte: 'muro-prueba',
+      referencia: 'muro-prueba',
+      seleccion: 'automatica',
+      nota: 'puerta verde',
+    });
     expect(foto.ancho).toBeGreaterThan(300);
     expect(foto.gps.precision).toBe(8);
     expect(Math.hypot(foto.posicion.x - foto.gps.x, foto.posicion.z - foto.gps.z)).toBeGreaterThan(0.8);
@@ -135,7 +185,9 @@ test('modo campo: corregir, elegir casa, disparar, borrar y exportar', async ({ 
     await expect(page.getByRole('button', { name: 'Enviar · 1' })).toBeVisible();
     expect(errores).toEqual([]);
     expect(fuera).toEqual([]);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('sin cámara o sin espacio se avisa y la maqueta sigue', async ({ browser }) => {
@@ -157,7 +209,11 @@ test('sin cámara o sin espacio se avisa y la maqueta sigue', async ({ browser }
     await page.evaluate(() => {
       const put = IDBObjectStore.prototype.put;
       (window as any).__llenar = (si: boolean) => {
-        IDBObjectStore.prototype.put = si ? () => { throw new DOMException('lleno', 'QuotaExceededError'); } : put;
+        IDBObjectStore.prototype.put = si
+          ? () => {
+              throw new DOMException('lleno', 'QuotaExceededError');
+            }
+          : put;
       };
       (window as any).__llenar(true);
     });
@@ -168,18 +224,26 @@ test('sin cámara o sin espacio se avisa y la maqueta sigue', async ({ browser }
     await expect(page.getByRole('button', { name: 'Enviar · 1' })).toBeVisible();
 
     // Al ocultar la página se apaga la cámara, y vuelve al mostrarla.
-    const viva = () => page.evaluate(() => (document.querySelector('video')!.srcObject as MediaStream | null)?.getVideoTracks()[0].readyState ?? 'apagada');
+    const viva = () =>
+      page.evaluate(
+        () =>
+          (document.querySelector('video')!.srcObject as MediaStream | null)?.getVideoTracks()[0].readyState ??
+          'apagada',
+      );
     await expect.poll(viva).toBe('live');
-    const ocultar = (si: boolean) => page.evaluate((h) => {
-      Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
-      document.dispatchEvent(new Event('visibilitychange'));
-    }, si);
+    const ocultar = (si: boolean) =>
+      page.evaluate((h) => {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }, si);
     await ocultar(true);
     expect(await viva()).toBe('apagada');
     await ocultar(false);
     await expect.poll(viva).toBe('live');
     expect(errores).toEqual([]);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('la casa elegida a mano se suelta al alejarse', async ({ browser }) => {
@@ -194,5 +258,7 @@ test('la casa elegida a mano se suelta al alejarse', async ({ browser }) => {
     // Unos 25 m más allá ya es otra casa.
     await context.setGeolocation({ latitude: 40, longitude: -1.9997, accuracy: 8 });
     await expect(casa(page)).not.toContainText('elegida', { timeout: 30_000 });
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });

@@ -11,7 +11,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 const tutorial = (page: Page) => page.getByRole('region', { name: 'Tutorial' });
-const paso = (page: Page, titulo: string) => expect(tutorial(page).getByRole('heading', { name: titulo })).toBeVisible();
+const paso = (page: Page, titulo: string) =>
+  expect(tutorial(page).getByRole('heading', { name: titulo })).toBeVisible();
 
 async function cargar(page: Page, params = '') {
   await page.goto(`${scene}/?calidad=baja&${params}`);
@@ -115,13 +116,17 @@ test.describe('en ordenador', () => {
   test('Privacidad borra lo guardado y deja las notas', async ({ page }) => {
     await cargar(page, 'go');
     await page.evaluate(() => {
-      for (const k of ['pueblo-ajustes', 'pueblo-tutorial', 'pueblo-mira', 'pueblo-notas:x']) localStorage.setItem(k, '1');
+      for (const k of ['pueblo-ajustes', 'pueblo-tutorial', 'pueblo-mira', 'pueblo-notas:x'])
+        localStorage.setItem(k, '1');
     });
     await page.getByRole('button', { name: /^Ajustes/ }).click();
     const apartado = page.getByRole('dialog', { name: 'Ajustes' }).locator('.privacidad');
     await apartado.getByText('Privacidad', { exact: true }).click();
     await expect(apartado).toContainText('Responsable: Rafael García');
-    await expect(apartado.getByRole('link', { name: 'hola@conquense.dev' })).toHaveAttribute('href', 'mailto:hola@conquense.dev');
+    await expect(apartado.getByRole('link', { name: 'hola@conquense.dev' })).toHaveAttribute(
+      'href',
+      'mailto:hola@conquense.dev',
+    );
     await apartado.getByRole('button', { name: 'Borrar lo guardado' }).click();
     await expect(apartado.getByRole('status')).toContainText('Borrado');
     expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(['pueblo-notas:x']);

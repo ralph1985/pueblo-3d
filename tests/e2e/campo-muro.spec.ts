@@ -3,8 +3,17 @@ import { devices, expect, test, type Browser, type Page } from '@playwright/test
 import { escenaPrueba, instalarFixture } from './fixture';
 import { hardware, pending, scene } from './settings';
 
-test.use({ launchOptions: { args: [...(hardware ? ['--use-gl=angle', '--use-angle=gl-egl'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
-  '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } });
+test.use({
+  launchOptions: {
+    args: [
+      ...(hardware
+        ? ['--use-gl=angle', '--use-angle=gl-egl']
+        : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
+      '--use-fake-device-for-media-stream',
+      '--use-fake-ui-for-media-stream',
+    ],
+  },
+});
 
 // Un muro delante de quien empieza, mirando al norte; a la derecha se acaba.
 const escena = { ...escenaPrueba, tapias: [[-12, -3, 0.8, -3]], tapiaTipos: [{ tipo: 'piedra', alto: 2 }] };
@@ -37,7 +46,8 @@ const fotografiar = async (page: Page) => {
   await expect(aviso(page)).toContainText('Foto guardada');
 };
 const viva = (page: Page) => page.evaluate(() => !!document.querySelector('video')!.srcObject);
-const alto = async (page: Page) => (await page.locator('.campo-maqueta').boundingBox())!.height / page.viewportSize()!.height;
+const alto = async (page: Page) =>
+  (await page.locator('.campo-maqueta').boundingBox())!.height / page.viewportSize()!.height;
 const boton = (page: Page, name: string) => panel(page).getByRole('button', { name, exact: true });
 
 async function exportar(page: Page) {
@@ -48,7 +58,14 @@ async function exportar(page: Page) {
   const descarga = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Guardar o compartir el ZIP' }).tap();
   const ruta = await (await descarga).path();
-  return JSON.parse(execFileSync('python3', ['-I', '-c', 'import sys,zipfile; print(zipfile.ZipFile(sys.argv[1]).read("lote.json").decode())', ruta]).toString());
+  return JSON.parse(
+    execFileSync('python3', [
+      '-I',
+      '-c',
+      'import sys,zipfile; print(zipfile.ZipFile(sys.argv[1]).read("lote.json").decode())',
+      ruta,
+    ]).toString(),
+  );
 }
 
 test.beforeEach(() => test.skip(!pending, 'usa la escena mínima'));
@@ -97,15 +114,26 @@ test('tocar un muro, responder, recordarlo y exportarlo', async ({ browser }) =>
     expect(lote.formatoRespuestas).toBe(1);
     expect(lote.respuestas).toHaveLength(2);
     const [distinto, falta] = lote.respuestas;
-    expect(distinto).toMatchObject({ tipo: 'muro', respuesta: 'distinto', clase: 'tapia', material: 'verja', nota: 'es una verja' });
+    expect(distinto).toMatchObject({
+      tipo: 'muro',
+      respuesta: 'distinto',
+      clase: 'tapia',
+      material: 'verja',
+      nota: 'es una verja',
+    });
     expect(distinto.linea).toHaveLength(4);
     expect(distinto.linea[1]).toBe(-3);
     expect(distinto.linea[2] - distinto.linea[0]).toBeCloseTo(3, 1);
     expect(distinto.geo).toHaveLength(2);
     expect(falta).toMatchObject({ respuesta: 'falta', clase: null });
-    expect(lote.fotos.map((f: any) => [f.respuesta, f.referencia])).toEqual([[distinto.id, null], [falta.id, null]]);
+    expect(lote.fotos.map((f: any) => [f.respuesta, f.referencia])).toEqual([
+      [distinto.id, null],
+      [falta.id, null],
+    ]);
     expect(errores).toEqual([]);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('repaso de muros: pantalla completa sin cámara, quitar, deshacer y foto a petición', async ({ browser }) => {
@@ -141,9 +169,14 @@ test('repaso de muros: pantalla completa sin cámara, quitar, deshacer y foto a 
     await tocar(page, 0, 60);
     await boton(page, 'No existe').tap();
     await expect(aviso(page)).toHaveText('Muro quitado');
-    await expect(async () => { await andar(3000); expect(await z()).toBeLessThan(-3.5); }).toPass({ timeout: 60_000 });
+    await expect(async () => {
+      await andar(3000);
+      expect(await z()).toBeLessThan(-3.5);
+    }).toPass({ timeout: 60_000 });
     expect(errores).toEqual([]);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('un muro quitado se recupera tocando su marca, y la cámara solo se abre para la foto', async ({ browser }) => {
@@ -174,7 +207,9 @@ test('un muro quitado se recupera tocando su marca, y la cámara solo se abre pa
     await boton(page, 'Quitar').tap();
     await expect(panel(page)).toContainText('Muro elegido');
     expect(errores).toEqual([]);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('un envío puede llevar solo respuestas y queda marcado', async ({ browser }) => {
@@ -182,7 +217,9 @@ test('un envío puede llevar solo respuestas y queda marcado', async ({ browser 
   try {
     await page.evaluate(() => {
       navigator.canShare = () => true;
-      navigator.share = async (d) => { (window as any).__enviado = { titulo: d!.title, archivos: d!.files!.map((f) => f.name) }; };
+      navigator.share = async (d) => {
+        (window as any).__enviado = { titulo: d!.title, archivos: d!.files!.map((f) => f.name) };
+      };
     });
     await tocar(page);
     await boton(page, 'Está bien').tap();
@@ -194,7 +231,9 @@ test('un envío puede llevar solo respuestas y queda marcado', async ({ browser 
     await expect(page.getByRole('status', { name: 'Preparación' })).toContainText('1 respuesta');
     await page.getByRole('button', { name: 'Compartir' }).tap();
     await expect(page.getByText('No queda nada por compartir')).toBeVisible();
-    expect(await page.evaluate(() => (window as any).__enviado.titulo)).toBe('Respuestas sobre Escena de prueba: 1 respuesta');
+    expect(await page.evaluate(() => (window as any).__enviado.titulo)).toBe(
+      'Respuestas sobre Escena de prueba: 1 respuesta',
+    );
     await page.getByRole('button', { name: 'Volver', exact: true }).tap();
     await expect(page.getByText(/Compartida el/)).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Enviar por correo' })).toBeDisabled();
@@ -207,7 +246,9 @@ test('un envío puede llevar solo respuestas y queda marcado', async ({ browser 
     await page.getByRole('button', { name: 'Enviar · 2' }).tap();
     await expect(page.getByText('Con 1 respuesta sobre muros y otros sitios.')).toBeVisible();
     expect(errores).toEqual([]);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('las fotos de la primera versión del almacén siguen tras la migración', async ({ browser }) => {
@@ -216,25 +257,40 @@ test('las fotos de la primera versión del almacén siguen tras la migración', 
     const page = await context.newPage();
     await instalarFixture(page);
     await page.goto(`${scene}/?go&calidad=baja`);
-    await page.evaluate(() => new Promise<void>((bien) => {
-      const p = indexedDB.open('pueblo-campo', 1);
-      p.onupgradeneeded = () => {
-        p.result.createObjectStore('fichas', { keyPath: 'id' }).createIndex('municipio', 'municipio');
-        p.result.createObjectStore('imagenes');
-      };
-      p.onsuccess = () => {
-        const t = p.result.transaction(['fichas', 'imagenes'], 'readwrite');
-        t.objectStore('fichas').put({ id: '1', municipio: 'fixture', fecha: '2026-05-01T10:00:00.000Z', referencia: 'vieja', parte: 'vieja', nota: '' });
-        t.objectStore('imagenes').put(new ArrayBuffer(4), '1');
-        t.oncomplete = () => { p.result.close(); bien(); };
-      };
-    }));
+    await page.evaluate(
+      () =>
+        new Promise<void>((bien) => {
+          const p = indexedDB.open('pueblo-campo', 1);
+          p.onupgradeneeded = () => {
+            p.result.createObjectStore('fichas', { keyPath: 'id' }).createIndex('municipio', 'municipio');
+            p.result.createObjectStore('imagenes');
+          };
+          p.onsuccess = () => {
+            const t = p.result.transaction(['fichas', 'imagenes'], 'readwrite');
+            t.objectStore('fichas').put({
+              id: '1',
+              municipio: 'fixture',
+              fecha: '2026-05-01T10:00:00.000Z',
+              referencia: 'vieja',
+              parte: 'vieja',
+              nota: '',
+            });
+            t.objectStore('imagenes').put(new ArrayBuffer(4), '1');
+            t.oncomplete = () => {
+              p.result.close();
+              bien();
+            };
+          };
+        }),
+    );
     await page.goto(`${scene}/?campo&go&calidad=baja`);
     await page.getByRole('button', { name: 'Empezar' }).tap();
     await page.getByRole('button', { name: 'Enviar · 1' }).tap();
     await expect(page.getByRole('dialog', { name: 'Fotos' })).toContainText('vieja');
     expect(await page.evaluate(async () => (await indexedDB.databases())[0].version)).toBe(2);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('otra cosa: foto y nota con su categoría', async ({ browser }) => {
@@ -254,29 +310,54 @@ test('otra cosa: foto y nota con su categoría', async ({ browser }) => {
     expect(lote.fotos[0]).toMatchObject({ respuesta: lote.respuestas[0].id, referencia: null });
     await expect(page.getByRole('dialog', { name: 'Fotos' })).toContainText('Árbol');
     expect(errores).toEqual([]);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('solo muros empieza sin pedir ubicación ni orientación, y se encienden y apagan a mano', async ({ browser }) => {
-  const context = await browser.newContext({ ...devices['iPhone 13'], permissions: ['camera', 'geolocation', 'accelerometer', 'gyroscope', 'magnetometer'], geolocation: { latitude: 40, longitude: -1.9999, accuracy: 8 } });
+  const context = await browser.newContext({
+    ...devices['iPhone 13'],
+    permissions: ['camera', 'geolocation', 'accelerometer', 'gyroscope', 'magnetometer'],
+    geolocation: { latitude: 40, longitude: -1.9999, accuracy: 8 },
+  });
   const page = await context.newPage();
   const errores: string[] = [];
   page.on('pageerror', (e) => errores.push(e.message));
   try {
     await instalarFixture(page);
     await page.addInitScript(() => {
-      const w = window as any, seguir = navigator.geolocation.watchPosition.bind(navigator.geolocation);
+      const w = window as any,
+        seguir = navigator.geolocation.watchPosition.bind(navigator.geolocation);
       w.__pedidos = [];
-      navigator.geolocation.watchPosition = (...a) => { w.__pedidos.push('gps'); return seguir(...a); };
-      (DeviceOrientationEvent as any).requestPermission = async () => { w.__pedidos.push('brujula'); return 'granted'; };
+      navigator.geolocation.watchPosition = (...a) => {
+        w.__pedidos.push('gps');
+        return seguir(...a);
+      };
+      (DeviceOrientationEvent as any).requestPermission = async () => {
+        w.__pedidos.push('brujula');
+        return 'granted';
+      };
     });
     const pedidos = () => page.evaluate(() => (window as any).__pedidos);
-    const sitio = () => page.evaluate(() => { const { x, z } = (window as any).__jugador; return { x, z } as { x: number; z: number }; });
+    const sitio = () =>
+      page.evaluate(() => {
+        const { x, z } = (window as any).__jugador;
+        return { x, z } as { x: number; z: number };
+      });
     const x = async () => (await sitio()).x;
-    const girar = (alpha: number) => page.evaluate((a) => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: a, beta: 90, gamma: 0, absolute: true })), alpha);
+    const girar = (alpha: number) =>
+      page.evaluate(
+        (a) =>
+          dispatchEvent(
+            new DeviceOrientationEvent('deviceorientationabsolute', { alpha: a, beta: 90, gamma: 0, absolute: true }),
+          ),
+        alpha,
+      );
     await page.goto(`${scene}/?campo&go&calidad=baja`);
     await page.getByRole('button', { name: 'Solo muros, sin cámara' }).tap();
-    const gps = page.getByRole('button', { name: 'GPS', exact: true }), brujula = page.getByRole('button', { name: 'Brújula', exact: true });
+    const gps = page.getByRole('button', { name: 'GPS', exact: true }),
+      brujula = page.getByRole('button', { name: 'Brújula', exact: true });
     await expect(gps).toHaveAttribute('aria-pressed', 'false');
     await expect(brujula).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByRole('group', { name: 'Andar' })).toBeVisible();
@@ -308,13 +389,18 @@ test('solo muros empieza sin pedir ubicación ni orientación, y se encienden y 
     await expect(brujula).toHaveAttribute('aria-pressed', 'false');
     // Ya no gira con el móvil: la palanca hacia delante sigue andando al oeste.
     await girar(0);
-    const caja = (await page.getByRole('group', { name: 'Andar' }).boundingBox())!, cdp = await context.newCDPSession(page);
-    const px = caja.x + caja.width / 2, py = caja.y + caja.height / 2, desde = await sitio();
+    const caja = (await page.getByRole('group', { name: 'Andar' }).boundingBox())!,
+      cdp = await context.newCDPSession(page);
+    const px = caja.x + caja.width / 2,
+      py = caja.y + caja.height / 2,
+      desde = await sitio();
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: px, y: py, id: 1 }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: px, y: py - 40, id: 1 }] });
     try {
       await expect.poll(async () => desde.x - (await sitio()).x, { timeout: 30_000 }).toBeGreaterThan(1.5);
-    } finally { await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+    } finally {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    }
     expect(Math.abs((await sitio()).z - desde.z)).toBeLessThan(1);
     expect(await pedidos()).toEqual(['gps', 'brujula']);
 
@@ -324,5 +410,7 @@ test('solo muros empieza sin pedir ubicación ni orientación, y se encienden y 
     await gps.tap();
     await expect(aviso(page)).toBeEmpty();
     expect(errores).toEqual([]);
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });

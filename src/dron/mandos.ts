@@ -6,7 +6,8 @@ const zona = (v: number) => (Math.abs(v) < MUERTA ? 0 : (v - Math.sign(v) * MUER
 /** Suaviza el centro de la palanca; `lineal` es la parte proporcional de la respuesta. */
 const curva = (v: number, lineal = 0.35) => v * lineal + v * v * v * (1 - lineal);
 /** En acro el stick derecho manda velocidad de giro: se recorta el máximo y se suaviza más el centro. */
-const ACRO_TOPE = 0.6, ACRO_LINEAL = 0.25;
+const ACRO_TOPE = 0.6,
+  ACRO_LINEAL = 0.25;
 const tope = (v: number) => Math.max(-1, Math.min(1, v));
 
 const teclado: Palancas = { gas: 0, guinada: 0, cabeceo: 0, alabeo: 0 };
@@ -15,13 +16,20 @@ let botones: boolean[] = [];
 /** Mando conectado con reparto estándar (Mode 2): izquierda gas y guiñada, derecha cabeceo y alabeo. */
 function leerMando() {
   const mando = navigator.getGamepads?.().find((g) => g?.connected && g.axes.length >= 4);
-  if (!mando) { botones = []; return null; }
+  if (!mando) {
+    botones = [];
+    return null;
+  }
   const antes = botones;
   botones = mando.buttons.map((b) => b.pressed);
   const pulsado = (i: number) => botones[i] && !antes[i];
   return {
-    gas: zona(-mando.axes[1]), guinada: zona(mando.axes[0]), cabeceo: zona(-mando.axes[3]), alabeo: zona(mando.axes[2]),
-    reiniciar: pulsado(0), cambiarModo: pulsado(3),
+    gas: zona(-mando.axes[1]),
+    guinada: zona(mando.axes[0]),
+    cabeceo: zona(-mando.axes[3]),
+    alabeo: zona(mando.axes[2]),
+    reiniciar: pulsado(0),
+    cambiarModo: pulsado(3),
   };
 }
 
@@ -43,12 +51,19 @@ export function leerPalancas(dt: number, modo: ModoVuelo) {
   // Sticks táctiles: en pantalla, arriba es negativo.
   const suma = (k: keyof Palancas, tactil: number, max = 1, lineal?: number) =>
     tope(teclado[k] + max * curva(tope((mando?.[k] ?? 0) + tactil), lineal));
-  const derecho = modo === 'acro' ? [ACRO_TOPE, ACRO_LINEAL] as const : [] as const;
+  const derecho = modo === 'acro' ? ([ACRO_TOPE, ACRO_LINEAL] as const) : ([] as const);
   const palancas: Palancas = {
-    gas: suma('gas', -entrada.joyY), guinada: suma('guinada', entrada.joyX),
-    cabeceo: suma('cabeceo', -entrada.joy2Y, ...derecho), alabeo: suma('alabeo', entrada.joy2X, ...derecho),
+    gas: suma('gas', -entrada.joyY),
+    guinada: suma('guinada', entrada.joyX),
+    cabeceo: suma('cabeceo', -entrada.joy2Y, ...derecho),
+    alabeo: suma('alabeo', entrada.joy2X, ...derecho),
   };
-  const r = { palancas, ratonX: entrada.ratonX, ratonY: entrada.ratonY, reiniciar: entrada.reiniciar || !!mando?.reiniciar };
+  const r = {
+    palancas,
+    ratonX: entrada.ratonX,
+    ratonY: entrada.ratonY,
+    reiniciar: entrada.reiniciar || !!mando?.reiniciar,
+  };
   entrada.ratonX = entrada.ratonY = 0;
   entrada.reiniciar = false;
   if (mando?.cambiarModo) entrada.alCambiarModo();

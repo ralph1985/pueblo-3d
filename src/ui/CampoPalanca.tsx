@@ -10,7 +10,8 @@ export default function Palanca({ mando }: { mando: React.RefObject<{ tocando: b
   const mover = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     const p = palanca(r.left + r.width / 2, r.top + r.height / 2, e.clientX, e.clientY, false);
-    entrada.joyX = p.ejeX; entrada.joyY = p.ejeY;
+    entrada.joyX = p.ejeX;
+    entrada.joyY = p.ejeY;
     pomo.current!.style.transform = `translate(${(p.dx * 34) / R}px, ${(p.dy * 34) / R}px)`;
   };
   const soltar = useCallback(() => {
@@ -21,16 +22,21 @@ export default function Palanca({ mando }: { mando: React.RefObject<{ tocando: b
     if (pomo.current) pomo.current.style.transform = '';
   }, [mando]);
   useEffect(() => {
-    addEventListener('blur', soltar); addEventListener('orientationchange', soltar);
+    addEventListener('blur', soltar);
+    addEventListener('orientationchange', soltar);
     document.addEventListener('visibilitychange', soltar);
     return () => {
       soltar();
-      removeEventListener('blur', soltar); removeEventListener('orientationchange', soltar);
+      removeEventListener('blur', soltar);
+      removeEventListener('orientationchange', soltar);
       document.removeEventListener('visibilitychange', soltar);
     };
   }, [soltar]);
   return (
-    <div className="campo-palanca" role="group" aria-label={guiado ? 'Corregir la posición' : 'Andar'}
+    <div
+      className="campo-palanca"
+      role="group"
+      aria-label={guiado ? 'Corregir la posición' : 'Andar'}
       onPointerDown={(e) => {
         if (dedo.current !== null) return;
         e.stopPropagation();
@@ -39,8 +45,13 @@ export default function Palanca({ mando }: { mando: React.RefObject<{ tocando: b
         mando.current.tocando = true;
         mover(e);
       }}
-      onPointerMove={(e) => { if (e.pointerId === dedo.current) mover(e); }}
-      onPointerUp={soltar} onPointerCancel={soltar} onLostPointerCapture={soltar}>
+      onPointerMove={(e) => {
+        if (e.pointerId === dedo.current) mover(e);
+      }}
+      onPointerUp={soltar}
+      onPointerCancel={soltar}
+      onLostPointerCapture={soltar}
+    >
       <div className="pomo" ref={pomo} />
       <span>{guiado ? 'Posición' : 'Andar'}</span>
     </div>

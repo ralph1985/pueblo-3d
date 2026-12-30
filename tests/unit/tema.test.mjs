@@ -7,14 +7,28 @@ const leer = (ruta) => readFileSync(new URL(`../../${ruta}`, import.meta.url), '
 const NOMBRE = 'Villanueva de la Sierra';
 const validar = (tema) => validarTema(tema, NOMBRE);
 const completo = {
-  colores: { principal: '#2F5D50', portada: '#16302a', portadaAcento: '#e0b070', accion: '#e0b070', accionTexto: '#16302a' },
+  colores: {
+    principal: '#2F5D50',
+    portada: '#16302a',
+    portadaAcento: '#e0b070',
+    accion: '#e0b070',
+    accionTexto: '#16302a',
+  },
   titulo: { letra: 'georgia', peso: 500, partir: 'de la Sierra' },
-  esquinas: 'pastilla', portada: 'titular', escudo: 'favicon.png', bienvenida: 'Pasea por el pueblo.',
+  esquinas: 'pastilla',
+  portada: 'titular',
+  escudo: 'favicon.png',
+  bienvenida: 'Pasea por el pueblo.',
   web: { nombre: 'Web del ayuntamiento', url: 'https://example.org/pueblo?a=1&b=2' },
 };
 
 test('un tema vacío es el de serie y uno completo conserva lo declarado', () => {
-  assert.deepEqual(validar({}), { colores: COLORES_SERIE, titulo: { letra: 'alegreya-sc', peso: 800 }, esquinas: 'rectas', portada: 'placa' });
+  assert.deepEqual(validar({}), {
+    colores: COLORES_SERIE,
+    titulo: { letra: 'alegreya-sc', peso: 800 },
+    esquinas: 'rectas',
+    portada: 'placa',
+  });
   const t = validar(completo);
   assert.equal(t.colores.principal, '#2f5d50');
   assert.equal(t.colores.fondo, COLORES_SERIE.fondo);
@@ -26,15 +40,42 @@ test('un tema vacío es el de serie y uno completo conserva lo declarado', () =>
 
 test('rechaza claves, tipos y valores que no son los del contrato', () => {
   const malos = [
-    null, [], 'oscuro', { color: {} }, { colores: { fondoOscuro: '#000000' } }, { titulo: { tamano: 2 } }, { web: { ...completo.web, extra: 1 } },
-    { colores: { principal: 'red' } }, { colores: { principal: '#123' } }, { colores: { principal: '#1f429b;}body{x:y' } }, { colores: [] },
-    { titulo: { letra: 'comic' } }, { titulo: { peso: 300 } }, { titulo: { peso: '700' } }, { titulo: { peso: 450.5 } },
-    { titulo: { partir: 'Sierra Alta' } }, { titulo: { partir: 'erra' } }, { titulo: { partir: NOMBRE } },
-    { esquinas: 'redondas' }, { portada: 'foto' },
-    { escudo: '../secreto.png' }, { escudo: '/etc/x.png' }, { escudo: 'a/../../x.png' }, { escudo: 'https://example.org/x.png' }, { escudo: 'escudo.html' }, { escudo: 4 },
-    { bienvenida: '' }, { bienvenida: ' con espacios ' }, { bienvenida: 'a'.repeat(141) }, { bienvenida: 3 },
-    { web: { nombre: 'x', url: 'http://example.org' } }, { web: { nombre: 'x', url: 'javascript:alert(1)' } }, { web: { nombre: 'x', url: 'https://' } },
-    { web: { nombre: 'x', url: 'https://exa mple.org' } }, { web: { url: 'https://example.org' } }, { web: { nombre: 'a'.repeat(61), url: 'https://example.org' } },
+    null,
+    [],
+    'oscuro',
+    { color: {} },
+    { colores: { fondoOscuro: '#000000' } },
+    { titulo: { tamano: 2 } },
+    { web: { ...completo.web, extra: 1 } },
+    { colores: { principal: 'red' } },
+    { colores: { principal: '#123' } },
+    { colores: { principal: '#1f429b;}body{x:y' } },
+    { colores: [] },
+    { titulo: { letra: 'comic' } },
+    { titulo: { peso: 300 } },
+    { titulo: { peso: '700' } },
+    { titulo: { peso: 450.5 } },
+    { titulo: { partir: 'Sierra Alta' } },
+    { titulo: { partir: 'erra' } },
+    { titulo: { partir: NOMBRE } },
+    { esquinas: 'redondas' },
+    { portada: 'foto' },
+    { escudo: '../secreto.png' },
+    { escudo: '/etc/x.png' },
+    { escudo: 'a/../../x.png' },
+    { escudo: 'https://example.org/x.png' },
+    { escudo: 'escudo.html' },
+    { escudo: 4 },
+    { bienvenida: '' },
+    { bienvenida: ' con espacios ' },
+    { bienvenida: 'a'.repeat(141) },
+    { bienvenida: 3 },
+    { web: { nombre: 'x', url: 'http://example.org' } },
+    { web: { nombre: 'x', url: 'javascript:alert(1)' } },
+    { web: { nombre: 'x', url: 'https://' } },
+    { web: { nombre: 'x', url: 'https://exa mple.org' } },
+    { web: { url: 'https://example.org' } },
+    { web: { nombre: 'a'.repeat(61), url: 'https://example.org' } },
   ];
   for (const malo of malos) assert.throws(() => validar(malo), /config\.json "tema"/, JSON.stringify(malo));
 });
@@ -50,7 +91,11 @@ test('exige contraste WCAG AA y un fondo de paneles claro', () => {
 });
 
 test('el botón a medio cargar se sigue leyendo entero', () => {
-  for (const colores of [{ accion: '#e5b77e', accionTexto: '#19342d' }, { accion: '#14566f', accionTexto: '#ffffff' }, {}]) {
+  for (const colores of [
+    { accion: '#e5b77e', accionTexto: '#19342d' },
+    { accion: '#14566f', accionTexto: '#ffffff' },
+    {},
+  ]) {
     const t = validar({ colores });
     const resto = variablesCss(t)['--avance-resto'];
     assert.ok(contraste(t.colores.accionTexto, resto) >= contraste(t.colores.accionTexto, t.colores.accion), resto);
@@ -63,9 +108,27 @@ test('las variables de serie de estilo.css son las del módulo y un tema no inve
   const variables = variablesCss(validar({ portada: 'titular' }));
   for (const nombre of Object.keys(variables)) assert.ok(nombre in serie, `${nombre} falta en estilo.css`);
   const deSerie = variablesCss(validar({}));
-  for (const nombre of ['--anil', '--sobre-principal', '--cal', '--tinta', '--tenue', '--control', '--cal-rgb', '--tinta-rgb',
-    '--portada', '--portada-texto', '--portada-suave', '--portada-acento', '--accion', '--accion-texto', '--radio', '--radio-boton',
-    '--letra-titulo', '--peso-titulo']) assert.equal(deSerie[nombre], serie[nombre], nombre);
+  for (const nombre of [
+    '--anil',
+    '--sobre-principal',
+    '--cal',
+    '--tinta',
+    '--tenue',
+    '--control',
+    '--cal-rgb',
+    '--tinta-rgb',
+    '--portada',
+    '--portada-texto',
+    '--portada-suave',
+    '--portada-acento',
+    '--accion',
+    '--accion-texto',
+    '--radio',
+    '--radio-boton',
+    '--letra-titulo',
+    '--peso-titulo',
+  ])
+    assert.equal(deSerie[nombre], serie[nombre], nombre);
 });
 
 test('el tema entra en el HTML sin que ningún texto pueda cerrar sus etiquetas', () => {

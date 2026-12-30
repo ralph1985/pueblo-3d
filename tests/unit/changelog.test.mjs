@@ -6,19 +6,32 @@ const leer = (ruta) => readFileSync(new URL(`../../${ruta}`, import.meta.url), '
 const SECCIONES = ['Añadido', 'Cambiado', 'Corregido', 'Eliminado', 'Interno'];
 const VERSION = /^## \[(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\] - (\d{4}-\d{2}-\d{2})$/;
 
-const fechaReal = (f) => { const d = new Date(`${f}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(f); };
-const posterior = (a, b) => { for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
+const fechaReal = (f) => {
+  const d = new Date(`${f}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(f);
+};
+const posterior = (a, b) => {
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
+  return false;
+};
 
 /** En SemVer sube una sola parte, de uno en uno, y las de su derecha vuelven a cero. */
-const saltoSemver = ([a, b, c], [x, y, z]) => (a === x + 1 && !b && !c) || (a === x && b === y + 1 && !c) || (a === x && b === y && c === z + 1);
+const saltoSemver = ([a, b, c], [x, y, z]) =>
+  (a === x + 1 && !b && !c) || (a === x && b === y + 1 && !c) || (a === x && b === y && c === z + 1);
 
 /** Devuelve los incumplimientos del formato y las versiones publicadas, de arriba abajo. */
 function revisar(texto) {
-  const errores = [], versiones = [];
+  const errores = [],
+    versiones = [];
   const lineas = texto.split(/\r?\n/);
-  let bloque = null, seccion = null, pendientes = 0;
+  let bloque = null,
+    seccion = null,
+    pendientes = 0;
   if (lineas[0] !== '# Novedades') errores.push('título');
-  const cerrarSeccion = () => { if (seccion && !seccion.elementos) errores.push(`sección vacía: ${seccion.nombre}`); seccion = null; };
+  const cerrarSeccion = () => {
+    if (seccion && !seccion.elementos) errores.push(`sección vacía: ${seccion.nombre}`);
+    seccion = null;
+  };
   const cerrarBloque = () => {
     cerrarSeccion();
     if (bloque?.publicada && !bloque.secciones.size) errores.push('versión sin elementos');
@@ -36,7 +49,8 @@ function revisar(texto) {
         const anterior = versiones.at(-1);
         if (!fechaReal(v.fecha)) errores.push(`${donde}: fecha imposible`);
         if (anterior && !posterior(anterior.numero, v.numero)) errores.push(`${donde}: versiones desordenadas`);
-        else if (anterior && !saltoSemver(anterior.numero, v.numero)) errores.push(`${donde}: salto no válido en SemVer`);
+        else if (anterior && !saltoSemver(anterior.numero, v.numero))
+          errores.push(`${donde}: salto no válido en SemVer`);
         if (anterior && anterior.fecha < v.fecha) errores.push(`${donde}: fechas desordenadas`);
         versiones.push(v);
       } else errores.push(`${donde}: encabezado no válido`);
@@ -91,7 +105,7 @@ Introducción con [enlace](https://example.org).
 `;
   assert.deepEqual(revisar(bueno).errores, []);
   const casos = {
-    'título': ['# Novedades', '# Cambios'],
+    título: ['# Novedades', '# Cambios'],
     'introducción es solo texto': ['Introducción con', '- Introducción con'],
     'falta Sin publicar': ['## [Sin publicar]\n', ''],
     'una vez y primero': ['## [Sin publicar]', '## [Sin publicar]\n## [Sin publicar]'],
@@ -112,7 +126,10 @@ Introducción con [enlace](https://example.org).
   for (const [error, [antes, despues]] of Object.entries(casos)) {
     assert.ok(bueno.includes(antes), error);
     const { errores } = revisar(bueno.replace(antes, despues));
-    assert.ok(errores.some((e) => e.includes(error)), `${error}: ${errores.join(' | ')}`);
+    assert.ok(
+      errores.some((e) => e.includes(error)),
+      `${error}: ${errores.join(' | ')}`,
+    );
   }
   assert.ok(revisar('# Novedades\n## [Sin publicar]\n').errores.includes('no hay versiones publicadas'));
 });

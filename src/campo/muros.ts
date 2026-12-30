@@ -17,7 +17,9 @@ export const LARGOS = [3, 8, null] as const;
 type Muro = { muro: number; s: number; distancia: number };
 
 const distancia = (x: number, z: number, ax: number, az: number, bx: number, bz: number) => {
-  const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
+  const dx = bx - ax,
+    dz = bz - az,
+    l2 = dx * dx + dz * dz || 1;
   const u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
   return { d: Math.hypot(ax + dx * u - x, az + dz * u - z), u };
 };
@@ -54,14 +56,17 @@ export const largoInicial = (t: number[]) => (largoDe(t) <= ENTERO ? null : 8);
 export function trozo(t: number[], s: number, largo: number | null): number[] {
   const total = largoDe(t);
   const mide = largo === null ? total : Math.min(largo, total);
-  const desde = Math.max(0, Math.min(total - mide, s - mide / 2)), hasta = desde + mide;
+  const desde = Math.max(0, Math.min(total - mide, s - mide / 2)),
+    hasta = desde + mide;
   const salida: number[] = [];
   const poner = (x: number, z: number) => {
     if (salida.at(-2) !== cm(x) || salida.at(-1) !== cm(z)) salida.push(cm(x), cm(z));
   };
   let a = 0;
   for (let k = 0; k + 3 < t.length; k += 2) {
-    const [ax, az, bx, bz] = t.slice(k, k + 4), l = Math.hypot(bx - ax, bz - az), b = a + l;
+    const [ax, az, bx, bz] = t.slice(k, k + 4),
+      l = Math.hypot(bx - ax, bz - az),
+      b = a + l;
     if (l && b > desde && a < hasta) {
       const en = (m: number) => Math.max(0, Math.min(1, (m - a) / l));
       poner(ax + (bx - ax) * en(desde), az + (bz - az) * en(desde));
@@ -80,9 +85,11 @@ export const enEscena = (origen: OrigenEscena, geo: number[][]) =>
 export function zonasSinTapias(linea: number[], holgura = HOLGURA): number[][] {
   const zonas: number[][] = [];
   for (let k = 0; k + 3 < linea.length; k += 2) {
-    const [ax, az, bx, bz] = linea.slice(k, k + 4), l = Math.hypot(bx - ax, bz - az);
+    const [ax, az, bx, bz] = linea.slice(k, k + 4),
+      l = Math.hypot(bx - ax, bz - az);
     if (!l) continue;
-    const nx = ((bz - az) / l) * holgura, nz = (-(bx - ax) / l) * holgura;
+    const nx = ((bz - az) / l) * holgura,
+      nz = (-(bx - ax) / l) * holgura;
     zonas.push([ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, ax - nx, az - nz].map(cm));
   }
   return zonas;
@@ -94,10 +101,15 @@ export function zonasSinTapias(linea: number[], holgura = HOLGURA): number[][] {
  */
 export function retoque(linea: number[], contencion = false) {
   const l = largoDe(linea);
-  let resto = l / 2, en = [linea[0], linea[1]];
+  let resto = l / 2,
+    en = [linea[0], linea[1]];
   for (let k = 0; k + 3 < linea.length; k += 2) {
-    const [ax, az, bx, bz] = linea.slice(k, k + 4), s = Math.hypot(bx - ax, bz - az);
-    if (resto <= s) { en = [cm(ax + ((bx - ax) * resto) / (s || 1)), cm(az + ((bz - az) * resto) / (s || 1))]; break; }
+    const [ax, az, bx, bz] = linea.slice(k, k + 4),
+      s = Math.hypot(bx - ax, bz - az);
+    if (resto <= s) {
+      en = [cm(ax + ((bx - ax) * resto) / (s || 1)), cm(az + ((bz - az) * resto) / (s || 1))];
+      break;
+    }
     resto -= s;
   }
   return contencion ? { en, r: RADIO_CONTENCION, contencion: false } : { en, r: Math.max(1, cm(l / 2)), quitar: true };
@@ -107,8 +119,8 @@ export function retoque(linea: number[], contencion = false) {
 export function sinMuros(respuestas: { tipo: string; respuesta?: string; clase?: string | null; linea?: number[] }[]) {
   const no = respuestas.filter((r) => r.tipo === 'muro' && r.respuesta === 'no-existe' && r.linea);
   return {
-    zonas: no.flatMap((r) => r.clase === 'tapia' ? zonasSinTapias(r.linea!) : []),
-    contencion: no.flatMap((r) => r.clase === 'contencion' ? [[r.linea![0], r.linea![1], RADIO_CONTENCION]] : []),
+    zonas: no.flatMap((r) => (r.clase === 'tapia' ? zonasSinTapias(r.linea!) : [])),
+    contencion: no.flatMap((r) => (r.clase === 'contencion' ? [[r.linea![0], r.linea![1], RADIO_CONTENCION]] : [])),
   };
 }
 
@@ -116,12 +128,21 @@ export function sinMuros(respuestas: { tipo: string; respuesta?: string; clase?:
 export const puntoDe = (t: number[], s: number) => trozo(t, s, 0.02).slice(0, 2);
 
 /** La línea de lo seleccionado: el trozo elegido o, sin tramo propio, solo el punto. */
-export const lineaDe = (tapias: number[][], sel: { clase: string | null; x: number; z: number; muro?: number; s?: number; largo?: number | null }) =>
-  sel.clase === 'tapia' ? trozo(tapias[sel.muro!], sel.s!, sel.largo!) : [cm(sel.x), cm(sel.z)];
+export const lineaDe = (
+  tapias: number[][],
+  sel: { clase: string | null; x: number; z: number; muro?: number; s?: number; largo?: number | null },
+) => (sel.clase === 'tapia' ? trozo(tapias[sel.muro!], sel.s!, sel.largo!) : [cm(sel.x), cm(sel.z)]);
 
 /** La respuesta ya dada sobre lo que se ha tocado, si la hay. */
-export function respuestaEn<R extends { tipo: string; linea?: number[] }>(respuestas: R[], x: number, z: number): R | undefined {
-  return respuestas.find((r) => r.tipo === 'muro' && r.linea && (r.linea.length === 2
-    ? Math.hypot(r.linea[0] - x, r.linea[1] - z) <= 1
-    : !!muroEn([r.linea], x, z, HOLGURA)));
+export function respuestaEn<R extends { tipo: string; linea?: number[] }>(
+  respuestas: R[],
+  x: number,
+  z: number,
+): R | undefined {
+  return respuestas.find(
+    (r) =>
+      r.tipo === 'muro' &&
+      r.linea &&
+      (r.linea.length === 2 ? Math.hypot(r.linea[0] - x, r.linea[1] - z) <= 1 : !!muroEn([r.linea], x, z, HOLGURA)),
+  );
 }
