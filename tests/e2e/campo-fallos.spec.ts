@@ -54,6 +54,13 @@ async function abrir(browser: Browser) {
   return { context, page, errores };
 }
 const disparo = (page: Page) => page.getByRole('button', { name: 'Hacer foto' });
+/** Aquí no hay brújula: cada foto de una casa pide tocarla antes. */
+const fotografiar = async (page: Page) => {
+  const c = (await page.locator('.campo-maqueta').boundingBox())!;
+  await page.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2 - 5);
+  await expect(page.locator('.campo-casa p')).toContainText('elegida');
+  await disparo(page).tap();
+};
 const hoja = (page: Page) => page.getByRole('dialog', { name: 'Fotos' });
 const guardada = (page: Page) => expect(page.getByRole('status', { name: 'Fotos' })).toContainText('Foto guardada');
 
@@ -92,9 +99,9 @@ test('al quitar la respuesta de otro sitio, su foto no pasa a llamarse muro', as
 test('una foto borrada mientras se prepara el lote no sale en él', async ({ browser }) => {
   const { context, page, errores } = await abrir(browser);
   try {
-    await disparo(page).tap();
+    await fotografiar(page);
     await guardada(page);
-    await disparo(page).tap();
+    await fotografiar(page);
     await page.getByRole('button', { name: 'Enviar · 2' }).tap();
     await hoja(page).getByText('Opciones avanzadas').tap();
     await page.evaluate(() => {
@@ -178,7 +185,7 @@ test('dos toques seguidos en «Reintentar» guardan una sola foto', async ({ bro
         IDBObjectStore.prototype.put = put;
       };
     });
-    await disparo(page).tap();
+    await fotografiar(page);
     const reintentar = page
       .getByRole('alertdialog', { name: 'Foto sin guardar' })
       .getByRole('button', { name: 'Reintentar' });
