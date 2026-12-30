@@ -80,3 +80,49 @@ export function ajustarCubierta(
   const [a, b, d, e] = p;
   edificio(m, c, longitud(a, b) < longitud(b, d) ? p : [b, d, e, a], cota(alero), cota(pico), pared, cubierta, hip);
 }
+
+/**
+ * Cara vertical entre dos puntos, con la normal hacia `fuera`. `s` son metros desde `a`, `y` cota sobre
+ * REFERENCIA y `saliente` lo que se separa del plano para superponer detalles sin que parpadeen.
+ */
+export function cara(m: Malla, c: Contexto, a: Punto, b: Punto, fuera: Punto) {
+  const largo = longitud(a, b);
+  const punto = (s: number, saliente = 0): Punto => {
+    const [x, z] = lerp(a, b, s / largo);
+    return [x + fuera[0] * saliente, z + fuera[1] * saliente];
+  };
+  const v = (s: number, y: number, saliente = 0) => c.vertice(punto(s, saliente), y);
+  const hacia: V3 = [fuera[0], 0, fuera[1]];
+  /** Paño de `s0` a `s1`; cada cota puede ser distinta en sus dos extremos. */
+  const pano = (
+    s0: number,
+    s1: number,
+    y0: number | [number, number],
+    y1: number | [number, number],
+    color: string,
+    saliente = 0,
+  ) => {
+    const [b0, b1] = typeof y0 === 'number' ? [y0, y0] : y0;
+    const [t0, t1] = typeof y1 === 'number' ? [y1, y1] : y1;
+    m.quad(v(s0, b0, saliente), v(s1, b1, saliente), v(s1, t1, saliente), v(s0, t0, saliente), color, hacia);
+  };
+  return { largo, punto, v, pano };
+}
+
+/** Normal horizontal hacia fuera de cada lado de una huella, sea cual sea su sentido de giro. */
+export function normales(p: Punto[]): Punto[] {
+  const area = p.reduce((s, [x, z], i) => s + x * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * z, 0);
+  const giro = Math.sign(area);
+  return p.map((a, i) => {
+    const b = p[(i + 1) % p.length],
+      l = longitud(a, b);
+    return [((b[1] - a[1]) / l) * giro, ((a[0] - b[0]) / l) * giro];
+  });
+}
+
+/** Los vértices de la parte, en coordenadas de referencia, si su huella sigue siendo la modelada. */
+export function huellaModelada(c: Contexto, parte: Edificio, modelada: Punto[]): Punto[] | false {
+  const p = pares(parte.p).map(c.trasladar);
+  if (p.length !== modelada.length || parte.huecos?.length) return false;
+  return p.every((q, i) => longitud(q, modelada[i]) <= 0.5) && p;
+}
