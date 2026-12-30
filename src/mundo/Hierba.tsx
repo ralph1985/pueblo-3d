@@ -3,9 +3,10 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh } from 'three';
+import { DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, type MeshStandardMaterial } from 'three';
 import { TACTIL } from '../parametros';
 import type { Datos } from '../datos';
+import { RC_GRASS, grassMode } from '../rc-car/grass';
 import { manojo } from './matas-geometria';
 import { planoSuelo, sembrarHierba, type Siembra } from './suelo-vegetal';
 import { materialHojas } from './vegetacion';
@@ -14,6 +15,13 @@ const SIEMBRA: Siembra = TACTIL ? { radio: 15, paso: 0.55, tope: 1400 } : { radi
 /** Cuánto hay que andar para volver a plantar. */
 const ANDAR = 3;
 
+const materialHierba = (coche?: typeof RC_GRASS) =>
+  materialHojas({
+    suelta: true,
+    encoge: [SIEMBRA.radio * 0.6, SIEMBRA.radio - ANDAR],
+    baja: coche && { alto: coche.height, aparta: coche.clear },
+  });
+
 /**
  * Hierba alrededor del que pasea: en cunetas, riberas y eriales. Solo existe a unos metros: al
  * andar se planta por delante y se recoge por detrás, y encoge hasta desaparecer en el borde.
@@ -21,11 +29,7 @@ const ANDAR = 3;
 export function Hierba({ datos, suelo }: { datos: Datos; suelo: (x: number, z: number) => number }) {
   const plano = useMemo(() => planoSuelo(datos), [datos]);
   const hierba = useMemo(() => {
-    const im = new InstancedMesh(
-      manojo(TACTIL ? 6 : 10),
-      materialHojas({ suelta: true, encoge: [SIEMBRA.radio * 0.6, SIEMBRA.radio - ANDAR] }),
-      SIEMBRA.tope,
-    );
+    const im = new InstancedMesh(manojo(TACTIL ? 6 : 10), materialHierba(), SIEMBRA.tope);
     im.name = 'hierba';
     im.instanceColor = new InstancedBufferAttribute(new Float32Array(SIEMBRA.tope * 3), 3);
     im.instanceMatrix.setUsage(DynamicDrawUsage);
@@ -35,14 +39,19 @@ export function Hierba({ datos, suelo }: { datos: Datos; suelo: (x: number, z: n
     im.count = 0;
     return im;
   }, []);
-  useEffect(
-    () => () => {
+  /** El material de siempre y, si se conduce el coche, el de la hierba recortada. */
+  const materiales = useRef<{ normal?: MeshStandardMaterial; coche?: MeshStandardMaterial }>({});
+  useEffect(() => {
+    const m = materiales.current;
+    m.normal = hierba.material as MeshStandardMaterial;
+    return () => {
       hierba.geometry.dispose();
-      (hierba.material as ReturnType<typeof materialHojas>).dispose();
+      m.normal?.dispose();
+      m.coche?.dispose();
+      m.coche = undefined;
       hierba.dispose();
-    },
-    [hierba],
-  );
+    };
+  }, [hierba]);
 
   const donde = useRef({ x: 1e9, z: 1e9, plano });
   useFrame(({ camera }) => {
@@ -68,6 +77,9 @@ export function Hierba({ datos, suelo }: { datos: Datos; suelo: (x: number, z: n
       hierba.instanceColor!.needsUpdate = true;
     }
     hierba.visible = !alto && hierba.count > 0;
+    const m = materiales.current;
+    const material = grassMode.rc ? (m.coche ??= materialHierba(RC_GRASS)) : m.normal;
+    if (material && hierba.material !== material) hierba.material = material;
   });
   return <primitive object={hierba} />;
 }

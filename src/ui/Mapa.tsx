@@ -80,7 +80,8 @@ export function Mapa({ datos }: { datos: Datos }) {
   const grande = useUi((u) => u.mapa),
     dentro = useUi((u) => u.dentro),
     aereo = useUi((u) => u.aereo),
-    dron = useUi((u) => u.dron);
+    dron = useUi((u) => u.dron),
+    coche = useUi((u) => u.coche);
   // El panel lateral los tapa: mientras está abierto, fuera del recorrido del teclado.
   const panel = useUi((u) => u.panel);
   const plano = useMemo(() => dibujarPlano(datos), [datos]);
@@ -238,12 +239,14 @@ export function Mapa({ datos }: { datos: Datos }) {
           </span>
         )}
       </div>
-      <div className={dron ? 'botones en-dron' : 'botones'}>
+      <div className={dron || coche ? 'botones en-dron' : 'botones'}>
         {boton(
-          aereo || dron ? 'andar' : 'aerea',
-          aereo || dron ? `Bajar a la calle${atajo(dron ? 'F' : 'V')}` : `Vista aérea${atajo('V')}`,
+          aereo || dron || coche ? 'andar' : 'aerea',
+          aereo || dron || coche
+            ? `Bajar a la calle${atajo(dron ? 'F' : coche ? 'K' : 'V')}`
+            : `Vista aérea${atajo('V')}`,
           () => {
-            if (aereo || dron) volverALaCalle();
+            if (aereo || dron || coche) volverALaCalle();
             else alternarAereo();
           },
         )}
@@ -256,7 +259,7 @@ export function Mapa({ datos }: { datos: Datos }) {
           },
           'boton-ajustes',
         )}
-        {dron &&
+        {(dron || coche) &&
           boton('reiniciar', `Reiniciar${atajo('R')}`, (e) => {
             entrada.reiniciar = true;
             if (e.detail) e.currentTarget.blur();

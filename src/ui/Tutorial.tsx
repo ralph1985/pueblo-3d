@@ -30,7 +30,7 @@ const GIRO = 0.5,
 export default function Tutorial() {
   const activo = useUi((u) => u.tutorial),
     dentro = useUi((u) => u.dentro);
-  const tapado = useUi((u) => u.mapa || u.panel || u.nota || u.dron);
+  const tapado = useUi((u) => u.mapa || u.panel || u.nota || u.dron || u.coche);
   // Con la brújula o el GPS, la vista o la posición cambian solas: no cuentan como hechas.
   const solo = useUi((u) => u.guiado || u.brujula === 'activa' || u.brujula === 'sin-norte');
   const tarjeta = useRef<HTMLElement>(null);
