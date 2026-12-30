@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
-import { instalarFixture } from './fixture';
+import { instalarFixture, norte } from './fixture';
 import { hardware, pending, scene } from './settings';
 
 test.use({
@@ -252,12 +252,15 @@ test('la copia que se envía se reduce y la original sigue entera', async ({ bro
 });
 
 test('desde la tercera foto de una casa se avisa, y al llegar a quince sin enviar se recuerda', async ({ browser }) => {
-  const { context, page } = await movil(browser, TODO, { permissions: ['camera'] });
+  const { context, page } = await movil(browser, TODO, {
+    permissions: ['camera', 'accelerometer', 'gyroscope', 'magnetometer'],
+  });
   try {
     await sembrar(page, Array(12).fill(0));
     await page.getByRole('button', { name: 'Empezar' }).tap();
     const aviso = page.getByRole('status', { name: 'Fotos' }),
       disparo = page.getByRole('button', { name: 'Hacer foto' });
+    await norte(page);
     await expect(page.locator('.campo-casa p')).toContainText('muro-prueba');
     for (let n = 13; n <= 14; n++) {
       await disparo.tap();
