@@ -266,10 +266,15 @@ export default function Campo({
   const disparar = async (respuesta?: string) => {
     const v = video.current;
     if (!escena || !v?.videoWidth || ocupado || pendiente) return;
+    const casa = getCasa(),
+      lectura = entrada.lecturaGps,
+      fiable = rumboFiable();
+    if (!respuesta && !fiable && !casa.tocada) {
+      setAviso('Antes de la foto, toca la casa en la maqueta.');
+      return;
+    }
     setOcupado(true);
     setAviso('Guardando…');
-    const casa = getCasa(),
-      lectura = entrada.lecturaGps;
     // Los datos se toman en el mismo instante que la imagen, antes de comprimirla.
     const ficha = crearFicha({
       municipio,
@@ -278,18 +283,21 @@ export default function Campo({
       alto: v.videoHeight,
       nota: nota ?? '',
       // `delante` puede ser de justo antes de apagarse la brújula.
-      parte: respuesta ? undefined : (casa.tocada ?? (rumboFiable() ? casa.delante : undefined)),
+      parte: respuesta ? undefined : (casa.tocada ?? (fiable ? casa.delante : undefined)),
       tocada: !!casa.tocada,
       respuesta,
       gps: lectura && { ...lectura },
       posicion: [entrada.x, entrada.z],
       yaw: entrada.yaw,
-      ajuste: rumboFiable() ? ajusteBrujula() : null,
+      ajuste: fiable ? ajusteBrujula() : null,
       inclinacion: entrada.pitch,
       altura: OJOS + entrada.altura,
     });
     try {
-      await guardar(ficha, await capturar(v));
+      const jpeg = await capturar(v);
+      // Sin rumbo no se sabe si la siguiente es de la misma casa: cada foto pide su toque.
+      if (!respuesta && !fiable && getCasa().tocada === casa.tocada) setCasa({ tocada: undefined });
+      await guardar(ficha, jpeg);
       setNota(null);
       setCasa({ fotoDe: undefined });
     } catch {
