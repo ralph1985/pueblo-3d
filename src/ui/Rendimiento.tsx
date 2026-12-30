@@ -34,7 +34,9 @@ export default function Rendimiento() {
     setCopiado('');
     setResta(SEGUNDOS);
     const duraciones: number[] = [];
-    const modo = () => (getUi().dron ? 'dron' : entrada.aereo ? 'aérea' : 'a pie') + (getUi().mapa ? ' con plano' : '');
+    const modo = () =>
+      (getUi().coche ? 'coche' : getUi().dron ? 'dron' : entrada.aereo ? 'aérea' : 'a pie') +
+      (getUi().mapa ? ' con plano' : '');
     const inicio = { modo: modo(), x: Math.round(entrada.x), z: Math.round(entrada.z) };
     let f = 0,
       previo = 0,

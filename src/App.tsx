@@ -13,6 +13,7 @@ import { cargarModeloEdificio } from './modelos/modelo';
 import { cargarInventario } from './inventario';
 import { Mapa } from './ui/Mapa';
 import MarcadorDron from './ui/Dron';
+import MarcadorCoche from './ui/Coche';
 import Ajustes from './ui/Ajustes';
 import Avisos from './ui/Avisos';
 import RatonEscritorio from './ui/RatonEscritorio';
@@ -226,8 +227,10 @@ function Perdido() {
 
 function Vuelo() {
   const dron = useUi((u) => u.dron),
+    coche = useUi((u) => u.coche),
     dentro = useUi((u) => u.dentro);
-  return dron && dentro ? <MarcadorDron /> : null;
+  if (!dentro) return null;
+  return dron ? <MarcadorDron /> : coche ? <MarcadorCoche /> : null;
 }
 
 function Rotulo() {
