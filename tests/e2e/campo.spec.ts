@@ -207,6 +207,8 @@ test('sin cámara o sin espacio se avisa y la maqueta sigue', async ({ browser }
       };
       (window as any).__llenar(true);
     });
+    await norte(page);
+    await expect(casa(page)).toContainText('muro-prueba');
     await page.getByRole('button', { name: 'Hacer foto' }).tap();
     await expect(page.getByRole('alertdialog')).toContainText('La foto no se ha guardado');
     await page.evaluate(() => (window as any).__llenar(false));
@@ -273,8 +275,11 @@ test('sin rumbo fiable ninguna casa se elige sola, pero se puede tocar', async (
     await page.waitForTimeout(1500);
     await expect(casa(page)).not.toContainText('muro-prueba');
     const disparo = page.getByRole('button', { name: 'Hacer foto' });
+    // Sin casa tocada no hay foto: se dice qué falta.
+    const avisos = page.getByRole('status', { name: 'Fotos' });
     await disparo.tap();
-    await expect(page.getByRole('button', { name: 'Enviar · 1' })).toBeVisible();
+    await expect(avisos).toContainText('toca la casa en la maqueta');
+    await expect(page.getByRole('button', { name: 'Enviar · 0' })).toBeVisible();
 
     // Un giro a mano no vale como rumbo: después la persona puede girar sin que la vista lo sepa.
     const c = (await page.locator('.campo-maqueta').boundingBox())!;
@@ -297,9 +302,13 @@ test('sin rumbo fiable ninguna casa se elige sola, pero se puede tocar', async (
     await expect(casa(page)).toContainText('elegida');
     await expect(casa(page)).toContainText('La maqueta no sigue a tu móvil');
     await disparo.tap();
-    await expect(page.getByRole('button', { name: 'Enviar · 2' })).toBeVisible();
-    await page.getByRole('button', { name: 'Volver a automática' }).tap();
+    await expect(page.getByRole('button', { name: 'Enviar · 1' })).toBeVisible();
+
+    // La foto suelta la casa: la siguiente pide otro toque y no hereda la anterior.
     await expect(casa(page)).not.toContainText('muro-prueba');
+    await disparo.tap();
+    await expect(avisos).toContainText('toca la casa en la maqueta');
+    await expect(page.getByRole('button', { name: 'Enviar · 1' })).toBeVisible();
 
     // Con lecturas sin norte la maqueta gira con el móvil, pero no se sabe hacia dónde.
     await page.getByRole('button', { name: 'Reintentar brújula' }).tap();
@@ -320,12 +329,15 @@ test('sin rumbo fiable ninguna casa se elige sola, pero se puede tocar', async (
     await page.getByRole('button', { name: 'Brújula', exact: true }).tap();
     await expect(casa(page)).not.toContainText('muro-prueba');
     await disparo.tap();
-    await expect(page.getByRole('button', { name: 'Enviar · 3' })).toBeVisible();
+    await expect(avisos).toContainText('toca la casa en la maqueta');
+    await page.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2 - 5);
+    await expect(casa(page)).toContainText('elegida');
+    await disparo.tap();
+    await expect(page.getByRole('button', { name: 'Enviar · 2' })).toBeVisible();
 
-    // En el móvil solo lleva casa la foto en la que se tocó.
-    await page.getByRole('button', { name: 'Enviar · 3' }).tap();
-    await expect(page.getByRole('button', { name: 'Borrar la foto de sin casa' })).toHaveCount(2);
-    await expect(page.getByRole('button', { name: 'Borrar la foto de muro-prueba' })).toHaveCount(1);
+    // Todas las fotos llevan la casa que se tocó.
+    await page.getByRole('button', { name: 'Enviar · 2' }).tap();
+    await expect(page.getByRole('button', { name: 'Borrar la foto de muro-prueba' })).toHaveCount(2);
     expect(errores).toEqual([]);
   } finally {
     await context.close();
@@ -341,6 +353,10 @@ test('la casa elegida a mano se suelta al alejarse', async ({ browser }) => {
     await expect(casa(page)).toContainText('automática');
     const c = (await page.locator('.campo-maqueta').boundingBox())!;
     await page.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2 - 5);
+    await expect(casa(page)).toContainText('elegida');
+    // Con brújula, la foto no la suelta: se pueden hacer varias seguidas.
+    await page.getByRole('button', { name: 'Hacer foto' }).tap();
+    await expect(page.getByRole('status', { name: 'Fotos' })).toContainText('Foto guardada');
     await expect(casa(page)).toContainText('elegida');
     // Unos 25 m más allá ya es otra casa.
     await context.setGeolocation({ latitude: 40, longitude: -1.9997, accuracy: 8 });
