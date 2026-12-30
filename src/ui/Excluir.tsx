@@ -11,6 +11,7 @@ import { colorTema } from './colorTema';
 import { centro, mailtoPeticion, peticion, vecina } from '../exclusion';
 import { edificioEn } from '../notas';
 import './excluir.css';
+import { discardTapClick } from './tap-click';
 
 /** Metros a cada lado de la casa elegida que enseña el croquis. */
 const RADIO = 35;
@@ -100,6 +101,7 @@ export default function Excluir({ datos, municipio }: { datos: Datos; municipio:
       const lienzo = document.querySelector('canvas[data-engine]');
       if (!q || q.id !== e.pointerId || q.movido || !lienzo) return;
       const r = lienzo.getBoundingClientRect();
+      discardTapClick();
       elegir(
         mirada.leer?.(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2).edificio,
       );

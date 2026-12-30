@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { centrarBrujula, entrada, mirada } from '../entrada';
+import { centrarBrujula, entrada, mirada, rumboFiable } from '../entrada';
 import type { Datos } from '../datos';
 import type { Pueblo } from '../mundo/ensamblar';
+import { discardTapClick } from '../ui/tap-click';
 import { crearCorrector } from './desvio';
 import { getCasa, setCasa } from './estado';
 import { largoInicial, muroEn, puntoDe } from './muros';
@@ -12,7 +13,7 @@ const SOLTAR = 12;
 export type Escena = { datos: Datos; pueblo: Pueblo };
 
 /**
- * Corrige la posición y averigua la casa que se tiene delante. Un toque en la maqueta elige otra.
+ * Corrige la posición y, si el rumbo es fiable, averigua la casa que se tiene delante. Un toque en la maqueta elige otra.
  */
 export function useMaqueta(escena: Escena | undefined, activo: boolean) {
   const mando = useRef({ tocando: false });
@@ -42,7 +43,8 @@ export function useMaqueta(escena: Escena | undefined, activo: boolean) {
     const mirar = () => {
       if (getCasa().tocada && Math.hypot(entrada.x - elegidaEn.x, entrada.z - elegidaEn.z) > SOLTAR)
         setCasa({ tocada: undefined });
-      if (!document.hidden && !getCasa().tocada) setCasa({ delante: mirada.leer?.().edificio });
+      if (!document.hidden && !getCasa().tocada)
+        setCasa({ delante: rumboFiable() ? mirada.leer?.().edificio : undefined });
     };
     const reloj = setInterval(mirar, 400);
     // La capa táctil tapa el lienzo: el toque se reconoce aquí, y solo si no llega a ser un arrastre.
@@ -60,6 +62,7 @@ export function useMaqueta(escena: Escena | undefined, activo: boolean) {
       if (!r || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
       const visto = mirada.leer?.(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
       if (!visto?.punto) return;
+      discardTapClick();
       let [x, , z] = visto.punto;
       const enMuro = getCasa().modo === 'muro';
       if (getCasa().fotoDe) return;
