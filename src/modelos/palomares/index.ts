@@ -34,7 +34,7 @@ export const inmuebles: { ficha: FichaModelo; piezas: string[] }[] = [
 
 const modelo: ModeloMunicipal = {
   // Muros generados que no existen, señalados por Rafa en el modo campo (docs/municipios/palomares.md).
-  sinTapias: sinTapias.map(poligono => ({ poligono, origen: REFERENCIA })),
+  sinTapias: sinTapias.map((poligono) => ({ poligono, origen: REFERENCIA })),
   elementos: { complejo: entornoPlaza, plazaCoso, ayuntamiento: fachadaAyuntamiento },
   edificios: {
     [PLAZA_TOROS]: plazaToros,

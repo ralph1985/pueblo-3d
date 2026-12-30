@@ -20,7 +20,7 @@ export function dibujar(m: Malla, datos: Datos, edificio: Edificio, id: string) 
   const aEscena = transformarEscena(ficha.origen, datos.origen);
   const puntos = pares(edificio.p).map(([x, z]) => aReferencia([x, 0, z]));
   const { x0, z0, x1, z1 } = caja(puntos.flatMap(([x, , z]) => [x, z]));
-  if ([x0, z0, x1, z1].some((v, i) => Math.abs(v - LIMITES[id][i]) > .8)) return false as const;
+  if ([x0, z0, x1, z1].some((v, i) => Math.abs(v - LIMITES[id][i]) > 0.8)) return false as const;
 
   const planta = puntos.map(([x, , z]) => local(x, z));
   const desfase = aReferencia([0, 0, 0])[1];
@@ -44,4 +44,3 @@ export function dibujar(m: Malla, datos: Datos, edificio: Edificio, id: string) 
   }
   return colisiones(volumenes, aEscena);
 }
-

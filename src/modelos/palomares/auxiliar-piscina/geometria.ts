@@ -6,4 +6,4 @@ import { ficha } from './ficha';
 const { alero, cumbrera } = ficha.medidas;
 
 export const auxiliarPiscina = (m: Malla, d: Datos, e: Edificio) =>
-  ajustarCubierta(m,d,e,[336.6,187.7],alero.valor,cumbrera.valor,'#d3c3a9','#ad785f',true);
+  ajustarCubierta(m, d, e, [336.6, 187.7], alero.valor, cumbrera.valor, '#d3c3a9', '#ad785f', true);
