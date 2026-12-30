@@ -7,10 +7,11 @@ import re
 from catastro import anillos
 from fetch import RAW
 from geometria import dentro, dist_seg, limpiar_anillo, r1
+from pueblo import ruta_retoque
 
 
 
-CERRAMIENTOS = os.path.join(os.path.dirname(__file__), 'cerramientos.json')
+CERRAMIENTOS = ruta_retoque('cerramientos.json')
 TAPIA_CALLES = ('residential', 'service', 'tertiary', 'unclassified', 'living_street', 'footway', 'pedestrian')
 SIN_TAPIA = ('plaza', 'aparcamiento', 'deporte', 'piscina', 'verde', 'agua')
 

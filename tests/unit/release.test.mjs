@@ -13,7 +13,8 @@ function preparar({ id, estado = 'listo', origen = id, datos = true }) {
   mkdirSync(join(root, 'scripts'));
   mkdirSync(join(root, 'public/data'), { recursive: true });
   writeFileSync(join(root, 'config.json'), JSON.stringify({ id, nombre: id, estado }));
-  writeFileSync(join(root, 'scripts/require-release.mjs'), script('./scripts/require-release.mjs'));
+  for (const ruta of ['scripts/require-release.mjs', 'scripts/pueblo.ts'])
+    writeFileSync(join(root, ruta), script(ruta));
   if (datos) {
     writeFileSync(join(root, 'public/data/pueblo.json'), JSON.stringify({ origen: { nombre: origen } }));
     writeFileSync(join(root, 'public/data/terreno.bin'), Buffer.from([1, 2, 3]));
@@ -104,3 +105,38 @@ for (const id of ['palomares', 'belmontejo']) {
     }
   });
 }
+
+test('con PUEBLO solo se publica desde live y con los recursos de esa carpeta', (t) => {
+  const root = preparar({ id: 'common', estado: 'pendiente', datos: false });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const poner = (id, nombre = id) => {
+    mkdirSync(join(root, 'municipios', id, 'public/data'), { recursive: true });
+    writeFileSync(
+      join(root, 'municipios', id, 'config.json'),
+      JSON.stringify({ id, nombre: id, estado: 'listo', dominio: `${id}.example` }),
+    );
+    writeFileSync(join(root, 'municipios', id, 'public/data/pueblo.json'), JSON.stringify({ origen: { nombre } }));
+    writeFileSync(join(root, 'municipios', id, 'public/data/terreno.bin'), Buffer.from([1]));
+  };
+  poner('uno');
+  poner('dos', 'uno');
+  poner('tres');
+  const publicar = (extra) =>
+    ejecutar(root, 'scripts/require-release.mjs', {
+      VERCEL: '1',
+      PUEBLO: 'uno',
+      PUEBLO_DEPLOY_BRANCH: 'live',
+      VERCEL_GIT_COMMIT_REF: 'live',
+      VERCEL_PROJECT_PRODUCTION_URL: 'uno.example',
+      ...extra,
+    });
+  assertExitCode(publicar(), 0);
+  assertExitCode(publicar({ VERCEL_GIT_COMMIT_REF: 'main' }), 1);
+  assertExitCode(publicar({ PUEBLO_DEPLOY_BRANCH: 'uno' }), 1);
+  assertExitCode(publicar({ PUEBLO: 'dos', VERCEL_PROJECT_PRODUCTION_URL: 'dos.example' }), 1); // la escena es de otro pueblo
+  assertExitCode(publicar({ PUEBLO: 'tres' }), 1); // un pueblo completo en el dominio de otro
+  assertExitCode(publicar({ PUEBLO: 'tres', VERCEL_PROJECT_PRODUCTION_URL: 'tres.example' }), 0);
+  assertExitCode(publicar({ VERCEL_PROJECT_PRODUCTION_URL: undefined }), 1);
+  assertExitCode(publicar({ PUEBLO: 'cuatro' }), 1);
+  assertExitCode(publicar({ PUEBLO: '' }), 1); // la raíz no es un pueblo
+});

@@ -4,14 +4,16 @@ import sys
 import time
 import urllib.request
 
-RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEST = os.path.join(RAIZ, 'data', 'raw', 'fachadas')
+from pueblo import carpeta_pueblo
+
+CARPETA = carpeta_pueblo()
+DEST = os.path.join(CARPETA, 'data', 'raw', 'fachadas')
 URL = ('https://ovc.catastro.meh.es/OVCServWeb/OVCWcfLibres/OVCFotoFachada.svc/'
        'RecuperarFotoFachadaGet?ReferenciaCatastral={}')
 
 
 def main():
-    doc = json.load(open(os.path.join(RAIZ, 'public', 'data', 'pueblo.json')))
+    doc = json.load(open(os.path.join(CARPETA, 'public', 'data', 'pueblo.json')))
     refs = sorted({e['id'].split('_')[0] for e in doc['edificios'] if not e.get('fuente')})
     os.makedirs(DEST, exist_ok=True)
     nuevas = sin_foto = 0

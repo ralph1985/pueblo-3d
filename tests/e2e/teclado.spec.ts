@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { escenaPrueba, instalarFixture } from './fixture';
-import { pending, scene } from './settings';
+import { escenaReal, pending, scene } from './settings';
 
 const { origen } = pending
   ? escenaPrueba
-  : (JSON.parse(readFileSync('public/data/pueblo.json', 'utf8')) as { origen: { lat: number; lon: number } });
+  : (JSON.parse(readFileSync(escenaReal, 'utf8')) as { origen: { lat: number; lon: number } });
 
 async function abrir(page: Page, params = 'go') {
   // Con permiso concedido, el modo GPS queda activo hasta que se apague.

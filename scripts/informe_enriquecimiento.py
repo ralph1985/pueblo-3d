@@ -6,6 +6,8 @@ from pathlib import Path
 import re
 import subprocess
 
+from pueblo import carpeta_pueblo
+
 ATRIBUTOS = {
     "altura":"Alturas de alero", "plantas":"Número de plantas", "colorCubierta":"Color de cubierta",
     "formaCubierta":"Forma de cubierta", "pendienteCubierta":"Pendiente de cubierta",
@@ -22,7 +24,7 @@ def main():
     for n in ("escena","inventario","informe"):
         p.add_argument(n,type=Path)
     p.add_argument("--solapamiento",type=Path)
-    p.add_argument("--config", type=Path, default=Path("config.json"))
+    p.add_argument("--config", type=Path, default=Path(carpeta_pueblo(), "config.json"))
     a = p.parse_args()
     escena = json.loads(a.escena.read_text())
     inv = json.loads(a.inventario.read_text())

@@ -1,15 +1,43 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
-import config from './config.json' with { type: 'json' };
+import { defineConfig, type Plugin } from 'vite';
 import paquete from './package.json' with { type: 'json' };
+import { carpetaPueblo, comprobarIdentidad } from './scripts/pueblo.ts';
 import { validarColaboradores } from './src/colaboradores.ts';
 import { ponerTema, validarTema } from './src/tema.ts';
 
 const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+const LICENCIAS = `${import.meta.dirname}/public/licencias/`;
+/** Con `PUEBLO`, la carpeta pública es la del pueblo: las licencias, que son comunes, se añaden aparte. */
+const licenciasComunes = (): Plugin => ({
+  name: 'licencias-comunes',
+  configureServer(server) {
+    server.middlewares.use('/licencias', (req, res, next) => {
+      const nombre = req.url?.split('?')[0].slice(1);
+      if (!nombre || !readdirSync(LICENCIAS).includes(nombre)) return next();
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.end(readFileSync(LICENCIAS + nombre));
+    });
+  },
+  generateBundle() {
+    for (const nombre of readdirSync(LICENCIAS))
+      this.emitFile({ type: 'asset', fileName: `licencias/${nombre}`, source: readFileSync(LICENCIAS + nombre) });
+  },
+});
+
 export default defineConfig(({ mode }) => {
   const prueba = mode === 'e2e';
+  const pueblo = prueba ? '' : carpetaPueblo(import.meta.dirname);
+  const rutaConfig = `${import.meta.dirname}/${pueblo}config.json`;
+  const config = JSON.parse(readFileSync(rutaConfig, 'utf8')) as {
+    id: string;
+    nombre: string;
+    estado: string;
+    descripcion: string;
+  };
+  if (pueblo) comprobarIdentidad(config);
   const municipio = prueba
     ? { id: 'fixture', nombre: 'Escena de prueba', estado: 'listo', descripcion: 'Escena sintética de pruebas' }
     : config;
@@ -37,7 +65,7 @@ export default defineConfig(({ mode }) => {
     : validarColaboradores((municipio as { colaboradores?: unknown }).colaboradores ?? []);
   return {
     base: './',
-    publicDir: prueba ? false : 'public',
+    publicDir: prueba ? false : `${pueblo}public`,
     define: {
       __VERSION__: JSON.stringify(paquete.version),
       __COLABORADORES__: JSON.stringify(colaboradores),
@@ -55,6 +83,13 @@ export default defineConfig(({ mode }) => {
       react(),
       {
         name: 'municipio-metadata',
+        // Tema, créditos y textos salen de aquí: al editarlo en desarrollo se arranca de nuevo.
+        configureServer(server) {
+          server.watcher.add(rutaConfig);
+          server.watcher.on('change', (ruta) => {
+            if (ruta === rutaConfig) void server.restart();
+          });
+        },
         transformIndexHtml: (html) => {
           const pagina = html
             .replace('__PUEBLO_TITLE__', () => escapeHtml(titulo))
@@ -62,6 +97,7 @@ export default defineConfig(({ mode }) => {
           return tema ? ponerTema(pagina, tema) : pagina;
         },
       },
+      pueblo ? licenciasComunes() : null,
     ],
     build: {
       chunkSizeWarningLimit: 1500,

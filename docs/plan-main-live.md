@@ -1,6 +1,6 @@
 # Plan: de una rama por pueblo a `main` y `live`
 
-**Estado:** aprobado por Rafa el 2026-12-30; fase 1 en curso
+**Estado:** aprobado por Rafa el 2026-12-30; fase 1 hecha (PR #156), fase 2 en curso
 
 ## Por qué
 
@@ -72,7 +72,7 @@ En cada pueblo, con el build de la rama antigua y el nuevo hechos desde el mismo
 En cada proyecto, primero Belmontejo y después Palomares:
 
 1. Añadir la variable `PUEBLO` con el identificador del pueblo.
-2. Cambiar la rama de producción a `live`.
+2. Cambiar la rama de producción y la variable `PUEBLO_DEPLOY_BRANCH` a `live`.
 3. Sustituir el Ignored Build Step por el nuevo, que solo deja construir desde `live`.
 
 `scripts/require-release.mjs` seguirá deteniendo el build si el pueblo, la rama o los datos no encajan.
@@ -81,15 +81,16 @@ En cada proyecto, primero Belmontejo y después Palomares:
 
 | Riesgo | Cómo se evita |
 | --- | --- |
-| Publicar un pueblo en el dominio del otro | El build comprueba `PUEBLO`, la rama y el nombre de la escena; un pueblo cada vez |
+| Publicar un pueblo en el dominio del otro | El build compara el `dominio` declarado por el pueblo con el del proyecto, que lo pone Vercel, además de la rama y la escena; un pueblo cada vez |
 | Vercel intenta desplegar durante la mudanza | `vercel.json` solo habilita `live` cuando llega la fase 4 |
 | Un error del motor afecta a los dos pueblos a la vez | Ya ocurre hoy al llevar `common` a ambos; las pruebas corren con las dos escenas |
 | Cambios sin publicar que se cuelan en un lote | «Sin publicar» se enseña a Rafa antes de cada publicación |
-| El modelo de un pueblo acaba en el paquete del otro | El build incluye solo el modelo de `PUEBLO` |
+| El modelo de un pueblo acaba en el paquete del otro | Va en un archivo aparte que solo pide la web de su pueblo; el sobrante no se descarga |
 | Enlaces y ramas abiertas que apuntan a `common` | Se revisan antes del cambio de nombre, que va el último |
 
 ## Por comprobar
 
+- Que `VERCEL_PROJECT_PRODUCTION_URL` llega con el dominio propio en los dos proyectos. Si no, el build se detiene sin publicar.
 - Que las reglas de GitHub permiten avanzar `live` por fast-forward exigiendo `quality` en ese commit.
 - Que Vercel conserva los despliegues anteriores al cambiar la rama de producción, para poder restaurarlos.
 - El tiempo real de la CI repartida.

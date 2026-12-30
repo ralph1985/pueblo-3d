@@ -13,12 +13,14 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
 from atomic_write import escribir_atomico
+from pueblo import carpeta_pueblo
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RAW = os.path.join(RAIZ, 'data', 'raw')
+CARPETA = carpeta_pueblo(RAIZ)
+RAW = os.path.join(CARPETA, 'data', 'raw')
 UA = 'pueblo3d/0.1'
 
-with open(os.path.join(RAIZ, 'config.json'), encoding='utf-8') as f:
+with open(os.path.join(CARPETA, 'config.json'), encoding='utf-8') as f:
     CONFIG = json.load(f)
 S, N, W, E = (CONFIG.get('casco', {}).get(k) for k in ('sur', 'norte', 'oeste', 'este'))
 MS, MN, MW, ME = (CONFIG.get('entorno', {}).get(k) for k in ('sur', 'norte', 'oeste', 'este'))

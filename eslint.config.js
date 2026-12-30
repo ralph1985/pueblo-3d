@@ -13,6 +13,7 @@ export default defineConfig(
     'capturas/',
     'public/',
     'data/',
+    'municipios/',
     'playwright-report/',
     'test-results/',
     '.venv/',

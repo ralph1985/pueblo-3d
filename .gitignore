@@ -2,6 +2,7 @@
 node_modules
 dist/
 data/raw/
+municipios/*/data/raw/
 .venv/
 __pycache__/
 *.tsbuildinfo

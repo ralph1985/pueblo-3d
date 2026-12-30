@@ -8,11 +8,8 @@ import math
 import os
 import sys
 
-RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RAW = os.path.join(RAIZ, 'data', 'raw')
-OUT = os.path.join(RAIZ, 'public', 'data')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fetch import S, N, W, E, MS, MN, MW, ME, CONFIG, verificar_descargas
+from fetch import CARPETA, RAW, S, N, W, E, MS, MN, MW, ME, CONFIG, verificar_descargas
 from terreno_binario import empaquetar_cotas
 from atomic_write import escribir_atomico
 from geometria import (r1, area, centroide, dentro, dist_seg, recortar_linea, simplificar,
@@ -28,6 +25,8 @@ from fichas_fachada import (FICHAS, CALLE, gps_foto, en_edificio, frente_foto, a
                             fachadas)
 from muros import CERRAMIENTOS, TAPIA_CALLES, SIN_TAPIA, cerramientos, retocar_cerramientos, tapias
 from capas import clasificar_osm, completar_pois
+
+OUT = os.path.join(CARPETA, 'public', 'data')
 from documento import MOBILIARIO, montar_documento, imprimir_resumen
 
 

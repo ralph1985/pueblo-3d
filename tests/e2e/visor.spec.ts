@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { devices, expect, test, type Page } from '@playwright/test';
 import { escenaPrueba, instalarFixture, ROTULO_BORDE } from './fixture';
-import { hardware, municipio, pending, preview, scene } from './settings';
+import { escenaReal, hardware, municipio, pending, preview, scene } from './settings';
 
 type Point = { x: number; z: number };
 type Geometry = { id: string; p: number[] };
@@ -66,7 +66,7 @@ async function cargar(page: Page, params = '') {
 
 function colision() {
   if (pending) return { start: { x: 0, z: -2.2 }, hit: { x: 0, z: -5 }, edificios: escenaPrueba.edificios };
-  const doc = JSON.parse(readFileSync('public/data/pueblo.json', 'utf8')) as { edificios: Geometry[]; inicio: Point };
+  const doc = JSON.parse(readFileSync(escenaReal, 'utf8')) as { edificios: Geometry[]; inicio: Point };
   const edges: { start: Point; hit: Point }[] = [];
   for (const e of doc.edificios) {
     for (let i = 0; i < e.p.length; i += 2) {
@@ -257,7 +257,7 @@ test('WebGL 2 y gestos con iPhone emulado', async ({ browser }) => {
 test('modo GPS: sigue la ubicación, avisa fuera del escenario y se apaga', async ({ page, context }) => {
   const { origen } = pending
     ? { origen: { lat: 40, lon: -2 } }
-    : (JSON.parse(readFileSync('public/data/pueblo.json', 'utf8')) as { origen: { lat: number; lon: number } });
+    : (JSON.parse(readFileSync(escenaReal, 'utf8')) as { origen: { lat: number; lon: number } });
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: origen.lat, longitude: origen.lon, accuracy: 8 });
   // Lejos del origen, para que la llegada por GPS se distinga de la salida.

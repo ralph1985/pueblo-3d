@@ -7,11 +7,12 @@ from PIL import Image
 
 from fetch import RAW
 from geometria import area, dentro, dist_seg, r1
+from pueblo import ruta_retoque
 
 
 
-FICHAS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fachadas.json')
-CALLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'calle.json')
+FICHAS = ruta_retoque('fachadas.json')
+CALLE = ruta_retoque('calle.json')
 
 
 def gps_foto(ruta):

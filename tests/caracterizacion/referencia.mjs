@@ -31,7 +31,7 @@ function revision(cwd) {
     const git = (...a) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     // Las rutas vigiladas son relativas a la raíz, no a la carpeta de la referencia.
     const raiz = git('rev-parse', '--show-toplevel');
-    const cambios = git('-C', raiz, 'status', '--porcelain', '--', 'src', 'config.json', 'public/data');
+    const cambios = git('-C', raiz, 'status', '--porcelain', '--', 'src', 'config.json', 'public/data', 'municipios');
     return { sha: git('rev-parse', 'HEAD'), conCambios: cambios !== '' };
   } catch {
     return null;
