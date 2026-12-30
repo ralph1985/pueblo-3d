@@ -53,7 +53,14 @@ for (const id of ['palomares', 'belmontejo']) {
 
     assertExitCode(ejecutar(root, 'scripts/require-release.mjs', base), 0);
     assertExitCode(ejecutar(root, 'scripts/require-release.mjs', { ...base, VERCEL_GIT_COMMIT_REF: 'main' }), 1);
-    assertExitCode(ejecutar(root, 'scripts/require-release.mjs', { ...base, VERCEL_GIT_COMMIT_REF: id, PUEBLO_DEPLOY_BRANCH: id === 'palomares' ? 'belmontejo' : 'palomares' }), 1);
+    assertExitCode(
+      ejecutar(root, 'scripts/require-release.mjs', {
+        ...base,
+        VERCEL_GIT_COMMIT_REF: id,
+        PUEBLO_DEPLOY_BRANCH: id === 'palomares' ? 'belmontejo' : 'palomares',
+      }),
+      1,
+    );
     assertExitCode(ejecutar(root, 'scripts/require-release.mjs', { VERCEL: '1', VERCEL_GIT_COMMIT_REF: id }), 1);
 
     const wrongIdentity = preparar({ id, origen: 'otro-municipio' });
@@ -78,7 +85,14 @@ for (const id of ['palomares', 'belmontejo']) {
 
     assertExitCode(simularFiltro(root, build), 1);
     assertExitCode(simularFiltro(root, { ...build, VERCEL_GIT_COMMIT_REF: 'common' }), 0);
-    assertExitCode(simularFiltro(root, { ...build, VERCEL_GIT_COMMIT_REF: id === 'palomares' ? 'belmontejo' : 'palomares', PUEBLO_DEPLOY_BRANCH: id }), 0);
+    assertExitCode(
+      simularFiltro(root, {
+        ...build,
+        VERCEL_GIT_COMMIT_REF: id === 'palomares' ? 'belmontejo' : 'palomares',
+        PUEBLO_DEPLOY_BRANCH: id,
+      }),
+      0,
+    );
     assertExitCode(simularFiltro(root, { VERCEL_GIT_COMMIT_REF: id }), 0);
 
     const pending = preparar({ id, estado: 'pendiente' });

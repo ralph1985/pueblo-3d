@@ -14,9 +14,14 @@ function comprobar(puntos, ancho, alto, maximo) {
   const cajas = rotulos.map((r, i) => caja(puntos[i], r));
   cajas.forEach((c, i) => {
     assert.ok(c[0] >= 0 && c[1] >= 0 && c[2] <= ancho && c[3] <= alto, `el rótulo ${i} sale del plano`);
-    puntos.forEach((p, j) => assert.ok(!cruzan(c, [p.x - 3.5, p.y - 3.5, p.x + 3.5, p.y + 3.5]), `el rótulo ${i} tapa el punto ${j}`));
+    puntos.forEach((p, j) =>
+      assert.ok(!cruzan(c, [p.x - 3.5, p.y - 3.5, p.x + 3.5, p.y + 3.5]), `el rótulo ${i} tapa el punto ${j}`),
+    );
     cajas.slice(i + 1).forEach((o, j) => assert.ok(!cruzan(c, o), `se solapan ${i} y ${i + 1 + j}`));
-    assert.ok(distancia(puntos[i], rotulos[i]) <= maximo, `el rótulo ${i} queda a ${distancia(puntos[i], rotulos[i])} px`);
+    assert.ok(
+      distancia(puntos[i], rotulos[i]) <= maximo,
+      `el rótulo ${i} queda a ${distancia(puntos[i], rotulos[i])} px`,
+    );
   });
   return rotulos;
 }
@@ -28,8 +33,11 @@ test('un punto aislado lleva el rótulo encima y centrado', () => {
 test('cinco puntos juntos conservan cerca sus rótulos en cualquier orden', () => {
   // Disposición de una zona deportiva densa junto al borde derecho del plano.
   const puntos = [
-    { x: 716, y: 480, ancho: 91 }, { x: 687, y: 452, ancho: 123 }, { x: 742, y: 494, ancho: 52 },
-    { x: 732, y: 496, ancho: 91 }, { x: 730, y: 458, ancho: 114 },
+    { x: 716, y: 480, ancho: 91 },
+    { x: 687, y: 452, ancho: 123 },
+    { x: 742, y: 494, ancho: 52 },
+    { x: 732, y: 496, ancho: 91 },
+    { x: 730, y: 458, ancho: 114 },
   ];
   for (let giro = 0; giro < puntos.length; giro++) {
     const orden = [...puntos.slice(giro), ...puntos.slice(0, giro)];
@@ -39,13 +47,25 @@ test('cinco puntos juntos conservan cerca sus rótulos en cualquier orden', () =
 });
 
 test('los rótulos de las esquinas quedan dentro del plano', () => {
-  comprobar([
-    { x: 2, y: 2, ancho: 120 }, { x: 298, y: 2, ancho: 120 }, { x: 2, y: 198, ancho: 120 }, { x: 298, y: 198, ancho: 120 },
-  ], 300, 200, 20);
+  comprobar(
+    [
+      { x: 2, y: 2, ancho: 120 },
+      { x: 298, y: 2, ancho: 120 },
+      { x: 2, y: 198, ancho: 120 },
+      { x: 298, y: 198, ancho: 120 },
+    ],
+    300,
+    200,
+    20,
+  );
 });
 
 test('sin hueco libre devuelve igualmente una posición finita para cada punto', () => {
-  const rotulos = colocarRotulos(Array.from({ length: 30 }, () => ({ x: 20, y: 15, ancho: 32 })), 40, 30);
+  const rotulos = colocarRotulos(
+    Array.from({ length: 30 }, () => ({ x: 20, y: 15, ancho: 32 })),
+    40,
+    30,
+  );
   assert.equal(rotulos.length, 30);
   assert.ok(rotulos.every((r) => Number.isFinite(r.x) && Number.isFinite(r.y)));
 });

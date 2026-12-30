@@ -7,14 +7,21 @@ export type Dron = { pos: Vector3; vel: Vector3; q: Quaternion };
 
 export const GRAVEDAD = 9.81;
 const EMPUJE_MAX = 4.5; // en múltiplos del peso
-const ROZ_LINEAL = 0.15, ROZ_CUADRATICO = 0.025;
-const GIRO = (600 * Math.PI) / 180, GIRO_GUINADA = (300 * Math.PI) / 180;
+const ROZ_LINEAL = 0.15,
+  ROZ_CUADRATICO = 0.025;
+const GIRO = (600 * Math.PI) / 180,
+  GIRO_GUINADA = (300 * Math.PI) / 180;
 /** Guiñada a palanca llena en nivelado; un dron de cámara en modo normal ronda los 100°/s. */
 const GIRO_NIVELADO = (120 * Math.PI) / 180;
 const INCLINACION_MAX = (50 * Math.PI) / 180;
 
-const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
-const arriba = new Vector3(), acel = new Vector3(), dq = new Quaternion(), objetivo = new Quaternion();
+const X = new Vector3(1, 0, 0),
+  Y = new Vector3(0, 1, 0),
+  Z = new Vector3(0, 0, 1);
+const arriba = new Vector3(),
+  acel = new Vector3(),
+  dq = new Quaternion(),
+  objetivo = new Quaternion();
 const euler = new Euler(0, 0, 0, 'YXZ');
 
 export function crearDron(x: number, y: number, z: number, rumbo: number): Dron {
@@ -27,7 +34,8 @@ export function rumbo(q: Quaternion, previo: number): number {
   return Math.abs(euler.x) > 1.4 ? previo : euler.y;
 }
 
-const girarLocal = (q: Quaternion, eje: Vector3, angulo: number) => q.multiply(dq.setFromAxisAngle(eje, angulo)).normalize();
+const girarLocal = (q: Quaternion, eje: Vector3, angulo: number) =>
+  q.multiply(dq.setFromAxisAngle(eje, angulo)).normalize();
 
 /** Giro directo en ejes del dron: usado por el ratón en acro. Positivo: morro arriba, alabeo a la derecha. */
 export function inclinar(d: Dron, cabeceo: number, alabeo: number) {
@@ -43,7 +51,8 @@ export function paso(d: Dron, p: Palancas, modo: ModoVuelo, dt: number) {
   } else {
     // La guiñada se aplica entera; el suavizado es solo para la inclinación.
     d.q.premultiply(dq.setFromAxisAngle(Y, -p.guinada * GIRO_NIVELADO * dt));
-    const actual = rumbo(d.q, NaN), yaw = Number.isNaN(actual) ? 0 : actual;
+    const actual = rumbo(d.q, NaN),
+      yaw = Number.isNaN(actual) ? 0 : actual;
     objetivo.setFromEuler(euler.set(-p.cabeceo * INCLINACION_MAX, yaw, -p.alabeo * INCLINACION_MAX, 'YXZ'));
     d.q.slerp(objetivo, 1 - Math.exp(-dt * 9));
     // El arco del suavizado también mueve el rumbo: se le devuelve.

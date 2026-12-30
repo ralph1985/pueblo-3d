@@ -10,6 +10,7 @@ from unittest.mock import patch
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'scripts'))
 try:
     import build
+    import muros
 except ImportError:  # sin las dependencias GIS
     build = None
 
@@ -26,7 +27,7 @@ class RetoqueDeCampo(unittest.TestCase):
             with open(ruta, 'w') as f:
                 # retoque([6, 0, 14, 0])
                 json.dump([{'en': [10, 0], 'r': 4, 'quitar': True}], f)
-            with patch.object(build, 'CERRAMIENTOS', ruta):
+            with patch.object(muros, 'CERRAMIENTOS', ruta):
                 tapias, _ = build.retocar_cerramientos([[0, 0, 20, 0], [0, 1, 20, 1]], [])
         self.assertIn([0, 1, 20, 1], tapias)
         self.assertAlmostEqual(sum(map(largo, tapias)), 32, delta=1.6)

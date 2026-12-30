@@ -2,7 +2,7 @@ export type OrigenEscena = { lat: number; lon: number; alt: number; nombre?: str
 type Coordenada = [number, number, number];
 
 function escala({ lat }: OrigenEscena) {
-  const phi = lat * Math.PI / 180;
+  const phi = (lat * Math.PI) / 180;
   return {
     lat: 111132.92 - 559.82 * Math.cos(2 * phi) + 1.175 * Math.cos(4 * phi),
     lon: 111412.84 * Math.cos(phi) - 93.5 * Math.cos(3 * phi),
@@ -17,7 +17,8 @@ export function posicionEnEscena(origen: OrigenEscena, lat: number, lon: number)
 
 // Misma proyección local que Proy en scripts/build.py.
 export function transformarEscena(desde: OrigenEscena, hacia: OrigenEscena) {
-  const a = escala(desde), b = escala(hacia);
+  const a = escala(desde),
+    b = escala(hacia);
   const x = (desde.lon - hacia.lon) * b.lon;
   const z = (hacia.lat - desde.lat) * b.lat;
   const y = desde.alt - hacia.alt;

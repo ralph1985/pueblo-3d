@@ -22,17 +22,26 @@ export function useMaqueta(escena: Escena | undefined, activo: boolean) {
     const { paredes, libre } = escena.pueblo;
     const c = crearCorrector({ libre, mover: (x, z, dx, dz) => paredes.mover(x, z, dx, dz, 0.35) });
     corrector.current = c;
-    entrada.corregir = (gps, dt) => c.corregir(gps, {
-      tocando: mando.current.tocando, ejeX: entrada.joyX, ejeY: entrada.joyY, yaw: entrada.yaw, dt,
-      precision: entrada.lecturaGps?.precision ?? 0,
-    });
-    return () => { entrada.corregir = null; corrector.current = null; };
+    entrada.corregir = (gps, dt) =>
+      c.corregir(gps, {
+        tocando: mando.current.tocando,
+        ejeX: entrada.joyX,
+        ejeY: entrada.joyY,
+        yaw: entrada.yaw,
+        dt,
+        precision: entrada.lecturaGps?.precision ?? 0,
+      });
+    return () => {
+      entrada.corregir = null;
+      corrector.current = null;
+    };
   }, [escena]);
   useEffect(() => {
     if (!activo) return;
     let elegidaEn = { x: 0, z: 0 };
     const mirar = () => {
-      if (getCasa().tocada && Math.hypot(entrada.x - elegidaEn.x, entrada.z - elegidaEn.z) > SOLTAR) setCasa({ tocada: undefined });
+      if (getCasa().tocada && Math.hypot(entrada.x - elegidaEn.x, entrada.z - elegidaEn.z) > SOLTAR)
+        setCasa({ tocada: undefined });
       if (!document.hidden && !getCasa().tocada) setCasa({ delante: mirada.leer?.().edificio });
     };
     const reloj = setInterval(mirar, 400);
@@ -45,7 +54,8 @@ export function useMaqueta(escena: Escena | undefined, activo: boolean) {
     const arriba = (e: PointerEvent) => {
       const q = toque;
       toque = null;
-      if (!q || q.id !== e.pointerId || e.timeStamp - q.t > 600 || Math.hypot(e.clientX - q.x, e.clientY - q.y) > 9) return;
+      if (!q || q.id !== e.pointerId || e.timeStamp - q.t > 600 || Math.hypot(e.clientX - q.x, e.clientY - q.y) > 9)
+        return;
       const r = document.querySelector('.campo-maqueta')?.getBoundingClientRect();
       if (!r || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
       const visto = mirada.leer?.(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
@@ -53,14 +63,26 @@ export function useMaqueta(escena: Escena | undefined, activo: boolean) {
       let [x, , z] = visto.punto;
       const enMuro = getCasa().modo === 'muro';
       if (getCasa().fotoDe) return;
-      if (getCasa().modo === 'otro') { setCasa({ punto: { x, z } }); return; }
+      if (getCasa().modo === 'otro') {
+        setCasa({ punto: { x, z } });
+        return;
+      }
       // Tocar un muro lo elige también desde el modo casa.
       if (visto.tapia || enMuro) {
-        const tapias = escena?.datos.tapias ?? [], cerca = muroEn(tapias, x, z, visto.tapia ? 1.5 : 0.8);
+        const tapias = escena?.datos.tapias ?? [],
+          cerca = muroEn(tapias, x, z, visto.tapia ? 1.5 : 0.8);
         // Un muro ya quitado se toca en el suelo: el punto se lleva a su línea para dar con la respuesta.
         if (cerca && !visto.tapia) [x, z] = puntoDe(tapias[cerca.muro], cerca.s);
-        setCasa({ modo: 'muro', muro: cerca ? { clase: 'tapia', muro: cerca.muro, s: cerca.s, largo: largoInicial(tapias[cerca.muro]), x, z } : { clase: visto.tapia ? 'contencion' : null, x, z } });
-      } else if (visto.edificio) { elegidaEn = { x: entrada.x, z: entrada.z }; setCasa({ tocada: visto.edificio }); }
+        setCasa({
+          modo: 'muro',
+          muro: cerca
+            ? { clase: 'tapia', muro: cerca.muro, s: cerca.s, largo: largoInicial(tapias[cerca.muro]), x, z }
+            : { clase: visto.tapia ? 'contencion' : null, x, z },
+        });
+      } else if (visto.edificio) {
+        elegidaEn = { x: entrada.x, z: entrada.z };
+        setCasa({ tocada: visto.edificio });
+      }
     };
     addEventListener('pointerdown', abajo, true);
     addEventListener('pointerup', arriba, true);
@@ -70,7 +92,10 @@ export function useMaqueta(escena: Escena | undefined, activo: boolean) {
       removeEventListener('pointerup', arriba, true);
     };
   }, [activo, escena]);
-  const centrar = () => { corrector.current?.centrar(); centrarBrujula(); };
+  const centrar = () => {
+    corrector.current?.centrar();
+    centrarBrujula();
+  };
   /** Al volver a encender el GPS se parte de la lectura, sin la corrección de antes. */
   const olvidar = () => corrector.current?.centrar();
   return { mando, centrar, olvidar };

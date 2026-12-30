@@ -1,6 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { BufferGeometry, DoubleSide, type DirectionalLight, type Material, type Mesh, MeshStandardMaterial, type MeshStandardMaterialParameters } from 'three';
+import {
+  BufferGeometry,
+  DoubleSide,
+  type DirectionalLight,
+  type Material,
+  type Mesh,
+  MeshStandardMaterial,
+  type MeshStandardMaterialParameters,
+} from 'three';
 import { type Datos } from '../datos';
 import { setAjustes, useAjustes, useCalidadBaja, useEfecto } from '../ajustes';
 import { setUi, useUi } from '../entrada';
@@ -23,8 +31,11 @@ import { Hierba } from './Hierba';
 
 /** Materiales del pueblo: farolas y oclusión, y sobre ellas el aspecto de cada superficie. `liso`: sin relieve ni ruido. */
 function materialesPueblo(liso: boolean) {
-  const base = (p: MeshStandardMaterialParameters) => Object.assign(
-    new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0, ...p }), { onBeforeCompile: iluminar });
+  const base = (p: MeshStandardMaterialParameters) =>
+    Object.assign(
+      new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0, ...p }),
+      { onBeforeCompile: iluminar },
+    );
   const encima = (n: number) => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n });
   return {
     muros: materialMuros(liso),
@@ -36,14 +47,32 @@ function materialesPueblo(liso: boolean) {
   };
 }
 
-function Detalles({ trozos, sombras, estado }: { trozos: { x: number; z: number; g: BufferGeometry }[]; sombras: boolean; estado: Estado }) {
+function Detalles({
+  trozos,
+  sombras,
+  estado,
+}: {
+  trozos: { x: number; z: number; g: BufferGeometry }[];
+  sombras: boolean;
+  estado: Estado;
+}) {
   const refs = useRef<(Mesh | null)[]>([]);
-  const cerca = useCalidadBaja() ? 70 : 150, reflejos = useEfecto('reflejos');
+  const cerca = useCalidadBaja() ? 70 : 150,
+    reflejos = useEfecto('reflejos');
   const mat = useMemo(() => {
-    const m = Object.assign(new MeshStandardMaterial({
-      vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0, side: DoubleSide,
-      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-    }), { onBeforeCompile: iluminar });
+    const m = Object.assign(
+      new MeshStandardMaterial({
+        vertexColors: true,
+        flatShading: true,
+        roughness: 0.9,
+        metalness: 0,
+        side: DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      }),
+      { onBeforeCompile: iluminar },
+    );
     return reflejos ? conCristal(m, estado) : m;
   }, [estado, reflejos]);
   useEffect(() => () => mat.dispose(), [mat]);
@@ -54,39 +83,97 @@ function Detalles({ trozos, sombras, estado }: { trozos: { x: number; z: number;
       if (m) m.visible = Math.hypot(t.x - camera.position.x, t.z - camera.position.z) < lim && camera.position.y < 400;
     });
   });
-  return <>{trozos.map((t, i) => (
-    <mesh name="detalles" key={i} ref={(m) => { refs.current[i] = m; }} geometry={t.g} material={mat} castShadow={sombras} receiveShadow />
-  ))}</>;
+  return (
+    <>
+      {trozos.map((t, i) => (
+        <mesh
+          name="detalles"
+          key={i}
+          ref={(m) => {
+            refs.current[i] = m;
+          }}
+          geometry={t.g}
+          material={mat}
+          castShadow={sombras}
+          receiveShadow
+        />
+      ))}
+    </>
+  );
 }
 
 /** Una malla del pueblo partida en cuadros. */
-function Trozos({ trozos, ...resto }: { trozos: BufferGeometry[]; name: string; material: Material; castShadow?: boolean; receiveShadow?: boolean }) {
-  return <>{trozos.map((g, i) => <mesh key={i} geometry={g} {...resto} />)}</>;
+function Trozos({
+  trozos,
+  ...resto
+}: {
+  trozos: BufferGeometry[];
+  name: string;
+  material: Material;
+  castShadow?: boolean;
+  receiveShadow?: boolean;
+}) {
+  return (
+    <>
+      {trozos.map((g, i) => (
+        <mesh key={i} geometry={g} {...resto} />
+      ))}
+    </>
+  );
 }
 
 function Medidor({ montaje, tiempos }: { montaje: number; tiempos: Record<string, number> }) {
   const { gl, scene } = useThree();
   const acc = useRef({ t: 0, n: 0, peor: 0 });
-  useEffect(() => { Object.assign(window, { __escena: scene, __ajustar: setAjustes }); }, [scene]);
+  useEffect(() => {
+    Object.assign(window, { __escena: scene, __ajustar: setAjustes });
+  }, [scene]);
   useFrame((_, dt) => {
     const a = acc.current;
-    a.t += dt; a.n++; a.peor = Math.max(a.peor, dt);
+    a.t += dt;
+    a.n++;
+    a.peor = Math.max(a.peor, dt);
     if (a.t >= 2) {
-      let mallas = 0, geos = 0;
+      let mallas = 0,
+        geos = 0;
       const grupos: Record<string, number> = {};
       scene.traverse((o) => {
         const me = o as Mesh;
         if (!me.isMesh) return;
-        mallas++; if (me.visible) geos++;
-        const g = me.geometry, n = Math.min(g.drawRange.count, g.index ? g.index.count : g.attributes.position.count) / 3;
-        const inst = (me as unknown as { count?: number; isInstancedMesh?: boolean }).isInstancedMesh ? (me as unknown as { count: number }).count : 1;
-        let k = me.name, q = me.parent;
-        while (!k && q) { k = q.name; q = q.parent; }
+        mallas++;
+        if (me.visible) geos++;
+        const g = me.geometry,
+          n = Math.min(g.drawRange.count, g.index ? g.index.count : g.attributes.position.count) / 3;
+        const inst = (me as unknown as { count?: number; isInstancedMesh?: boolean }).isInstancedMesh
+          ? (me as unknown as { count: number }).count
+          : 1;
+        let k = me.name,
+          q = me.parent;
+        while (!k && q) {
+          k = q.name;
+          q = q.parent;
+        }
         k = k || (inst > 1 ? 'instancias' : 'otros');
         grupos[k] = (grupos[k] ?? 0) + Math.round(n * inst);
       });
-      Object.assign(window, { __perf: { montaje: Math.round(montaje), tiempos, fps: Math.round(a.n / a.t), peorMs: Math.round(a.peor * 1000), llamadas: gl.info.render.calls, triangulos: gl.info.render.triangles, geometrias: gl.info.memory.geometries, texturas: gl.info.memory.textures, mallas, visibles: geos, grupos } });
-      a.t = 0; a.n = 0; a.peor = 0;
+      Object.assign(window, {
+        __perf: {
+          montaje: Math.round(montaje),
+          tiempos,
+          fps: Math.round(a.n / a.t),
+          peorMs: Math.round(a.peor * 1000),
+          llamadas: gl.info.render.calls,
+          triangulos: gl.info.render.triangles,
+          geometrias: gl.info.memory.geometries,
+          texturas: gl.info.memory.textures,
+          mallas,
+          visibles: geos,
+          grupos,
+        },
+      });
+      a.t = 0;
+      a.n = 0;
+      a.peor = 0;
     }
   });
   return null;
@@ -101,12 +188,19 @@ function Arranque({ alCompilar }: { alCompilar: () => void }) {
   const n = useRef(0);
   useEffect(() => {
     let vivo = true;
-    const seguir = () => { if (vivo) alCompilar(); };
+    const seguir = () => {
+      if (vivo) alCompilar();
+    };
     const limite = setTimeout(seguir, 8000);
     gl.compileAsync(scene, camera).then(seguir, seguir);
-    return () => { vivo = false; clearTimeout(limite); };
+    return () => {
+      vivo = false;
+      clearTimeout(limite);
+    };
   }, [gl, scene, camera, alCompilar]);
-  useFrame(() => { if (++n.current === 2) setUi({ cargado: true }); });
+  useFrame(() => {
+    if (++n.current === 2) setUi({ cargado: true });
+  });
   return null;
 }
 
@@ -115,27 +209,68 @@ function Contexto() {
   const lienzo = useThree((s) => s.gl.domElement);
   useEffect(() => {
     let espera = 0;
-    const perdido = (e: Event) => { e.preventDefault(); espera = window.setTimeout(() => setUi({ perdido: true }), 1500); };
-    const vuelto = () => { clearTimeout(espera); setUi({ perdido: false }); };
-    lienzo.addEventListener('webglcontextlost', perdido); lienzo.addEventListener('webglcontextrestored', vuelto);
+    const perdido = (e: Event) => {
+      e.preventDefault();
+      espera = window.setTimeout(() => setUi({ perdido: true }), 1500);
+    };
+    const vuelto = () => {
+      clearTimeout(espera);
+      setUi({ perdido: false });
+    };
+    lienzo.addEventListener('webglcontextlost', perdido);
+    lienzo.addEventListener('webglcontextrestored', vuelto);
     return () => {
       clearTimeout(espera);
-      lienzo.removeEventListener('webglcontextlost', perdido); lienzo.removeEventListener('webglcontextrestored', vuelto);
+      lienzo.removeEventListener('webglcontextlost', perdido);
+      lienzo.removeEventListener('webglcontextrestored', vuelto);
     };
   }, [lienzo]);
   return null;
 }
 
 /** `tapias`: los muros que se ven en lugar de los del pueblo. */
-export function Mundo({ datos, pueblo, tapias = pueblo.tapias, alCompilar }: { datos: Datos; pueblo: Pueblo; tapias?: BufferGeometry[]; alCompilar: () => void }) {
+export function Mundo({
+  datos,
+  pueblo,
+  tapias = pueblo.tapias,
+  alCompilar,
+}: {
+  datos: Datos;
+  pueblo: Pueblo;
+  tapias?: BufferGeometry[];
+  alCompilar: () => void;
+}) {
   const sol = useRef<DirectionalLight>(null);
-  const { casco, entorno, edificios, detalles, urbano, mobiliario, cables, faroles, oclusion, calles, paredes, libre, obstaculos, suelo, montaje, tiempos } = pueblo;
-  const calidad = useAjustes((a) => a.calidad), relieve = useEfecto('relieve');
+  const {
+    casco,
+    entorno,
+    edificios,
+    detalles,
+    urbano,
+    mobiliario,
+    cables,
+    faroles,
+    oclusion,
+    calles,
+    paredes,
+    libre,
+    obstaculos,
+    suelo,
+    montaje,
+    tiempos,
+  } = pueblo;
+  const calidad = useAjustes((a) => a.calidad),
+    relieve = useEfecto('relieve');
   const excluir = useUi((u) => u.excluir);
   const materiales = useMemo(() => materialesPueblo(!relieve), [relieve]);
-  useEffect(() => () => { for (const m of Object.values(materiales)) m.dispose(); }, [materiales]);
+  useEffect(
+    () => () => {
+      for (const m of Object.values(materiales)) m.dispose();
+    },
+    [materiales],
+  );
   const { sombras, oclusion: conOclusion, hierba: conHierba } = useAjustes((a) => a.recorte);
-  useLayoutEffect(() => conOclusion ? aplicarOclusion(oclusion()) : undefined, [oclusion, conOclusion]);
+  useLayoutEffect(() => (conOclusion ? aplicarOclusion(oclusion()) : undefined), [oclusion, conOclusion]);
   const ambiente = useAmbiente(datos.origen);
 
   return (
@@ -153,15 +288,35 @@ export function Mundo({ datos, pueblo, tapias = pueblo.tapias, alCompilar }: { d
       <Trozos name="edificios" trozos={edificios} material={materiales.muros} castShadow receiveShadow />
       <Detalles trozos={detalles} sombras={sombras && !TACTIL} estado={ambiente} />
       <Trozos name="tapias" trozos={tapias} material={materiales.muros} castShadow receiveShadow />
-      <Trozos name="urbano" trozos={urbano} material={materiales.urbano} castShadow={sombras && !TACTIL} receiveShadow />
-      <Trozos name="mobiliario" trozos={mobiliario} material={materiales.mobiliario} castShadow={sombras && !TACTIL} receiveShadow />
+      <Trozos
+        name="urbano"
+        trozos={urbano}
+        material={materiales.urbano}
+        castShadow={sombras && !TACTIL}
+        receiveShadow
+      />
+      <Trozos
+        name="mobiliario"
+        trozos={mobiliario}
+        material={materiales.mobiliario}
+        castShadow={sombras && !TACTIL}
+        receiveShadow
+      />
       <lineSegments geometry={cables}>
         <lineBasicMaterial color="#2a2623" />
       </lineSegments>
       <Arboles datos={datos} suelo={suelo} sombras={sombras} />
       {calidad !== 'baja' && <Matas datos={datos} suelo={suelo} />}
       {conHierba && <Hierba datos={datos} suelo={suelo} />}
-      <Jugador datos={datos} suelo={suelo} paredes={paredes} libre={libre} sol={sol} haciaLuz={ambiente.haciaLuz} obstaculos={obstaculos} />
+      <Jugador
+        datos={datos}
+        suelo={suelo}
+        paredes={paredes}
+        libre={libre}
+        sol={sol}
+        haciaLuz={ambiente.haciaLuz}
+        obstaculos={obstaculos}
+      />
     </>
   );
 }

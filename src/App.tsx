@@ -40,15 +40,25 @@ export default function App() {
   const inspeccionar = URL_.get('inspector') === '1';
   const datos = escena?.datos;
   const excluir = useUi((u) => u.excluir && u.dentro);
-  const dpr = useAjustes((a) => a.recorte.dpr), sombras = useEfecto('sombras');
+  const dpr = useAjustes((a) => a.recorte.dpr),
+    sombras = useEfecto('sombras');
   useEffect(() => {
     if (__MUNICIPIO__.estado === 'listo') {
       prepararEscena(__MUNICIPIO__, URL_, {
-        datos: cargarDatos, modelo: cargarModeloEdificio, inventario: cargarInventario,
-      }).then(async (preparada) => {
-        const pueblo = await montarPorPartes((avance) => setUi({ avance }), preparada.datos, preparada.modelo, conEfecto(getAjustes(), 'oclusion'));
-        setEscena({ ...preparada, pueblo });
-      }).catch((e) => setUi({ error: String(e) }));
+        datos: cargarDatos,
+        modelo: cargarModeloEdificio,
+        inventario: cargarInventario,
+      })
+        .then(async (preparada) => {
+          const pueblo = await montarPorPartes(
+            (avance) => setUi({ avance }),
+            preparada.datos,
+            preparada.modelo,
+            conEfecto(getAjustes(), 'oclusion'),
+          );
+          setEscena({ ...preparada, pueblo });
+        })
+        .catch((e) => setUi({ error: String(e) }));
     }
   }, []);
   if (__MUNICIPIO__.estado === 'pendiente') {
@@ -63,32 +73,70 @@ export default function App() {
   }
   return (
     <>
-      {escena && <Vista>
-        <Canvas frameloop={compilado ? 'always' : 'never'} shadows={sombras ? 'percentage' : false} dpr={[1, dpr]}
-          camera={{ fov: TACTIL ? 72 : 68, near: 0.1, far: 9000 }}
-          // El suavizado de bordes se decide al crear el lienzo: cambiar la calidad después no lo toca.
-          gl={{ antialias: getAjustes().calidad !== 'baja', powerPreference: 'high-performance', toneMapping: TONO }}>
-          <Mundo datos={escena.datos} pueblo={escena.pueblo} tapias={tapias} alCompilar={alCompilar} />
-          {(CAMPO || excluir) && <Suspense fallback={null}><CampoResalte datos={escena.datos} pueblo={escena.pueblo} tapias={tapias} alCambiarTapias={setTapias} /></Suspense>}
-        </Canvas>
-      </Vista>}
+      {escena && (
+        <Vista>
+          <Canvas
+            frameloop={compilado ? 'always' : 'never'}
+            shadows={sombras ? 'percentage' : false}
+            dpr={[1, dpr]}
+            camera={{ fov: TACTIL ? 72 : 68, near: 0.1, far: 9000 }}
+            // El suavizado de bordes se decide al crear el lienzo: cambiar la calidad después no lo toca.
+            gl={{ antialias: getAjustes().calidad !== 'baja', powerPreference: 'high-performance', toneMapping: TONO }}
+          >
+            <Mundo datos={escena.datos} pueblo={escena.pueblo} tapias={tapias} alCompilar={alCompilar} />
+            {(CAMPO || excluir) && (
+              <Suspense fallback={null}>
+                <CampoResalte datos={escena.datos} pueblo={escena.pueblo} tapias={tapias} alCambiarTapias={setTapias} />
+              </Suspense>
+            )}
+          </Canvas>
+        </Vista>
+      )}
       {TACTIL || CAMPO ? <MandosTactiles /> : <RatonEscritorio />}
       <Rotulo />
       {datos && <Mapa datos={datos} />}
       {datos && <Vuelo />}
       {datos && <Ajustes lat={datos.origen.lat} lon={datos.origen.lon} atribucion={datos.attribution} />}
       {datos && <Tutorial />}
-      {datos && excluir && <Suspense fallback={null}><Excluir datos={datos} municipio={__MUNICIPIO__.nombre!} /></Suspense>}
+      {datos && excluir && (
+        <Suspense fallback={null}>
+          <Excluir datos={datos} municipio={__MUNICIPIO__.nombre!} />
+        </Suspense>
+      )}
       {datos && <Avisos />}
-      {inspeccionar && escena && <Suspense fallback={null}>
-        <Inspector datos={escena.datos} inventario={escena.inventario} fichas={escena.fichas} aplicados={escena.aplicados} />
-      </Suspense>}
-      {datos && URL_.get('perf') === 'panel' && <Suspense fallback={null}><Rendimiento /></Suspense>}
-      {datos && NOTAS && <Suspense fallback={null}><Notas municipio={__MUNICIPIO__.id} /></Suspense>}
+      {inspeccionar && escena && (
+        <Suspense fallback={null}>
+          <Inspector
+            datos={escena.datos}
+            inventario={escena.inventario}
+            fichas={escena.fichas}
+            aplicados={escena.aplicados}
+          />
+        </Suspense>
+      )}
+      {datos && URL_.get('perf') === 'panel' && (
+        <Suspense fallback={null}>
+          <Rendimiento />
+        </Suspense>
+      )}
+      {datos && NOTAS && (
+        <Suspense fallback={null}>
+          <Notas municipio={__MUNICIPIO__.id} />
+        </Suspense>
+      )}
       {datos && <Atribucion atribucion={datos.attribution} />}
-      {CAMPO
-        ? <Suspense fallback={null}><Campo municipio={__MUNICIPIO__.id} pueblo={__MUNICIPIO__.nombre!} avance={__MUNICIPIO__.estadoCampo} escena={escena} /></Suspense>
-        : <Entrada nombre={datos?.origen.nombre} />}
+      {CAMPO ? (
+        <Suspense fallback={null}>
+          <Campo
+            municipio={__MUNICIPIO__.id}
+            pueblo={__MUNICIPIO__.nombre!}
+            avance={__MUNICIPIO__.estadoCampo}
+            escena={escena}
+          />
+        </Suspense>
+      ) : (
+        <Entrada nombre={datos?.origen.nombre} />
+      )}
       <Perdido />
     </>
   );
@@ -100,7 +148,10 @@ function Vista({ children }: { children: React.ReactNode }) {
 }
 
 function Entrada({ nombre }: { nombre?: string }) {
-  const dentro = useUi((u) => u.dentro), cargado = useUi((u) => u.cargado), error = useUi((u) => u.error), avance = useUi((u) => u.avance);
+  const dentro = useUi((u) => u.dentro),
+    cargado = useUi((u) => u.cargado),
+    error = useUi((u) => u.error),
+    avance = useUi((u) => u.avance);
   const visitado = useRef(false);
   if (dentro) return null;
   const porcentaje = Math.round((cargado ? 1 : avance) * 100);
@@ -112,19 +163,34 @@ function Entrada({ nombre }: { nombre?: string }) {
     entrar();
   };
   const titular = TEMA?.portada === 'titular' ? TEMA : null;
-  const titulo = <Nombre nombre={nombre ?? (titular?.nombre ?? document.title)} />;
+  const titulo = <Nombre nombre={nombre ?? titular?.nombre ?? document.title} />;
   return (
     <div className={titular ? 'entrada portada titular' : 'entrada portada'} onClick={alEntrar}>
       {!titular && <h1 className="placa">{titulo}</h1>}
       <div className="zocalo">
-        {titular && <div className="marca">
-          {titular.escudo && <img className="escudo" src={`./${titular.escudo}`} alt="" />}
-          <h1>{titulo}</h1>
-        </div>}
+        {titular && (
+          <div className="marca">
+            {titular.escudo && <img className="escudo" src={`./${titular.escudo}`} alt="" />}
+            <h1>{titulo}</h1>
+          </div>
+        )}
         <p className="bienvenida">{TEMA?.bienvenida ?? 'Recorre sus calles a pie o sobrevuela los tejados.'}</p>
-        <button disabled={!cargado} style={{ '--avance': `${porcentaje}%` } as React.CSSProperties}>{error ? 'No se ha podido cargar el pueblo' : cargado ? visitado.current ? 'Continuar' : 'Bajar a la calle' : `Cargando ${porcentaje} %`}</button>
+        <button disabled={!cargado} style={{ '--avance': `${porcentaje}%` } as React.CSSProperties}>
+          {error
+            ? 'No se ha podido cargar el pueblo'
+            : cargado
+              ? visitado.current
+                ? 'Continuar'
+                : 'Bajar a la calle'
+              : `Cargando ${porcentaje} %`}
+        </button>
         {/* La portada entera entra en el pueblo: el enlace se queda el toque. */}
-        {TEMA?.web && <a className="web" href={TEMA.web.url} onClick={(e) => e.stopPropagation()}>{TEMA.web.nombre}<Icono nombre="siguiente" /></a>}
+        {TEMA?.web && (
+          <a className="web" href={TEMA.web.url} onClick={(e) => e.stopPropagation()}>
+            {TEMA.web.nombre}
+            <Icono nombre="siguiente" />
+          </a>
+        )}
         <p className="nota">Maqueta aproximada y no comercial, hecha con datos abiertos.</p>
       </div>
     </div>
@@ -135,7 +201,12 @@ function Entrada({ nombre }: { nombre?: string }) {
 function Nombre({ nombre }: { nombre: string }) {
   const partir = TEMA?.titulo.partir;
   if (!partir || !nombre.endsWith(` ${partir}`)) return nombre;
-  return <>{nombre.slice(0, -partir.length)}<span className="acento">{partir}</span></>;
+  return (
+    <>
+      {nombre.slice(0, -partir.length)}
+      <span className="acento">{partir}</span>
+    </>
+  );
 }
 
 function Perdido() {
@@ -145,19 +216,23 @@ function Perdido() {
     <div className="entrada" role="alert">
       <div className="tarjeta">
         <p>El navegador ha parado el dibujo, normalmente por falta de memoria.</p>
-        <button type="button" onClick={() => location.reload()}>Recargar</button>
+        <button type="button" onClick={() => location.reload()}>
+          Recargar
+        </button>
       </div>
     </div>
   );
 }
 
 function Vuelo() {
-  const dron = useUi((u) => u.dron), dentro = useUi((u) => u.dentro);
+  const dron = useUi((u) => u.dron),
+    dentro = useUi((u) => u.dentro);
   return dron && dentro ? <MarcadorDron /> : null;
 }
 
 function Rotulo() {
-  const lugar = useUi((u) => u.lugar), dentro = useUi((u) => u.dentro);
+  const lugar = useUi((u) => u.lugar),
+    dentro = useUi((u) => u.dentro);
   if (!dentro || !lugar) return null;
   return <div className="rotulo placa">{lugar}</div>;
 }

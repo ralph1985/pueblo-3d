@@ -11,19 +11,41 @@ export default defineConfig({
   use: {
     browserName: 'chromium',
     channel: hardware ? 'chromium' : undefined,
-    launchOptions: { args: hardware
-      ? ['--use-gl=angle', '--use-angle=gl-egl']
-      : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+    launchOptions: {
+      args: hardware
+        ? ['--use-gl=angle', '--use-angle=gl-egl']
+        : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    },
     trace: 'retain-on-failure',
     // Con los tutoriales ya vistos, para que no se crucen en las demás pruebas.
-    storageState: { cookies: [], origins: [{ origin: scene, localStorage: [{ name: 'pueblo-tutorial', value: '1' }, { name: 'pueblo-campo-tutorial', value: 'camara muros' }] }] },
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: scene,
+          localStorage: [
+            { name: 'pueblo-tutorial', value: '1' },
+            { name: 'pueblo-campo-tutorial', value: 'camara muros' },
+          ],
+        },
+      ],
+    },
   },
   webServer: [
-    { command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 43517 --strictPort',
-      url: preview, timeout: 90_000 },
-    ...(pending ? [{
-      command: 'vite build --mode e2e --outDir .playwright-dist && vite preview --mode e2e --outDir .playwright-dist --host 127.0.0.1 --port 43518 --strictPort',
-      url: scene, timeout: 90_000,
-    }] : []),
+    {
+      command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 43517 --strictPort',
+      url: preview,
+      timeout: 90_000,
+    },
+    ...(pending
+      ? [
+          {
+            command:
+              'vite build --mode e2e --outDir .playwright-dist && vite preview --mode e2e --outDir .playwright-dist --host 127.0.0.1 --port 43518 --strictPort',
+            url: scene,
+            timeout: 90_000,
+          },
+        ]
+      : []),
   ],
 });

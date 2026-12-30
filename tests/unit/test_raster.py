@@ -19,6 +19,7 @@ sys.path.insert(0, str(RAIZ / 'scripts'))
 GIS = ('PIL', 'numpy', 'pyproj', 'scipy', 'scipy.spatial', 'shapely')
 with patch.dict(sys.modules, {nombre: MagicMock() for nombre in GIS}):
     import build
+    import ortofoto
 
 HAY_GIS = all(find_spec(nombre) for nombre in ('PIL', 'numpy', 'pyproj', 'scipy', 'shapely'))
 
@@ -66,7 +67,7 @@ class OrtoTest(unittest.TestCase):
         orto = build.Orto.__new__(build.Orto)
         orto.w, orto.h, orto.dx, orto.dz = 400, 200, 0.0, 0.0
         orto.proy = build.Proy(40.5, -2.5)
-        with patch.multiple(build, S=40, N=41, W=-3, E=-2):
+        with patch.multiple(ortofoto, S=40, N=41, W=-3, E=-2):
             for lat, lon, esperado in ((41, -3, (0, 0)), (40, -2, (400, 200)), (40.75, -2.75, (100, 50))):
                 with self.subTest(lat=lat, lon=lon):
                     for obtenido, valor in zip(orto.px(*orto.proy.xz(lat, lon)), esperado):

@@ -4,7 +4,10 @@ import { TACTIL } from '../parametros';
 import { crearDron, inclinar, paso, rumbo, type Dron } from './fisica';
 import { leerPalancas, soltarMandos } from './mandos';
 
-const RADIO = 0.18, CHOQUE = 11, TECHO = 250, FOV = 95;
+const RADIO = 0.18,
+  CHOQUE = 11,
+  TECHO = 250,
+  FOV = 95;
 const SENS = 0.0022;
 
 /** Datos para el marcador en pantalla. */
@@ -16,14 +19,19 @@ export type Mundo3D = {
   limites: { x0: number; x1: number; z0: number; z1: number };
 };
 
-const eje = new Vector3(), qCamara = new Quaternion(), derecha = new Vector3(), morro = new Vector3(), up = new Vector3();
+const eje = new Vector3(),
+  qCamara = new Quaternion(),
+  derecha = new Vector3(),
+  morro = new Vector3(),
+  up = new Vector3();
 
 export function crearVuelo(camara: PerspectiveCamera, mundo: Mundo3D) {
   const inicio = camara.position;
   const d: Dron = crearDron(inicio.x, Math.max(inicio.y, mundo.suelo(inicio.x, inicio.z) + 1.5), inicio.z, entrada.yaw);
   const seguro = d.pos.clone();
   const fov = camara.fov;
-  let parado = 0, reloj = 0;
+  let parado = 0,
+    reloj = 0;
   camara.fov = TACTIL ? FOV + 5 : FOV;
   camara.updateProjectionMatrix();
   soltarMandos();
@@ -38,7 +46,11 @@ export function crearVuelo(camara: PerspectiveCamera, mundo: Mundo3D) {
     const { palancas, ratonX, ratonY, reiniciar } = leerPalancas(dt, modo);
     if (reiniciar || parado > 0) {
       parado = reiniciar ? 0 : parado - dt;
-      if (parado <= 0) { d.pos.copy(seguro); nivelar(); telemetria.estrellado = false; }
+      if (parado <= 0) {
+        d.pos.copy(seguro);
+        nivelar();
+        telemetria.estrellado = false;
+      }
       return;
     }
     if (modo === 'acro') inclinar(d, ratonY * SENS, ratonX * SENS);
@@ -46,7 +58,8 @@ export function crearVuelo(camara: PerspectiveCamera, mundo: Mundo3D) {
 
     // Pasos cortos: el dron avanza menos que su radio en cada uno y no atraviesa muros.
     const pasos = Math.max(4, Math.ceil((d.vel.length() * dt) / (RADIO * 0.5)));
-    const h = dt / pasos, l = mundo.limites;
+    const h = dt / pasos,
+      l = mundo.limites;
     let tocando = false;
     for (let i = 0; i < pasos; i++) {
       paso(d, palancas, modo, h);
@@ -56,26 +69,39 @@ export function crearVuelo(camara: PerspectiveCamera, mundo: Mundo3D) {
       const n = mundo.expulsar(d.pos, RADIO);
       if (n) {
         const vn = d.vel.dot(n);
-        if (vn < 0) { impacto = -vn; d.vel.addScaledVector(n, -1.3 * vn).multiplyScalar(0.98); }
+        if (vn < 0) {
+          impacto = -vn;
+          d.vel.addScaledVector(n, -1.3 * vn).multiplyScalar(0.98);
+        }
         tocando = true;
       }
-      const suelo = mundo.suelo(d.pos.x, d.pos.z), bajo = suelo + RADIO;
+      const suelo = mundo.suelo(d.pos.x, d.pos.z),
+        bajo = suelo + RADIO;
       if (d.pos.y < bajo) {
         impacto = Math.max(impacto, -d.vel.y);
         d.pos.y = bajo;
         if (d.vel.y < 0) d.vel.y *= -0.2;
-        d.vel.x *= 0.97; d.vel.z *= 0.97;
+        d.vel.x *= 0.97;
+        d.vel.z *= 0.97;
         // Posado: se endereza solo para poder volver a despegar.
         d.q.slerp(qCamara.setFromAxisAngle(eje.set(0, 1, 0), rumbo(d.q, entrada.yaw)), Math.min(1, h * 6));
         tocando = true;
       }
       d.pos.y = Math.min(d.pos.y, suelo + TECHO);
-      if (impacto > CHOQUE) { parado = 1.2; telemetria.estrellado = true; d.vel.set(0, 0, 0); break; }
+      if (impacto > CHOQUE) {
+        parado = 1.2;
+        telemetria.estrellado = true;
+        d.vel.set(0, 0, 0);
+        break;
+      }
     }
 
     entrada.yaw = rumbo(d.q, entrada.yaw);
     reloj += dt;
-    if (!tocando && reloj > 0.7) { reloj = 0; seguro.copy(d.pos); }
+    if (!tocando && reloj > 0.7) {
+      reloj = 0;
+      seguro.copy(d.pos);
+    }
   }
 
   return {

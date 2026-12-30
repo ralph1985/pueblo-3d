@@ -14,7 +14,9 @@ import { materialHojas } from './vegetacion';
  * Matas bajas en eriales, ribazos y cunetas, para que el campo no parezca liso. Por trozos: con
  * todas sus hojas de cerca, con pocas y más anchas de lejos, y encogen hasta desaparecer.
  */
-const TROZO = 48, CERCA = TACTIL ? 14 : 22, LEJOS = TACTIL ? 100 : 160;
+const TROZO = 48,
+  CERCA = TACTIL ? 14 : 22,
+  LEJOS = TACTIL ? 100 : 160;
 const TONOS = ['#7d8a4a', '#6f7d44', '#8e8f5a', '#9a9468', '#6a7a3e'].map((h) => new Color(h));
 
 export function Matas({ datos, suelo }: { datos: Datos; suelo: (x: number, z: number) => number }) {
@@ -29,8 +31,20 @@ export function Matas({ datos, suelo }: { datos: Datos; suelo: (x: number, z: nu
     return [...zonas.values()].map((lista) => trozo(lista, geos[1], material, suelo));
   }, [datos, suelo, geos, material]);
 
-  useEffect(() => () => { for (const t of trozos) t.im.dispose(); }, [trozos]);
-  useEffect(() => () => { geos[0].dispose(); geos[1].dispose(); material.dispose(); }, [geos, material]);
+  useEffect(
+    () => () => {
+      for (const t of trozos) t.im.dispose();
+    },
+    [trozos],
+  );
+  useEffect(
+    () => () => {
+      geos[0].dispose();
+      geos[1].dispose();
+      material.dispose();
+    },
+    [geos, material],
+  );
   useFrame(({ camera }) => {
     for (const { im, caja } of trozos) {
       const d = caja.distanceToPoint(camera.position);
@@ -38,18 +52,38 @@ export function Matas({ datos, suelo }: { datos: Datos; suelo: (x: number, z: nu
       im.geometry = geos[d < CERCA ? 0 : 1];
     }
   });
-  return <group name="matas">{trozos.map(({ im }) => <primitive key={im.uuid} object={im} />)}</group>;
+  return (
+    <group name="matas">
+      {trozos.map(({ im }) => (
+        <primitive key={im.uuid} object={im} />
+      ))}
+    </group>
+  );
 }
 
-function trozo(lista: [number, number, number][], geo: BufferGeometry, material: Material, suelo: (x: number, z: number) => number) {
+function trozo(
+  lista: [number, number, number][],
+  geo: BufferGeometry,
+  material: Material,
+  suelo: (x: number, z: number) => number,
+) {
   const im = new InstancedMesh(geo, material, lista.length);
-  const m = new Matrix4(), q = new Quaternion(), eje = new Vector3(0, 1, 0), p = new Vector3(), e = new Vector3(), c = new Color();
+  const m = new Matrix4(),
+    q = new Quaternion(),
+    eje = new Vector3(0, 1, 0),
+    p = new Vector3(),
+    e = new Vector3(),
+    c = new Color();
   const caja = new Box3();
   lista.forEach(([x, z, verde], i) => {
-    const t = azar(x * 17 + z * 3), r = (verde ? 0.42 : 0.28) + t * 0.4;
+    const t = azar(x * 17 + z * 3),
+      r = (verde ? 0.42 : 0.28) + t * 0.4;
     p.set(x, suelo(x, z) - r * 0.04, z);
     caja.expandByPoint(p);
-    im.setMatrixAt(i, m.compose(p, q.setFromAxisAngle(eje, t * Math.PI * 2), e.set(r, r * (0.75 + t * 0.35), r * (0.8 + t * 0.4))));
+    im.setMatrixAt(
+      i,
+      m.compose(p, q.setFromAxisAngle(eje, t * Math.PI * 2), e.set(r, r * (0.75 + t * 0.35), r * (0.8 + t * 0.4))),
+    );
     im.setColorAt(i, c.copy(TONOS[Math.floor(azar(x + z * 11) * TONOS.length)]).multiplyScalar(0.95 + t * 0.25));
   });
   im.computeBoundingSphere();

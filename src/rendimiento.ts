@@ -9,10 +9,10 @@ export function resumirFrames(duraciones: readonly number[]): ResumenFrames | nu
   const redondear = (v: number) => Math.round(v * 10) / 10;
   return {
     frames: orden.length,
-    fps: redondear(orden.length * 1000 / total),
+    fps: redondear((orden.length * 1000) / total),
     p50: redondear(percentil(0.5)),
     p95: redondear(percentil(0.95)),
     peor: redondear(orden[orden.length - 1]),
-    lentos: redondear(orden.filter((v) => v > 1000 / 30 + 1).length * 100 / orden.length),
+    lentos: redondear((orden.filter((v) => v > 1000 / 30 + 1).length * 100) / orden.length),
   };
 }
