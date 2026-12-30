@@ -1,6 +1,6 @@
 # Plan: de una rama por pueblo a `main` y `live`
 
-**Estado:** aprobado por Rafa el 2026-12-30; fase 1 hecha (PR #156), fase 2 hecha (PR #158), fase 3 en curso
+**Estado:** aprobado por Rafa el 2026-12-30; fase 1 hecha (PR #156), fase 2 hecha (PR #158), fase 3 hecha (PR #159), fase 4 en curso
 
 ## Por qué
 
@@ -41,7 +41,7 @@ Salen sin esperar al lote los fallos graves y las peticiones de retirar una casa
 - `quality` sigue siendo la única comprobación obligatoria, pero pasa a reunir varios trabajos en paralelo: estáticos y unitarias, validación y build de cada pueblo, y las pruebas de navegador repartidas en cuatro.
 - Las pruebas que hoy se ejecutan sobre la escena real se conservan para los dos pueblos.
 - `main` exige que la PR esté al día antes de fusionar. Así el código fusionado es el ya probado, y tras fusionar solo se repiten tipos, unitarias, datos y build.
-- Medido en las fases 1 y 2: unos 6 minutos por PR, frente a 23-24 en `common`. Desde la fase 3 se suman dos máquinas, una por pueblo.
+- Medido en las fases 1 y 2: unos 6 minutos por PR, frente a 23-24 en `common`. Con los dos pueblos subió a 12 min 44 s, por las pruebas de Palomares en una sola máquina; desde la fase 4 cada pueblo usa dos.
 
 ## Fases
 
@@ -67,19 +67,9 @@ En cada pueblo, con el build de la rama antigua y el nuevo hechos desde el mismo
 - Pasan `validate:data -- --require-ready`, `validate:models` y las pruebas sobre la escena real.
 - Rafa ve los dos pueblos en una vista previa privada.
 
-### Antes de crear `live` (fase 4)
+### Cambio en Vercel (fase 4)
 
-- Escribir en `docs/deployment.md` el Ignored Build Step nuevo y probarlo en `release.test.mjs`: el actual lee el `config.json` de la raíz y cancelaría todos los builds de `live`.
-- Habilitar `live` en `vercel.json` y retirar las ramas municipales cuando cada proyecto haya cambiado.
-- Añadir `live` a los `pull_request` de la CI, para que una `hotfix/...` pueda pasar `quality`.
-
-### Lo que hace Rafa en Vercel (fase 4)
-
-En cada proyecto, primero Belmontejo y después Palomares:
-
-1. Añadir la variable `PUEBLO` con el identificador del pueblo.
-2. Cambiar la rama de producción y la variable `PUEBLO_DEPLOY_BRANCH` a `live`.
-3. Sustituir el Ignored Build Step por el nuevo, que solo deja construir desde `live`.
+El repositorio ya trae el Ignored Build Step nuevo, `live` en `vercel.json` y en la CI. Los pasos de cada proyecto, con un ensayo previo que no toca la web y la vuelta atrás, están en la [guía de despliegue](deployment.md#pasar-un-proyecto-de-su-rama-a-live). Primero Belmontejo y después Palomares.
 
 `scripts/require-release.mjs` seguirá deteniendo el build si el pueblo, la rama o los datos no encajan.
 

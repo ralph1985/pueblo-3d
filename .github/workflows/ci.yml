@@ -3,7 +3,7 @@ on:
   push:
     branches: [common, palomares, belmontejo]
   pull_request:
-    branches: [common, palomares, belmontejo]
+    branches: [common, live, palomares, belmontejo]
 
 permissions:
   contents: read
@@ -107,6 +107,8 @@ jobs:
       fail-fast: false
       matrix:
         town: [palomares, belmontejo]
+        # `visor.spec.ts` tarda lo mismo que las demás juntas. Son complementarias: ninguna prueba se queda fuera.
+        part: [grep, grep-invert]
     env:
       PUEBLO: ${{ matrix.town }}
     steps:
@@ -126,12 +128,12 @@ jobs:
       - name: Instalar Chromium y bibliotecas en el runner efímero
         run: npx playwright install --with-deps chromium
       - name: Build y navegación sobre la escena real
-        run: npm run test:e2e
+        run: npm run test:e2e -- --${{ matrix.part }} 'visor\.spec'
       - name: Adjuntar trazas Playwright si falla la calidad
         if: failure()
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
-          name: playwright-traces-${{ matrix.town }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: playwright-traces-${{ matrix.town }}-${{ matrix.part }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results/**/trace.zip
           if-no-files-found: ignore
           retention-days: 3
@@ -149,8 +151,9 @@ jobs:
           BROWSER: ${{ needs.browser.result }}
           TOWN: ${{ needs.town.result }}
           TESTED: ${{ needs.compare.outputs.tested }}
+        # `bash -e` no se detiene en una lista `||` que falla: cada línea necesita su salida.
         run: |
           echo "static=$STATIC browser=$BROWSER town=$TOWN tested=$TESTED"
-          [ "$STATIC" = success ]
-          [ "$BROWSER" = success ] || { [ "$BROWSER" = skipped ] && [ "$TESTED" = true ]; }
-          [ "$TOWN" = success ] || { [ "$TOWN" = skipped ] && [ "$TESTED" = true ]; }
+          [ "$STATIC" = success ] || exit 1
+          [ "$BROWSER" = success ] || { [ "$BROWSER" = skipped ] && [ "$TESTED" = true ]; } || exit 1
+          [ "$TOWN" = success ] || { [ "$TOWN" = skipped ] && [ "$TESTED" = true ]; } || exit 1
