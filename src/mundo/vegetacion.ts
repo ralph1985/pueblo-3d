@@ -18,6 +18,8 @@ export function soplar(t: number) {
 type Opciones = {
   /** Encoge las instancias hasta desaparecer entre estas distancias a la cámara. */
   encoge?: [number, number];
+  /** Parte de la altura que conservan las instancias, y distancias a la cámara entre las que se apartan. */
+  baja?: { alto: number; aparta: [number, number] };
   /** Oculta las instancias a menos de `radio` de `centro`: ahí las dibuja la malla detallada. */
   hueco?: { centro: { value: Vector2 }; radio: number };
   /** Hojas sueltas, visibles por las dos caras y sin oscurecer la de atrás. */
@@ -30,7 +32,7 @@ type Opciones = {
  * Material de vegetación instanciada: se mece en la gráfica, sin tocar la geometría, y recibe
  * farolas y oclusión como el resto del pueblo.
  */
-export function materialHojas({ encoge, hueco, suelta = false, moteado = false, quieta = false }: Opciones = {}) {
+export function materialHojas({ encoge, baja, hueco, suelta = false, moteado = false, quieta = false }: Opciones = {}) {
   const m = new MeshStandardMaterial({
     vertexColors: true,
     roughness: 1,
@@ -51,6 +53,12 @@ attribute float viento; uniform float uAire; uniform float uMece;${hueco ? ' uni
         `#include <begin_vertex>
   { vec3 o = instanceMatrix[3].xyz;
     ${lejos ? `transformed *= 1. - smoothstep(${lejos}.x, ${lejos}.y, distance(o.xz, cameraPosition.xz));` : ''}
+    ${
+      baja
+        ? `transformed.y *= ${baja.alto.toFixed(2)};
+    transformed *= smoothstep(${baja.aparta[0].toFixed(2)}, ${baja.aparta[1].toFixed(2)}, distance(o.xz, cameraPosition.xz));`
+        : ''
+    }
     ${hueco ? `if (distance(o.xz, uCentro) < ${hueco.radio.toFixed(1)}) transformed *= 0.;` : ''}
     ${
       quieta
@@ -86,7 +94,7 @@ void main() {`,
         );
     iluminar(s);
   };
-  const clave = `hojas-${lejos ?? ''}-${hueco?.radio ?? ''}-${suelta}-${moteado}-${quieta}`;
+  const clave = `hojas-${lejos ?? ''}-${baja ? `${baja.alto}-${baja.aparta.join('-')}` : ''}-${hueco?.radio ?? ''}-${suelta}-${moteado}-${quieta}`;
   m.customProgramCacheKey = () => clave;
   return m;
 }

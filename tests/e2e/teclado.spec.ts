@@ -172,7 +172,10 @@ test('lo tapado por el plano o deshabilitado queda fuera del recorrido', async (
   const rapido = panel(page).getByRole('switch', { name: /Correr/ });
   await expect(rapido).toBeDisabled();
   await panel(page).getByRole('button', { name: /^Dron/ }).focus();
-  await recorrer(page, [panel(page).getByRole('switch', { name: /Mi ubicación/ })]);
+  await recorrer(page, [
+    panel(page).getByRole('button', { name: /^Coche radiocontrol/ }),
+    panel(page).getByRole('switch', { name: /Mi ubicación/ }),
+  ]);
 });
 
 test('las teclas del selector del inspector no mueven ni accionan el visor', async ({ page }) => {
