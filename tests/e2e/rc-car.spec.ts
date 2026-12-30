@@ -16,13 +16,35 @@ const car = (page: Page) =>
     const c = (window as unknown as Sonda).__coche!;
     return {
       x: c.car.x,
-      z: c.car.z,
       yaw: c.car.yaw,
       forward: -Math.sin(c.car.yaw) * c.car.vx - Math.cos(c.car.yaw) * c.car.vz,
       speed: Math.hypot(c.car.vx, c.car.vz),
       near: c.camera.near,
       away: Math.hypot(c.camera.position.x - c.car.x, c.camera.position.z - c.car.z),
     };
+  });
+/** Distancia del coche al eje de calle más cercano y cuánto se alinea con él (1, del todo). */
+const street = (page: Page) =>
+  page.evaluate(async () => {
+    const { x, z, yaw } = (window as unknown as Sonda).__coche!.car;
+    const { calles } = (await (await fetch('/data/pueblo.json')).json()) as { calles: { tipo: string; p: number[] }[] };
+    let best = { distance: Infinity, along: 0 };
+    for (const { tipo, p } of calles) {
+      if (['footway', 'steps', 'path'].includes(tipo)) continue;
+      for (let k = 0; k + 5 < p.length; k += 3) {
+        const dx = p[k + 3] - p[k],
+          dz = p[k + 5] - p[k + 2],
+          length = Math.hypot(dx, dz);
+        if (!length) continue;
+        const t = Math.max(0, Math.min(1, ((x - p[k]) * dx + (z - p[k + 2]) * dz) / length ** 2));
+        const distance = Math.hypot(x - p[k] - dx * t, z - p[k + 2] - dz * t),
+          along = Math.abs(Math.sin(yaw) * dx + Math.cos(yaw) * dz) / length;
+        // En una esquina valen los dos tramos.
+        if (distance < best.distance - 0.001 || (distance < best.distance + 0.001 && along > best.along))
+          best = { distance, along };
+      }
+    }
+    return best;
   });
 const inScene = (page: Page) =>
   page.evaluate(() => {
@@ -64,12 +86,12 @@ test.describe('escritorio', () => {
     await page.keyboard.down('Space');
     await expect.poll(async () => (await car(page)).speed, slow).toBeLessThan(0.05);
     await page.keyboard.up('Space');
-    // Se ha salido del eje: reiniciar lo devuelve al centro de la calle, parado y a lo largo de ella.
-    expect(Math.abs((await car(page)).z)).toBeGreaterThan(0.2);
+    // Reiniciar lo devuelve al centro de una calle, parado y a lo largo de ella.
+    if (pending) expect((await street(page)).distance).toBeGreaterThan(0.2);
     await page.keyboard.press('r');
-    await expect.poll(async () => Math.abs((await car(page)).z), slow).toBeLessThan(0.05);
+    await expect.poll(async () => (await street(page)).distance, slow).toBeLessThan(0.05);
+    expect((await street(page)).along).toBeGreaterThan(0.99);
     expect((await car(page)).speed).toBeLessThan(0.05);
-    expect(Math.abs(Math.sin((await car(page)).yaw))).toBeGreaterThan(0.99);
 
     await page.keyboard.press('x');
     await expect.poll(async () => (await car(page)).away, slow).toBeLessThan(0.3);
