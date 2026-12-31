@@ -7,15 +7,14 @@ const carpeta = `../${carpetaPueblo(fileURLToPath(new URL('..', import.meta.url)
 const config = readJson(`${carpeta}config.json`);
 comprobarIdentidad(config);
 const { PUEBLO, VERCEL, VERCEL_GIT_COMMIT_REF, VERCEL_PROJECT_PRODUCTION_URL, PUEBLO_DEPLOY_BRANCH } = process.env;
-// Con carpetas, todos los pueblos se publican desde `live`; sin ellas, cada uno desde su rama.
-const rama = PUEBLO ? 'live' : config.id;
 
+if (!PUEBLO) throw new Error('Falta PUEBLO: la configuración de la raíz es solo para pruebas y no se publica.');
 if (config.estado !== 'listo') throw new Error('El escenario municipal aún no está listo para desplegar.');
-if (VERCEL === '1' && (PUEBLO_DEPLOY_BRANCH !== rama || VERCEL_GIT_COMMIT_REF !== rama)) {
-  throw new Error('La rama Git y el proyecto Vercel deben corresponder al municipio configurado.');
+if (VERCEL === '1' && (PUEBLO_DEPLOY_BRANCH !== 'live' || VERCEL_GIT_COMMIT_REF !== 'live')) {
+  throw new Error('Solo se publica desde la rama live, con PUEBLO_DEPLOY_BRANCH=live en el proyecto.');
 }
 // Desde `live` la rama ya no distingue a los pueblos: se exige el dominio, que lo pone Vercel y no una persona.
-if (PUEBLO && VERCEL === '1' && (!config.dominio || VERCEL_PROJECT_PRODUCTION_URL !== config.dominio)) {
+if (VERCEL === '1' && (!config.dominio || VERCEL_PROJECT_PRODUCTION_URL !== config.dominio)) {
   throw new Error(
     `El proyecto Vercel publica en "${VERCEL_PROJECT_PRODUCTION_URL}" y ${PUEBLO} declara "${config.dominio}".`,
   );

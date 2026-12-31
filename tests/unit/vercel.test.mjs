@@ -14,11 +14,11 @@ function despliega(rama) {
 test('solo live crea despliegues automáticos en Vercel', () => {
   assert.equal(despliega('live'), true);
   for (const rama of [
-    'common',
     'palomares',
     'belmontejo',
     'hotfix/live',
     'main',
+    'upstream-mirror',
     'fix/rotulos',
     'sync/palomares-map-labels',
     'dependabot/npm_and_yarn/vite-8.4.5',

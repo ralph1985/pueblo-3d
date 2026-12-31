@@ -1,9 +1,9 @@
 name: CI
 on:
   push:
-    branches: [common, palomares, belmontejo]
+    branches: [main]
   pull_request:
-    branches: [common, live, palomares, belmontejo]
+    branches: [main, live]
 
 permissions:
   contents: read
@@ -53,15 +53,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
-      - name: Validar datos municipales
-        env:
-          TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
-        run: |
-          if [[ "$TARGET_BRANCH" =~ ^(palomares|belmontejo)$ ]]; then
-            npm run validate:data -- --require-ready
-          else
-            npm run validate:data
-          fi
+      # Sin `PUEBLO`, la configuración de prueba; los pueblos se validan en `town`.
+      - run: npm run validate:data
       - run: npm run validate:models
       - run: npm run test:unit
       - run: npm run build

@@ -1,7 +1,5 @@
 # Agentes de Codex y Claude Code
 
-> **En transición.** Los pueblos viven ya en `common`, en `municipios/<id>/`. Las ramas `palomares` y `belmontejo` están congeladas: no abras PR hacia ellas, porque fusionar ahí despliega en producción. Lo que esta guía diga de las ramas municipales queda en suspenso hasta actualizarla en la fase 5 del [plan](plan-main-live.md).
-
 Ambos proveedores parten de `AGENTS.md`, comparten roles y siguen el mismo protocolo. Puedes empezar una tarea con cualquiera y continuarla con el otro. El motivo del diseño está en el [ADR 0001](adr/0001-agentes-multiproveedor.md).
 
 | Rol | Perfil | Codex | Claude Code | Encargo |
@@ -32,8 +30,8 @@ Para una tarea sencilla abre una sola sesión con `codex -m gpt-6-luna` o `claud
    pueda escribir allí. Los perfiles no crean worktrees. Para lectura, los
    agentes pueden compartir un checkout del mismo SHA. Mantén un solo escritor
    por archivo.
-4. Trabaja desde `common` para cambios compartidos y desde la rama municipal
-   para datos y ajustes locales.
+4. Parte siempre de `main`. Separa en tareas distintas los cambios del motor y
+   los de un pueblo.
 5. Escala al modelo superior una decisión arquitectónica, fuentes
    contradictorias que afecten a la geometría, una regresión sin causa tras un
    intento acotado, o un riesgo relevante para datos, rendimiento móvil o
@@ -45,11 +43,11 @@ Para una tarea sencilla abre una sola sesión con `codex -m gpt-6-luna` o `claud
 
 ### Encargos de arquitectura y modelos municipales
 
-Para un refactor, el orquestador consulta la [hoja de ruta arquitectónica](architecture-roadmap.md#siguiente-ciclo-modelos-municipales-y-calidad-del-código), revalida los SHA y selecciona una fase acotada. El plan no autoriza realizar todas las fases de oficio.
+Para un refactor, el orquestador consulta la [hoja de ruta arquitectónica](architecture-roadmap.md#siguiente-ciclo-modelos-municipales-y-calidad-del-código), revalida el SHA de `main` y selecciona una fase acotada. El plan no autoriza realizar todas las fases de oficio.
 
 - Propón primero una caracterización con QA. Encarga al motor 3D cambios compartidos o por inmueble; al GIS/LiDAR el cotejo de huellas, anclajes y procedencia, sin regeneración de oficio.
 - Delega tareas paralelas solo si no cambian los mismos archivos o datos. El revisor decide sobre cambios en el contrato, precedencias, coordenadas y colisiones a partir de las pruebas, no de la estructura de carpetas por sí sola.
-- Añade al traspaso el ID de la fase, los SHA municipales usados, las invariantes medidas y los permisos/bloqueos de integración. Distingue pruebas por inmueble de fixtures sintéticos y del estado de CI. No declares una fase terminada hasta cumplir su criterio de aceptación.
+- Añade al traspaso el ID de la fase, el SHA de `main` y los pueblos comprobados, las invariantes medidas y los permisos/bloqueos de integración. Distingue pruebas por inmueble de fixtures sintéticos y del estado de CI. No declares una fase terminada hasta cumplir su criterio de aceptación.
 
 ## Traspaso entre proveedores
 
@@ -90,7 +88,7 @@ Incorpora un aprendizaje cuando esté comprobado y sea reutilizable, en la misma
 Resérvala para cambios de riesgo. Desde el worktree de la rama, con su autor en el otro proveedor:
 
 ```bash
-base=origin/common   # la base real de la PR: también origin/palomares u origin/belmontejo
+base=origin/main   # la base real de la PR: origin/live en un hotfix
 
 # Revisa Codex
 codex -a never exec --sandbox read-only -m gpt-6.2-sol \

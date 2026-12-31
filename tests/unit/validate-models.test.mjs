@@ -147,10 +147,13 @@ test('un config.json corrupto se identifica', (t) => {
 });
 
 test('el guard de release explica una escena ausente o corrupta', (t) => {
-  const config = { id: 'x', nombre: 'x', estado: 'listo' };
-  for (const archivos of [{}, { 'public/data/pueblo.json': '{roto' }]) {
+  const base = {
+    'municipios/x/config.json': { id: 'x', nombre: 'x', estado: 'listo' },
+    'municipios/x/public/data/terreno.bin': '1',
+  };
+  for (const archivos of [{}, { 'municipios/x/public/data/pueblo.json': '{roto' }]) {
     rechaza(
-      ejecutar(t, config, { 'public/data/terreno.bin': '1', ...archivos }, 'require-release.mjs'),
+      ejecutar(t, { id: 'common' }, { ...base, ...archivos }, 'require-release.mjs', 'x'),
       'public/data/pueblo.json falta o no se puede leer',
       'npm run datos',
     );
