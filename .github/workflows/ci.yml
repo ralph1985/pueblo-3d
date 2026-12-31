@@ -48,6 +48,8 @@ jobs:
         with:
           python-version: '3.14'
       - run: npm ci
+      - name: Instalar bibliotecas para compilar Pillow
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libjpeg-dev zlib1g-dev libtiff-dev
       - name: Instalar Pillow para el recorrido GIS offline
         run: python3 -m pip install -r requirements-gis.txt
       - run: npm run typecheck
