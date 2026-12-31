@@ -15,7 +15,7 @@ const paso = (page: Page, titulo: string) =>
   expect(tutorial(page).getByRole('heading', { name: titulo })).toBeVisible();
 
 async function cargar(page: Page, params = '') {
-  await page.goto(`${scene}/?calidad=baja&${params}`);
+  await page.goto(`${scene}/?calidad=baja&tiempo=decorativo&${params}`);
   await expect(page.locator('canvas[data-engine]')).toBeVisible();
 }
 async function entrar(page: Page, nombre = 'Bajar a la calle') {
