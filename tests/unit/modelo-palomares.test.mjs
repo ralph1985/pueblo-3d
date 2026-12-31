@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { conHuellaCambiada, sinEdificio } from '../caracterizacion/escenarios.mjs';
+import { conHuellaCambiada } from '../caracterizacion/escenarios.mjs';
 import { resumirColisiones, resumirMalla } from '../caracterizacion/geometria.mjs';
 import { abrirMotor, caracterizarMunicipio, cargarMunicipio } from '../caracterizacion/modelos.mjs';
 import { comprobarReferencia } from '../caracterizacion/referencia.mjs';
@@ -10,7 +10,6 @@ const CUERPO = '4323502VK3242S_part1';
 const AUXILIAR = '4718001VK3241N_part1';
 const RUEDO = '4718001VK3241N_part2';
 const NAVE = '4818602VK3241N_part1';
-const AYUNTAMIENTO = '4321010VK3242S_part3';
 const NAVE_CEMENTERIO = '0001037VK3400S_part1';
 const CEMENTERIO = ['16157A51605191_part1', '16157A51605191_part2', '16157A51605191_part3'];
 const RADIO = 0.35; // Radio del jugador (mundo/Jugador.tsx).
@@ -108,19 +107,14 @@ function desglosarEntorno(motor, datos, entornoPlaza) {
 /** Lo que la referencia genérica no distingue: cada función que compone `elementos`. */
 async function piezasPropias(t) {
   const { motor, datos, modelo } = await abrir(t);
-  const { complejo: entornoPlaza, plazaCoso, ayuntamiento } = modelo.elementos;
-  assert.deepEqual(Object.keys(modelo.elementos), ['complejo', 'plazaCoso', 'ayuntamiento']);
-  const funciones = { entornoPlaza, plazaCoso, fachadaAyuntamiento: ayuntamiento };
-  const ejecutadas = Object.entries(funciones).map(([nombre, f]) => [nombre, ejecutar(motor, (m) => f(m, datos))]);
-  const fachada = (d) => resumir(ejecutar(motor, (m) => ayuntamiento(m, d)));
+  const { complejo: entornoPlaza, plazaCoso } = modelo.elementos;
+  const ejecutadas = Object.entries({ entornoPlaza, plazaCoso }).map(([nombre, f]) => [
+    nombre,
+    ejecutar(motor, (m) => f(m, datos)),
+  ]);
   return {
     elementos: Object.fromEntries(ejecutadas.map(([nombre, r]) => [nombre, resumir(r)])),
     entornoPlaza: desglosarEntorno(motor, datos, entornoPlaza),
-    fachadaAyuntamiento: {
-      sinParte: fachada(sinEdificio(datos, AYUNTAMIENTO)),
-      // Comportamiento actual: se sitúa con coordenadas fijas y no comprueba la huella.
-      huellaDesplazada: fachada(conHuellaCambiada(datos, AYUNTAMIENTO)).huellas?.posiciones,
-    },
   };
 }
 

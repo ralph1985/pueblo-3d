@@ -9,13 +9,18 @@ export const ficha = {
   estado: 'experimental',
   fuentes: {
     catastro: 'Catastro INSPIRE BU (partes de edificios)',
-    fotos: 'Fotografías aportadas, conservadas fuera del repositorio; proporciones interpretadas sin medición',
+    fotos: 'Fotografías de Rafa (31-12-2026), conservadas fuera del repositorio',
   },
+  // Metros sobre el umbral de la puerta, y distancias desde la esquina oeste de la fachada a la plaza.
   medidas: {
-    alturaFachada: { valor: 6.1, condicion: 'estimada', fuente: 'fotos' },
-    alturaTorre: { valor: 9.7, condicion: 'estimada', fuente: 'fotos' },
-    alturaCumbreTorre: { valor: 10.15, condicion: 'estimada', fuente: 'fotos' },
-    alturaMastil: { valor: 11.6, condicion: 'estimada', fuente: 'fotos' },
+    zocalo: { valor: 0.95, condicion: 'estimada', fuente: 'fotos' },
+    alero: { valor: 6.9, condicion: 'estimada', fuente: 'fotos' },
+    aleroTorre: { valor: 10, condicion: 'estimada', fuente: 'fotos' },
+    mastil: { valor: 13.8, condicion: 'estimada', fuente: 'fotos' },
+    centroInicio: { valor: 12.5, condicion: 'estimada', fuente: 'fotos' },
+    centroFin: { valor: 17.6, condicion: 'estimada', fuente: 'fotos' },
+    torreInicio: { valor: 24, condicion: 'estimada', fuente: 'fotos' },
+    torreFondo: { valor: 4, condicion: 'estimada', fuente: 'fotos' },
   },
-  maxTriangulos: 140,
+  maxTriangulos: 1650,
 } satisfies FichaModelo;

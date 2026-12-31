@@ -146,7 +146,7 @@ El pabellón, los muros del frontón y el vaso pequeño incorporan colisiones. L
 
 Las fotografías aportadas muestran una fuente en el centro de una plaza pavimentada y arbolada. Se añade una fuente circular esquemática en el centro identificado sobre el recorte PNOA (aprox. 39,946244 N, 2,598720 O). Su forma y dimensiones son aproximadas. Las demás fachadas fotografiadas siguen pendientes de identificación catastral y modelado individual. Los originales permanecen fuera del repositorio.
 
-El alzado simplificado del Ayuntamiento se sitúa sobre la arista de la parte catastral `4321010VK3242S_part3`, coincidente con el Ayuntamiento en OpenStreetMap. Las fotografías aportan el blanco de la fachada, las persianas rojizas y los balcones oscuros. El número y la distribución de los huecos son aproximados y necesitan revisión visual.
+Hasta diciembre de 2026, el alzado simplificado del Ayuntamiento se situaba sobre la arista de la parte catastral `4321010VK3242S_part3`, coincidente con el Ayuntamiento en OpenStreetMap. Las fotografías aportan el blanco de la fachada, las persianas rojizas y los balcones oscuros. El número y la distribución de los huecos son aproximados y necesitan revisión visual.
 
 La torre con reloj se representa con cubierta de teja y esfera simplificada. Su colocación y altura son aproximaciones visuales pendientes de comprobación.
 
@@ -183,3 +183,28 @@ Se retira, solo si la nave se dibuja, el tramo de una tapia generada que cruzaba
 
 **Cementerio.** El recinto (`part3`) se dibujaba como un edificio con ventanas y aleros; ahora es una tapia encalada de 2,2 m. La única foto es lejana y a contraluz y solo muestra el lado norte: el resto de la tapia se supone igual, apoyado en que la ortofoto muestra el recinto cerrado. El frente de la entrada queda sin tapia porque el edificio blanco se ve hasta el suelo, aunque conserva la colisión catastral. El edificio de la entrada (cubierta de un agua, dos huecos y chimenea), la caseta de ladrillo y los cipreses tienen alturas estimadas; los cipreses se sitúan por la ortofoto y su altura se ha subido respecto al MDS de vegetación (5-7 m), que suaviza las copas estrechas. No se modelan puerta, tumbas, farolas propias ni los árboles sin hoja de la entrada.
 
+
+## Recorrido del 31 de diciembre de 2026
+
+Fotografías hechas por Rafa con el modo campo: nueve entregas, 34 tomas y 33 archivos distintos. Tres tomas salieron en negro y dos de ellas son el mismo archivo, así que hay 31 útiles. Los originales quedan fuera de Git; sus huellas están en `data/enriquecimiento/palomares/catalogo.json`, con el lote `campo-2026-12-31`. Los rótulos comerciales van en blanco.
+
+Las plantas salen de Catastro INSPIRE BU y de la ortofoto PNOA de máxima actualidad. Las alturas y los huecos se interpretan de las fotos sin medición y constan como estimados en cada `ficha.ts`. Todo figura como `experimental` hasta que Rafa lo valide.
+
+| Carpeta | Contenido | Sin confirmar |
+| --- | --- | --- |
+| `ayuntamiento` | `4321010VK3242S_part3`: sustituye a la fachada superpuesta anterior; dos alas, cuerpo central con arco, torre con dos relojes y mástil | Traseras, lisas |
+| `edificio-arcos` | `4421002VK3242S_part4` y `part5`: soportales, planta de ventanales y terraza con arcos | Traseras (`part1` a `part3`), procedurales |
+| `bloque-amarillo` | `4422002VK3242S_part1` y `part2`, y `4422003VK3242S_part2`: biblioteca y fachada sur | Extremo oeste (x 37-41), supuesto por continuidad; no se representa el cambio de alero del lado sur de la biblioteca |
+| `esquina-farmacia` | `4522607VK3242S_part3` y `part4`: chaflán con balcón, toldillos y cruz | Lados norte y oeste |
+| `bloque-blanco` | `4322007VK3242S_part2`: tres plantas con portón | Resto de fachadas |
+| `ermita` | `16157A51705405_part1`: nave, espadaña, pórtico abierto, anexo norte, solado y verja | Lado norte, supuesto igual al sur; el anexo no tiene huella catastral |
+| `naves-silos` | `4223401VK3242S_part1` y `part2`, y `16157A51605143_part1` a `part3`: dos naves con chapa verde, nave gris, dos silos y elevador | Hastial este de la bóveda y buena parte de la nave gris |
+| `parques` | Explanada de la parada, parque de arena, isleta del cruce norte, jardín de la plaza de la iglesia y alameda junto a la cabecera | Posición exacta de juegos y árboles, con un error de 3 a 7 m del GPS |
+
+Los árboles de hoja caduca de `parques` se representan sin hoja, como en las fotos de diciembre; los que genera la ortofoto siguen con copa.
+
+**Cubiertas.** Los edificios del casco llevan faldón de teja hacia la calle y tapa plana detrás; las aguas reales están pendientes.
+
+**Tapias.** Las 12 respuestas «No existe» se aplicaron con `aplicar-muros.mjs`: 359,2 m en `sin-tapias.json`. Además se retiran, solo si se dibuja su pieza, la tapia alta del parque de arena, sustituida por un murete, la malla del lado sur de la ermita, sustituida por una verja, un tramo ante el hastial de la bóveda y otro ante la torre del Ayuntamiento.
+
+**Límites.** El motor no permite todavía quitar desde un modelo los árboles ni las matas generados: algunos se cuelan en los solados y tapan parte de la ermita y de la isleta norte.
