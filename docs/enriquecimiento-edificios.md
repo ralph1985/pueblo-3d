@@ -4,12 +4,12 @@ La unidad de trabajo es una **parte catastral**. Se mejora cada atributo para el
 
 ## Incorporar un lote
 
-1. Reúne las fotografías propias o autorizadas y confirma su fecha y cobertura. Archiva los originales y metadatos completos en una carpeta privada fuera de Git y de cualquier directorio servido. Organízalos por municipio y lote.
+1. Si las fotos son de un vecino, no las abras hasta que Rafa confirme que las ha revisado. Reúne las fotografías propias o autorizadas y confirma su fecha y cobertura. Archiva los originales y metadatos completos en una carpeta privada fuera de Git y de cualquier directorio servido. Organízalos por municipio y lote.
 2. Registra el lote en `data/enriquecimiento/<municipio>/catalogo.json`. Usa un ID basado en el SHA-256, conserva la huella completa y reutiliza los derivados y el análisis anterior. El hash detecta duplicados exactos. Revisa las copias con distinto formato y las tomas casi idénticas antes de contarlas como perspectivas independientes.
 3. Identifica el inmueble y cada parte cotejando Catastro INSPIRE, ortofotos PNOA, IGN/PNOA LiDAR y OSM cuando corresponda. OSM puede aportar nombres, usos y contexto. Comprueba el año y la resolución de cada insumo. Una vista de cubierta puede dejar la fachada sin documentar.
 4. Genera candidatos de alero y color de cubierta a partir del MDS normalizado y la ortofoto. Introduce las observaciones fotográficas como atributos ya cotejados con la huella. Distingue la fuente principal de cada valor de las que solo apoyan la identificación. Revisa confianza, fecha, perspectiva, resolución y oclusión antes de sustituir evidencia existente.
 5. Regenera el inventario y el informe. Comprueba referencias, contornos exteriores, huecos, origen y valores de partida. Si hay cambios, conserva la ficha bloqueada hasta reasociarla. El cambio de origen detiene la regeneración. Comprueba separadamente cuántas **referencias** y **partes** tienen mejoras por fuente y atributo.
-6. Revisa el aspecto, las colisiones y el coste en móvil frente a la vista anterior. Ofrece los enlaces por Tailnet para la validación visual. Tras la aprobación, integra primero la funcionalidad compartida y después el inventario y datos municipales mediante sus correspondientes PR.
+6. Revisa el aspecto, las colisiones y el coste en móvil frente a la vista anterior. Ofrece los enlaces por Tailnet para la validación visual. Tras la aprobación, integra primero la funcionalidad del motor y después el inventario y los datos del pueblo, en PR separadas a `main`.
 
 ## Archivos
 
@@ -19,7 +19,7 @@ La unidad de trabajo es una **parte catastral**. Se mejora cada atributo para el
 | `data/enriquecimiento/<municipio>/base.json` | Proveedores, ediciones conocidas, referencias protegidas, limitaciones, prioridades y metadatos no sensibles del lote. |
 | `data/enriquecimiento/<municipio>/observaciones.json` | Observaciones por atributo y parte con origen y huellas comprobados. |
 | `municipios/<id>/public/data/<inventario>.json` | Inventario versionado y legible por el visor y los informes. Decláralo como `inventarioEdificios` en la configuración municipal. |
-| `docs/municipios/<municipio>-enriquecimiento.md` | Informe acumulativo generado por script. |
+| `docs/municipios/<id>-enriquecimiento.md` | Informe acumulativo generado por script. |
 
 Un inventario v1 contiene el ID municipal, el origen de la escena, las fuentes, los lotes con sus ID de fotos, una lista de referencias protegidas y las fichas por ID de parte. Cada ficha conserva el contorno, los huecos, los valores previos, los atributos documentados, las carencias, el estado de validación y el historial de cambios. Las referencias aceptadas son de 14 caracteres, con sufijo opcional `_partN`. Las fichas con `bloqueada` se conservan para cotejo y quedan excluidas de la aplicación.
 
@@ -106,7 +106,17 @@ PUEBLO=<id> npm run validate:models
 
 El contador llama casa a la referencia con uso residencial en el Catastro; naves, almacenes y demás van aparte. En `?campo` los vecinos ven «Ya está» o «Faltan fotos»; `?campo=equipo` enseña los cuatro estados. El archivo es público.
 
-Quien pide no salir no tiene estado propio ni lista: su referencia se quita con `quitar` y queda como cualquier casa sin datos. No la marques como terminada.
+Quien pide no salir no tiene estado propio ni lista pública: su referencia se quita con `quitar` y queda como cualquier casa sin datos. No la marques como terminada. El resto de pasos está en [Retirar una casa](#retirar-una-casa).
+
+## Retirar una casa
+
+El visor ofrece dejarla «como un volumen genérico, sin colores, puertas ni detalles sacados de fotos» y borrar las fotos recibidas.
+
+1. Quita sus partes de todo lo que las describa: el inventario, `observaciones.json`, los modelos y retoques de `src/modelos/<id>/` y, si existe, `municipios/<id>/fachadas.json`. Quita también su referencia de `estado-campo.json` con `estado-campo.mjs … quitar`. Si solo borras la ficha del inventario, la siguiente regeneración la recrea desde `observaciones.json`.
+2. Regenera el informe, valida con `PUEBLO=<id>` y compruébala en el visor.
+3. Pide a Rafa que borre las fotos y copias que tenga, y que tome nota en privado para que un lote posterior no la recupere.
+4. No la señales: ni referencia, ni dirección, ni motivo en la rama, los commits, la PR o el CHANGELOG. El historial de Git conserva lo anterior; díselo a Rafa para que lo valore.
+5. Publica como [arreglo urgente](branching.md#arreglo-urgente-hotfix).
 
 ## Respuestas sobre muros y otros sitios
 

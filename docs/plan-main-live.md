@@ -1,6 +1,8 @@
 # Plan: de una rama por pueblo a `main` y `live`
 
-**Estado:** aprobado por Rafa el 2026-12-30; fase 1 hecha (PR #156), fase 2 hecha (PR #158), fase 3 hecha (PR #159), fase 4 en curso
+**Estado:** terminado el 2026-12-31. Aprobado por Rafa el 2026-12-30; fase 1 en la PR #156, fase 2 en la #158, fase 3 en la #159, fase 4 en la #160 y fase 5 en la PR de cierre.
+
+Queda como registro y no se actualiza. Tres puntos no se hicieron como dice el texto: `main` no exige que la PR esté al día, y si el resultado difiere del probado, la CI lo repite entero tras fusionar; las novedades de un pueblo se ven en las dos webs, con su nombre; y la raíz se conserva como configuración de prueba, pero ya no se puede publicar desde ella. Las normas vigentes están en el [flujo de ramas](branching.md), la [guía de despliegue](deployment.md) y el [ADR 0004](adr/0004-main-y-live.md).
 
 ## Por qué
 
@@ -69,7 +71,7 @@ En cada pueblo, con el build de la rama antigua y el nuevo hechos desde el mismo
 
 ### Cambio en Vercel (fase 4)
 
-El repositorio ya trae el Ignored Build Step nuevo, `live` en `vercel.json` y en la CI. Los pasos de cada proyecto, con un ensayo previo que no toca la web y la vuelta atrás, están en la [guía de despliegue](deployment.md#pasar-un-proyecto-de-su-rama-a-live). Primero Belmontejo y después Palomares.
+El repositorio ya trae el Ignored Build Step nuevo, `live` en `vercel.json` y en la CI. Los pasos de cada proyecto, con un ensayo previo que no toca la web y la vuelta atrás, están en la [guía de despliegue](deployment.md#añadir-o-cambiar-un-proyecto). Primero Belmontejo y después Palomares.
 
 `scripts/require-release.mjs` seguirá deteniendo el build si el pueblo, la rama o los datos no encajan.
 

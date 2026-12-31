@@ -2,6 +2,8 @@
 
 El plan original se conserva debajo del seguimiento. Las referencias de código y las prioridades de partida están en la [auditoría](architecture-audit.md).
 
+Lo fechado aquí describe el sistema anterior, con `common` y una rama por municipio. Hoy todo vive en `main` ([ADR 0004](adr/0004-main-y-live.md)).
+
 ## Seguimiento de la auditoría
 
 Palomares (`00f1c3c`, [PR #84](https://github.com/ralph1985/pueblo-3d/pull/84)) y Belmontejo (`4a99b14`, [PR #83](https://github.com/ralph1985/pueblo-3d/pull/83)) comparten las mejoras hasta `common@9bac7ed`, desplegadas el 27 de diciembre de 2026 con `quality` en verde y la carga comprobada en las webs publicadas.
@@ -38,7 +40,7 @@ El fotograma de 79 ms puede deberse al índice de colisiones, que se construye a
 
 ### Pendiente de la versión 2 del original
 
-Lo que la versión 2 de `noentiendox/pueblo-3d` (`23eff20`) tiene y `common` no. No corre prisa: casi todo necesita antes datos reales de cada municipio.
+Lo que la versión 2 de `noentiendox/pueblo-3d` (`23eff20`) tiene y este fork no. No corre prisa: casi todo necesita antes datos reales de cada municipio.
 
 | Mejora | Qué hace falta para retomarla |
 | --- | --- |
@@ -52,7 +54,7 @@ Lo que la versión 2 de `noentiendox/pueblo-3d` (`23eff20`) tiene y `common` no.
 
 - A08. Python y TypeScript comprueban los mismos casos de proyección, cambio de origen y altura del terreno. [Pruebas](pruebas.md#paridad-entre-python-y-typescript). `build.py` interpola las cotas de forma bilineal y el visor sigue los triángulos de la malla, con la mitad de nodos en el entorno. La diferencia queda caracterizada y corregirla exige regenerar ambos municipios. La orientación de los rásteres está caracterizada y la proyección local medida ([#74](https://github.com/ralph1985/pueblo-3d/pull/74)). Los GeoTIFF girados o invertidos se rechazan. Queda decidir sobre el NoData positivo de los GeoTIFF y la cabecera `NODATA_value` y la cobertura de los ASC.
 - A09. El E2E de colisión de `common` ya usa la huella del fixture como oráculo y falla si se anula la colisión. La navegación por foco está corregida y probada ([#77](https://github.com/ralph1985/pueblo-3d/pull/77)). La regresión visual compara tres vistas sintéticas en `common` ([#81](https://github.com/ralph1985/pueblo-3d/pull/81)) y no cubre los edificios municipales. El recorrido offline de productor, validador y consumidor se ejecuta en `test:unit`. La CI instala Pillow y prueba también la ortofoto.
-- A11. La lista de alta y los avisos de recursos ausentes están integrados ([#75](https://github.com/ralph1985/pueblo-3d/pull/75)). Queda un ejemplo v1 ejecutable y dar de alta en CI y en la protección de ramas cada municipio nuevo.
+- A11. La lista de alta y los avisos de recursos ausentes están integrados ([#75](https://github.com/ralph1985/pueblo-3d/pull/75)). Queda un ejemplo v1 ejecutable y dar de alta en CI cada municipio nuevo.
 
 ## Siguiente ciclo: modelos municipales y calidad del código
 
@@ -66,9 +68,9 @@ La arquitectura modular y los puertos de preparación de escena ya son una buena
 | --- | --- | --- |
 | M1 | Herramientas de caracterización en `common`, referencia de cada modelo en su municipio y [capturas con cámara fija](pruebas.md#capturas-antes-y-después-de-un-inmueble) con `npm run capturas`. [#131](https://github.com/ralph1985/pueblo-3d/pull/131) · [#133](https://github.com/ralph1985/pueblo-3d/pull/133) · [#134](https://github.com/ralph1985/pueblo-3d/pull/134) | Guardar en cada municipio una lista de vistas con las fachadas principales: el encuadre automático no sabe cuál es. |
 | M2 | Máscaras de tapias con origen y pieza, elementos independientes y reserva del inventario solo para piezas aceptadas; adoptado en ambos municipios. [#135](https://github.com/ralph1985/pueblo-3d/pull/135) · [#137](https://github.com/ralph1985/pueblo-3d/pull/137) · [#138](https://github.com/ralph1985/pueblo-3d/pull/138) | `scripts/estado-inventario.mjs` aún reserva todas las claves de `edificios`. |
-| M3 | Una carpeta y una ficha por inmueble, con cada medida marcada como verificada o estimada. [#137](https://github.com/ralph1985/pueblo-3d/pull/137) · [#138](https://github.com/ralph1985/pueblo-3d/pull/138) | Llevar a `common` el tipo `FichaModelo`, hoy repetido en las dos ramas. Resolver los anclajes que las fichas dejan anotados. |
+| M3 | Una carpeta y una ficha por inmueble, con cada medida marcada como verificada o estimada. [#137](https://github.com/ralph1985/pueblo-3d/pull/137) · [#138](https://github.com/ralph1985/pueblo-3d/pull/138) | Llevar al motor el tipo `FichaModelo`, hoy repetido en los dos pueblos. Resolver los anclajes que las fichas dejan anotados. |
 | M4 | Separados `Campo.tsx`, `edificios.ts` y `build.py`, sin cambios en la geometría ni en los datos. [#136](https://github.com/ralph1985/pueblo-3d/pull/136) · [#139](https://github.com/ralph1985/pueblo-3d/pull/139) · [#140](https://github.com/ralph1985/pueblo-3d/pull/140) | Valorar `datos.ts` y `entrada.ts` solo si una tarea lo necesita. |
-| M5 | ESLint en la CI [#132](https://github.com/ralph1985/pueblo-3d/pull/132) y Prettier en todo el código, con comprobación en la CI. | Propagar el formato a ambos municipios y formatear también su código propio. Reducir la deuda de reglas de ESLint. |
+| M5 | ESLint en la CI [#132](https://github.com/ralph1985/pueblo-3d/pull/132) y Prettier en todo el código, con comprobación en la CI. | Reducir la deuda de reglas de ESLint. |
 | M6 | Norma recogida en `AGENTS.md`. | Aplicarla al código nuevo, sin renombrar el existente. |
 
 ### Hallazgos a contrastar antes de implementar
@@ -83,13 +85,13 @@ La arquitectura modular y los puertos de preparación de escena ya son una buena
 | M06 | `src/mundo/edificios.ts` ya solo orquesta el montaje (la selección de geometría, las cubiertas, los muros y la vecindad están en módulos propios de `src/mundo/`), con referencia en `tests/fixtures/edificios.json`; `scripts/build.py` ya solo ordena los pasos de la generación (la geometría, los lectores de Catastro y OSM, el relieve, la ortofoto, las fachadas, los cerramientos y la serialización están en módulos propios de `scripts/`), con artefactos idénticos byte a byte en ambos municipios. `datos.ts` y `entrada.ts` también mezclan responsabilidades. | Cambios amplios y acoplamiento; no se justifica dividir archivos solo por longitud. `src/ui/Campo.tsx` ya está separado por responsabilidades (cámara y maqueta en `src/campo/`; palanca, sensores, casa y lista del lote en `src/ui/`); el componente principal sigue entero porque sus manejadores comparten estado. |
 | M07 | TypeScript está en modo estricto y ESLint se ejecuta en la CI. Prettier fija el formato. | Distintas convenciones y patrones de código entre agentes; no sustituir las pruebas por reglas de formato. |
 
-En esa revisión Palomares incorporaba `common@ec55047`; Belmontejo aún tenía pendiente la optimización de tapias [#122](https://github.com/ralph1985/pueblo-3d/pull/122) y la versión 2.8.3. Revalidar los SHA y las diferencias antes de abrir cualquier PR; no tratar la divergencia normal del fork o de los municipios como un defecto.
+En esa revisión Palomares incorporaba `common@ec55047`; Belmontejo aún tenía pendiente la optimización de tapias [#122](https://github.com/ralph1985/pueblo-3d/pull/122) y la versión 2.8.3. Revalidar el SHA de `main` antes de abrir cualquier PR.
 
 ### Plan incremental
 
 | Fase | Prioridad y alcance | Criterio de aceptación |
 | --- | --- | --- |
-| M1 | **Primero: caracterizar modelos existentes.** Diseñar herramientas/fixtures genéricos en common y pruebas de cada modelo en su rama municipal. | Registrar SHA, referencia/parte y huella, origen, geometría (triángulos, cajas, materiales o huella determinista), colisiones, fallbacks y capturas con cámara, hora, calidad y DPR fijos. Probar geometrías reales de ambos municipios, incluidos elementos adicionales y tapias. Pasar antes del refactor. Si un modelo no puede ejecutarse, documentar el bloqueo; no presentarlo como validado. |
+| M1 | **Primero: caracterizar modelos existentes.** Diseñar herramientas/fixtures genéricos en el motor y pruebas de cada modelo de pueblo. | Registrar SHA, referencia/parte y huella, origen, geometría (triángulos, cajas, materiales o huella determinista), colisiones, fallbacks y capturas con cámara, hora, calidad y DPR fijos. Probar geometrías reales de ambos municipios, incluidos elementos adicionales y tapias. Pasar antes del refactor. Si un modelo no puede ejecutarse, documentar el bloqueo; no presentarlo como validado. |
 | M2 | **Contrato seguro de extensiones.** Resolver M02/M03 por separado, con pruebas que reproduzcan cada riesgo. | Transformar las máscaras desde su origen declarado; asociarlas a piezas aceptadas o a correcciones independientes con evidencia propia. Aislar el montaje y diagnóstico de cada elemento. Conservar las alternativas LiDAR/procedural y las protecciones explícitas del inventario; definir y probar qué sucede si un modelo reservado no es compatible. Mantener el contrato de escena v1 o migrarlo de forma aditiva y probada. **Parte común hecha:** `sinTapias` con origen y pieza opcional, `elementos` por nombre y reserva del inventario solo para piezas aceptadas ([contrato](modelos-personalizados.md)). Adoptado en Palomares y Belmontejo. |
 | M3 | **Organizar los modelos por inmueble.** Separar registro, identidad y medidas/procedencia de la generación de geometría, transformaciones y colisiones. | Manifiesto municipal versionado con referencia o ID estable, origen/huella, medidas y su condición (verificada/estimada), fuentes/IDs de evidencia, estado y presupuesto de geometría. Mantener los originales y metadatos privados fuera de Git. No confundir documentación manual con atributos aplicados por el inventario. No obligar a que todas las piezas sean JSON o GLB. |
 | M4 | **Primitivas compartidas y separación progresiva del motor/GIS.** | Eliminar dependencias de un inmueble sobre otro; extraer solo primitivas de semántica realmente común (ventanas, rejas, recortes, etc.). Separar selección de estrategias, cubiertas, fachadas, colisiones y partes del GIS en PR pequeñas con caracterización. Conservar coordenadas, escalas, materiales, colisiones y rendimiento; en GIS, hashes de artefactos o equivalencia demostrable. Mantener abiertas las cuestiones de A08/R5 hasta resolverlas con evidencia. |
@@ -100,7 +102,7 @@ M1 precede a M2–M4. Las tareas de herramientas M5 y convención M6 pueden plan
 
 Las pruebas municipales deben incluir versiones original, LiDAR y personalizada, anclajes y consultas de colisión, incompatibilidad de referencias y cambio de origen. Distinguir resultados de CI/SwiftShader, móvil emulado y móvil físico. Una revisión estática o las capturas sintéticas no acreditan fidelidad, rendimiento ni despliegue. Mantener la geometría y los artefactos ya validados hasta que una variación se justifique y apruebe separadamente.
 
-El trabajo compartido va a `common`; los modelos, pruebas con geometría propia y manifiestos de un municipio se quedan en su rama. Integra por PR y merge commit, conservando `main` como espejo. No abras una única PR para ambos municipios, ni fusiones ni despliegues sin la autorización establecida en AGENTS.md.
+El trabajo del motor va en el motor; los modelos, pruebas con geometría propia y manifiestos de un municipio, en sus carpetas. Integra por PR a `main` y merge commit. No abras una única PR para ambos municipios, ni fusiones ni despliegues sin la autorización establecida en AGENTS.md.
 
 ## Arquitectura objetivo
 
@@ -128,7 +130,7 @@ flowchart LR
 | Infraestructura | En Python, clientes, caché, XML, raster, LAZ, escritura y validación. En TS, `fetch`, lectura JSON/binaria, `BASE_URL` y carga de módulos. Vite compone escenario y cargadores en el punto de entrada. Mantener el contrato de archivos independiente de sus implementaciones en ambos lenguajes. |
 | Motor 3D | Construcción de mallas, instancias, iluminación, culling, simulación y colisiones con tiempo de vida por mundo. Mantener módulos de geometría pura donde ya existan. La UI llama a controles y lee el estado que presenta. |
 | Presentación | React, HUD, canvas del mapa, avisos y controles. Sensores e input son adaptadores del navegador que alimentan el estado de sesión; extraer su ciclo de vida por comportamiento verificable. |
-| Configuración municipal | Datos, procedencia y módulos del municipio en su rama. Mantener `ModeloMunicipal`, su acceso documentado y la prioridad de reemplazo. Un tercero debe poder llegar a `listo` mediante configuración y artefactos verificados y añadir un módulo solo para geometría específica. |
+| Configuración municipal | Datos, procedencia y módulos del municipio en sus carpetas. Mantener `ModeloMunicipal`, su acceso documentado y la prioridad de reemplazo. Un tercero debe poder llegar a `listo` mediante configuración y artefactos verificados y añadir un módulo solo para geometría específica. |
 
 ### Patrones y criterios de diseño
 
@@ -170,8 +172,8 @@ El primer bloque de valor es R1, R2 y R4. Se pueden planificar en paralelo de do
 
 ## Integración y coste de delegación
 
-- Abrir PR compartidas desde ramas temporales con base `common`. Para escritura en paralelo usar worktrees independientes y un escritor por archivo. Mantener `main` como espejo de `upstream/main`. Si un parche aislado aporta valor a upstream, prepararlo contra su base sin arrastrar datos, CI local o cambios municipales.
-- Antes de cada PR contra `common`, ejecutar las pruebas enfocadas y `quality`. Verificar sobre copias de ambos municipios cuando cambie el contrato, el motor o la publicación. Para propagación usar una PR por municipio, comparar configuración, datos y atribución con la base y comprobar la ascendencia y `quality` resultante. La fusión municipal requiere autorización de publicación. Conservar el merge commit como unidad reversible mediante una PR posterior.
+- Abrir las PR desde ramas temporales con base `main`. Para escritura en paralelo usar worktrees independientes y un escritor por archivo. Si un parche aislado aporta valor a upstream, prepararlo contra su base sin arrastrar datos, CI local o cambios municipales.
+- Antes de cada PR, ejecutar las pruebas enfocadas y `quality`. Verificar con los dos municipios cuando cambie el contrato, el motor o la publicación. Publicar requiere autorización ([flujo de ramas](branching.md)).
 - Pasar a Luna el SHA, 3–8 archivos de entrada por encargo cuando sea posible, el hallazgo, la prueba que lo protege, los archivos de escritura y el límite de salida. Entregar resumen, diff y resultados en lugar del historial completo o mapas/datos generados. Sol recibe sólo decisión, evidencia, alternativas ya evaluadas y compatibilidad que hay que preservar. QA revisa por comportamiento, reutiliza fixtures y evita repetir una ejecución larga del mismo SHA sin motivo.
 - Un Luna para PR sencilla. Sol coordina las complejas y revisa sistema de coordenadas, contratos, colisiones y publicación. Hasta dos subagentes a la vez. Ante un fallo, pasar a Sol el caso mínimo reproducible y un resumen del intento de Luna. Registrar modelo y consumo observable por hilo, cacheado y total cuando el cliente lo exponga, evitando estimar créditos a partir de tokens.
 

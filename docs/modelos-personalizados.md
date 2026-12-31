@@ -9,7 +9,7 @@ El visor puede mejorar un inmueble catastral con una malla LiDAR o con un modelo
 | `municipios/<id>/config.json` | `modeloLidar` designa un JSON local de `municipios/<id>/public/data/`. `modeloEdificio` designa el módulo municipal. Cada clave puede usarse de manera independiente. |
 | `scripts/modelo_lidar.py`, `requirements-lidar.txt` | Herramienta GIS local para producir mallas a partir de Catastro y LiDAR. |
 | `src/lidar.ts`, `scripts/validate-models.mjs` | Validación de mallas y vinculación con la escena. El navegador y la comprobación de CI usan el mismo validador. |
-| `src/modelos/<municipio>/index.ts` | Módulo de geometría municipal cargado bajo demanda. Sus referencias, medidas y dependencias locales quedan en el municipio. |
+| `src/modelos/<municipio>/index.ts` | Módulo de geometría municipal cargado bajo demanda. Sus referencias, medidas y dependencias locales quedan en la carpeta del pueblo. |
 | `src/modelos/modelo.ts`, `src/modelos/geometria.ts` | Contrato del módulo, carga opcional y montaje aislado de sus mallas. |
 | `src/geografia.ts`, `src/mundo/{malla,piezas,aparejo}.ts` | Transformación entre orígenes, acumulación de triángulos, primitivas y materiales compartidos. |
 | `docs/municipios/<id>.md` | Registro de fuentes, anclajes, licencias, decisiones y limitaciones de cada escena. |
@@ -96,10 +96,10 @@ Una pieza se acepta si dibuja geometría y colisiones válidas. Si la rechaza, f
 
 Una parte sustituida conserva las paredes de colisión del perímetro y los huecos catastrales. Devuelve `segmentos` y, si corresponde, `plantas` adicionales para impedir que el jugador atraviese cuerpos salientes o aparezca dentro de ellos. El motor usa segmentos 2D para el movimiento y plantas para buscar un punto libre. No deduzcas la colisión del conjunto de triángulos decorativos. En el caso de un interior transitable, primero verifica si encaja en el sistema existente de salas y pasos.
 
-Compila y ejecuta la validación de datos. Revisa las vistas original, LiDAR y personalizada, el terreno y los recorridos de aproximación. Comprueba escritorio y móvil. Usa `?perf` para comparar el tiempo de montaje, los triángulos y la tasa de fotogramas bajo el mismo dispositivo, cámara y calidad. Distingue el renderizado por software de GPU real. Facilita una vista previa privada por Tailnet y conserva la referencia validada hasta aprobar las PR.
+Compila y ejecuta la validación de datos. Revisa las vistas original, LiDAR y personalizada, el terreno y los recorridos de aproximación. Comprueba escritorio y móvil. Usa `?perf` para comparar el tiempo de montaje, los triángulos y la tasa de fotogramas bajo el mismo dispositivo, cámara y calidad. Distingue el renderizado por software de GPU real. Facilita una vista previa privada por Tailnet y conserva la referencia validada hasta aprobar la PR.
 
 ## Procedencia y referencia municipal
 
 Registra proveedor, edición, recortes y licencia. Usa fotografías propias o autorizadas y deja los originales fuera del repositorio salvo que haya autorización para redistribuirlos. Distingue cantidades medidas, proporciones interpretadas y zonas sin evidencia. Respeta las atribuciones del visor y de los datos derivados.
 
-La implementación de referencia es Nuestra Señora de la Asunción en Palomares. Su malla LiDAR, sus anclajes y su arquitectura se incorporan a la carpeta del municipio después de integrar el motor compartido. El código común puede adoptarse por separado. Los parches candidatos para upstream son la proyección entre orígenes, el montaje opcional de mallas y colisiones, y los materiales y primitivas reutilizables. La herramienta GIS puede proponerse como una contribución separada de la configuración de ramas y municipios.
+La implementación de referencia es Nuestra Señora de la Asunción en Palomares. Su malla LiDAR está en `municipios/palomares/public/data/iglesia-lidar.json` y su arquitectura, en `src/modelos/palomares/`. El motor puede adoptarse por separado. Los parches candidatos para upstream son la proyección entre orígenes, el montaje opcional de mallas y colisiones, y los materiales y primitivas reutilizables. La herramienta GIS puede proponerse como una contribución separada de la configuración de ramas y municipios.

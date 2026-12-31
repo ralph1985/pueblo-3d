@@ -8,17 +8,13 @@ import test from 'node:test';
 const raiz = new URL('../../', import.meta.url);
 const script = (ruta) => readFileSync(new URL(ruta, raiz), 'utf8');
 
-function preparar({ id, estado = 'listo', origen = id, datos = true }) {
+/** Raíz del repositorio sin escena, como la real: los pueblos se añaden en `municipios/`. */
+function preparar() {
   const root = mkdtempSync(join(tmpdir(), 'pueblo-release-'));
   mkdirSync(join(root, 'scripts'));
-  mkdirSync(join(root, 'public/data'), { recursive: true });
-  writeFileSync(join(root, 'config.json'), JSON.stringify({ id, nombre: id, estado }));
+  writeFileSync(join(root, 'config.json'), JSON.stringify({ id: 'common', nombre: 'Pueblo 3D', estado: 'pendiente' }));
   for (const ruta of ['scripts/require-release.mjs', 'scripts/pueblo.ts'])
     writeFileSync(join(root, ruta), script(ruta));
-  if (datos) {
-    writeFileSync(join(root, 'public/data/pueblo.json'), JSON.stringify({ origen: { nombre: origen } }));
-    writeFileSync(join(root, 'public/data/terreno.bin'), Buffer.from([1, 2, 3]));
-  }
   return root;
 }
 
@@ -46,42 +42,8 @@ function assertExitCode(resultado, esperado) {
   assert.equal(resultado.status, esperado, resultado.stderr || resultado.error?.message);
 }
 
-for (const id of ['palomares', 'belmontejo']) {
-  test(`el guard de release permite ${id} solo con identidad, rama y recursos coincidentes`, (t) => {
-    const root = preparar({ id });
-    t.after(() => rmSync(root, { recursive: true, force: true }));
-    const base = { VERCEL: '1', VERCEL_GIT_COMMIT_REF: id, PUEBLO_DEPLOY_BRANCH: id };
-
-    assertExitCode(ejecutar(root, 'scripts/require-release.mjs', base), 0);
-    assertExitCode(ejecutar(root, 'scripts/require-release.mjs', { ...base, VERCEL_GIT_COMMIT_REF: 'main' }), 1);
-    assertExitCode(
-      ejecutar(root, 'scripts/require-release.mjs', {
-        ...base,
-        VERCEL_GIT_COMMIT_REF: id,
-        PUEBLO_DEPLOY_BRANCH: id === 'palomares' ? 'belmontejo' : 'palomares',
-      }),
-      1,
-    );
-    assertExitCode(ejecutar(root, 'scripts/require-release.mjs', { VERCEL: '1', VERCEL_GIT_COMMIT_REF: id }), 1);
-
-    const wrongIdentity = preparar({ id, origen: 'otro-municipio' });
-    try {
-      assertExitCode(ejecutar(wrongIdentity, 'scripts/require-release.mjs', base), 1);
-    } finally {
-      rmSync(wrongIdentity, { recursive: true, force: true });
-    }
-
-    const missingData = preparar({ id, datos: false });
-    try {
-      assertExitCode(ejecutar(missingData, 'scripts/require-release.mjs', base), 1);
-    } finally {
-      rmSync(missingData, { recursive: true, force: true });
-    }
-  });
-}
-
 test('el filtro de Vercel solo deja construir un pueblo listo desde live', (t) => {
-  const root = preparar({ id: 'common', estado: 'pendiente', datos: false });
+  const root = preparar();
   t.after(() => rmSync(root, { recursive: true, force: true }));
   for (const [carpeta, config] of Object.entries({
     uno: { id: 'uno', estado: 'listo' },
@@ -95,14 +57,14 @@ test('el filtro de Vercel solo deja construir un pueblo listo desde live', (t) =
   const build = { PUEBLO: 'uno', PUEBLO_DEPLOY_BRANCH: 'live', VERCEL_GIT_COMMIT_REF: 'live' };
   const filtrar = (extra) => simularFiltro(root, { ...build, ...extra });
   assertExitCode(filtrar(), 1); // 1 construye, 0 cancela
-  for (const rama of ['common', 'main', 'uno', 'hotfix/live'])
+  for (const rama of ['main', 'upstream-mirror', 'uno', 'hotfix/live'])
     assertExitCode(filtrar({ VERCEL_GIT_COMMIT_REF: rama }), 0);
   for (const pueblo of [undefined, '', 'dos', 'tres', 'cuatro']) assertExitCode(filtrar({ PUEBLO: pueblo }), 0);
   assertExitCode(filtrar({ PUEBLO_DEPLOY_BRANCH: 'uno' }), 0); // proyecto a medio cambiar
 });
 
 test('con PUEBLO solo se publica desde live y con los recursos de esa carpeta', (t) => {
-  const root = preparar({ id: 'common', estado: 'pendiente', datos: false });
+  const root = preparar();
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const poner = (id, nombre = id) => {
     mkdirSync(join(root, 'municipios', id, 'public/data'), { recursive: true });
@@ -111,11 +73,12 @@ test('con PUEBLO solo se publica desde live y con los recursos de esa carpeta', 
       JSON.stringify({ id, nombre: id, estado: 'listo', dominio: `${id}.example` }),
     );
     writeFileSync(join(root, 'municipios', id, 'public/data/pueblo.json'), JSON.stringify({ origen: { nombre } }));
-    writeFileSync(join(root, 'municipios', id, 'public/data/terreno.bin'), Buffer.from([1]));
+    if (id !== 'sin-terreno') writeFileSync(join(root, 'municipios', id, 'public/data/terreno.bin'), Buffer.from([1]));
   };
   poner('uno');
   poner('dos', 'uno');
   poner('tres');
+  poner('sin-terreno');
   const publicar = (extra) =>
     ejecutar(root, 'scripts/require-release.mjs', {
       VERCEL: '1',
@@ -133,5 +96,6 @@ test('con PUEBLO solo se publica desde live y con los recursos de esa carpeta', 
   assertExitCode(publicar({ PUEBLO: 'tres', VERCEL_PROJECT_PRODUCTION_URL: 'tres.example' }), 0);
   assertExitCode(publicar({ VERCEL_PROJECT_PRODUCTION_URL: undefined }), 1);
   assertExitCode(publicar({ PUEBLO: 'cuatro' }), 1);
+  assertExitCode(publicar({ PUEBLO: 'sin-terreno', VERCEL_PROJECT_PRODUCTION_URL: 'sin-terreno.example' }), 1);
   assertExitCode(publicar({ PUEBLO: '' }), 1); // la raíz no es un pueblo
 });

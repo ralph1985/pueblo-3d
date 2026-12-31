@@ -1,10 +1,32 @@
 # Pruebas
 
-Los comandos están en el [README](../README.md#comprobar-cambios). La CI de GitHub Actions ejecuta las mismas comprobaciones en cada PR. Las de navegador se reparten entre cuatro máquinas (`--shard`) y, tras fusionar, solo se repiten si el resultado difiere del que ya pasó en la PR. Además, Palomares y Belmontejo, cada uno en dos máquinas, validan sus datos y modelos y pasan las de navegador sobre su escena real. `quality` reúne todos los trabajos y es la única obligatoria.
+```sh
+npm ci
+npm run typecheck && npm run lint && npm run format:check
+npm run build && npm run validate:data && npm run validate:models
+npm run test:unit
+npm run test:e2e
+```
+
+Con `PUEBLO=<id>` delante, el build, los validadores y las pruebas de navegador usan la escena de ese pueblo. Sin ella usan la configuración de prueba de la raíz. Si cambias un pueblo, ejecútalos con su `PUEBLO` y con `--require-ready` en `validate:data`.
+
+## Integración continua
+
+`.github/workflows/ci.yml` comprueba cada PR con estos trabajos:
+
+| Trabajo | Qué hace |
+| --- | --- |
+| `compare` | Detecta si el árbol fusionado es idéntico al ya probado |
+| `static` | Tipos, lint, formato, datos, modelos, unitarias y build |
+| `browser` | Navegador sobre la escena sintética, repartido en 4 máquinas (`--shard`) |
+| `town` | Cada pueblo, en 2 máquinas: valida sus datos y modelos y pasa las de navegador con su escena real |
+| `quality` | Reúne los anteriores. Es la única obligatoria |
+
+Tras fusionar no se repiten `browser` ni `town` si el árbol es idéntico. Una prueba unitaria exige que cada carpeta de `municipios/` esté en la matriz `town`. Suele tardar unos 9 o 10 minutos.
 
 ## Qué cubre cada una
 
-Las pruebas estáticas y unitarias no consultan servidores cartográficos. Playwright controla un Chromium real y verifica WebGL 2. Si la rama contiene una escena, prueba el resultado compilado. En una rama pendiente comprueba la pantalla vacía de producción y monta una escena cartesiana mínima exclusivamente en una compilación de pruebas, separada en `.playwright-dist/`.
+Las pruebas estáticas y unitarias no consultan servidores cartográficos. Playwright controla un Chromium real y verifica WebGL 2. Con una escena, prueba el resultado compilado. Sin ella (escenario pendiente) comprueba la pantalla vacía de producción y monta una escena cartesiana mínima exclusivamente en una compilación de pruebas, separada en `.playwright-dist/`.
 
 `recorrido-offline.test.mjs` genera una escena sintética con `build.main()` en un directorio temporal, la pasa por `validate_data.py --require-ready` y la lee con las funciones del visor. No usa red ni datos municipales. Sin Pillow sustituye las tres piezas que leen la ortofoto (`Orto`, `color_suelo` y `arboles`). Con Pillow, que la CI instala desde `requirements-gis.txt`, ejecuta además el generador completo.
 
@@ -28,13 +50,13 @@ python3 -m venv .venv
 
 ## Regresión visual
 
-`visual.spec.ts` compara seis vistas de una escena sintética, tres de día, una al atardecer y dos de noche, con las referencias de `tests/e2e/visual.spec.ts-snapshots/`. Se ejecuta en `common` con SwiftShader, sin interfaz para no depender de las fuentes y con el reloj del navegador fijo, porque la luz depende de la fecha y la hora. Con la escena de un municipio y con `PW_GL=hardware` se salta.
+`visual.spec.ts` compara seis vistas de una escena sintética, tres de día, una al atardecer y dos de noche, con las referencias de `tests/e2e/visual.spec.ts-snapshots/`. Se ejecuta sin `PUEBLO` y con SwiftShader, sin interfaz para no depender de las fuentes y con el reloj del navegador fijo, porque la luz depende de la fecha y la hora. Con la escena de un municipio y con `PW_GL=hardware` se salta.
 
 Si un cambio visual es intencionado, regenera las referencias con `npx playwright test tests/e2e/visual.spec.ts --update-snapshots`, revisa las imágenes y pide el visto bueno de Rafa en la PR.
 
 ## Caracterización de modelos municipales
 
-`tests/caracterizacion/` ejecuta por separado cada pieza de un `ModeloMunicipal` y los `elementos` (cada uno con su nombre, si son un objeto) con el motor real. Anota estado (aceptada, rechaza, vacía, inválida, lanza o ausente), triángulos, caja, huellas, materiales y colisiones; la huella catastral y el origen; las tapias que afecta `sinTapias`; qué se dibuja en los modos original, LiDAR y personalizado, y qué ocurre hoy con la referencia ausente, la huella desplazada 2 m o la escena regenerada con otro origen. Describe el comportamiento, no lo da por bueno. No cubre materiales en pantalla, móvil ni rendimiento. En `common` se prueba con un modelo sintético.
+`tests/caracterizacion/` ejecuta por separado cada pieza de un `ModeloMunicipal` y los `elementos` (cada uno con su nombre, si son un objeto) con el motor real. Anota estado (aceptada, rechaza, vacía, inválida, lanza o ausente), triángulos, caja, huellas, materiales y colisiones; la huella catastral y el origen; las tapias que afecta `sinTapias`; qué se dibuja en los modos original, LiDAR y personalizado, y qué ocurre hoy con la referencia ausente, la huella desplazada 2 m o la escena regenerada con otro origen. Describe el comportamiento, no lo da por bueno. No cubre materiales en pantalla, móvil ni rendimiento. La herramienta se prueba además con un modelo sintético.
 
 Para un municipio, crea `tests/unit/modelo-<id>.test.mjs`:
 
@@ -82,7 +104,7 @@ Con `CONTRA` se repiten las cámaras y condiciones de `camaras.json`, que cada t
 
 `rumbo` es el lado desde el que se mira (0, sur; 90, este) y `pos`, `yaw` y `pitch` son los de la dirección del visor. La elección del lado tiene en cuenta huellas y árboles, pero no tapias ni cubiertas: revisa las imágenes. Con SwiftShader cada vista tarda decenas de segundos; `PW_GL=hardware` usa la GPU, y solo se deben comparar tandas hechas con el mismo equipo y renderizador. Si el puerto 43519 está ocupado, `PUERTO_CAPTURAS` elige otro.
 
-`capturas.spec.ts` comprueba en `common`, con una escena inventada, que dos pasadas dan la misma imagen y que se detectan una planta más y otro color de fachada. Tolera un píxel de cada 5000 con diferencias de más de 3 niveles sobre 255; los cambios que prueba alteran más de 1 de cada 100.
+`capturas.spec.ts` comprueba, con una escena inventada, que dos pasadas dan la misma imagen y que se detectan una planta más y otro color de fachada. Tolera un píxel de cada 5000 con diferencias de más de 3 niveles sobre 255; los cambios que prueba alteran más de 1 de cada 100.
 
 ## Software y GPU
 

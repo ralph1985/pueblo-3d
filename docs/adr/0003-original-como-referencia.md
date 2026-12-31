@@ -2,6 +2,8 @@
 
 **Estado:** aceptada · **Fecha:** 2026-12-29
 
+El reparto de ramas que describe (`main` como espejo y `common` como rama de trabajo) lo sustituye el [ADR 0004](0004-main-y-live.md): el espejo se llama ahora `upstream-mirror` y `common` es `main`. La decisión de no fusionar el original sigue vigente.
+
 ## Contexto
 
 `common` nació de `noentiendox/pueblo-3d` en `8e2face` y la norma era fusionar cada novedad suya a través de `main`. Desde entonces los dos proyectos se han separado: de los 21 archivos que tenía `src/` en la base solo uno sigue intacto, `common` tiene 130 y suma 145 commits propios. Fusionar la versión 2 del original (`23eff20`) daría 34 conflictos.

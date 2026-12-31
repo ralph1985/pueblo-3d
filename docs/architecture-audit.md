@@ -1,5 +1,7 @@
 # Auditoría técnica y arquitectónica
 
+Documento histórico: describe el sistema anterior de ramas. El vigente está en el [flujo de ramas](branching.md).
+
 Diagnóstico de partida sobre `common@ecafd77`, con comparación contra `palomares@451caa2` y `belmontejo@f0c0efd`. Las referencias de código corresponden a esa base salvo indicación expresa. El estado de ejecución se registra en el [seguimiento de la hoja de ruta](architecture-roadmap.md#seguimiento-de-la-auditoría).
 
 ## Dictamen

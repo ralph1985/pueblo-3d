@@ -1,5 +1,7 @@
 # Auditoría inicial de la arquitectura municipal
 
+Documento histórico: describe el sistema anterior de ramas. El vigente está en el [flujo de ramas](branching.md).
+
 El 23 de diciembre de 2026 el árbol de trabajo original estaba limpio. `origin` apuntaba a `ralph1985/pueblo-3d` y `upstream` a `noentiendox/pueblo-3d`. El fork era un fork real y tenía la PR #1 abierta contra su propio `main`, sin revisiones ni checks. Actions estaba habilitado. El original no incluía `AGENTS.md` ni un workflow de CI.
 
 | Referencia inicial | SHA |
