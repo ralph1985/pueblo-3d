@@ -21,7 +21,7 @@ Lo mismo se ve en la web en el tutorial y en Ajustes. Esta guía lo detalla.
 
 Si en el móvil andas un rato sin mirar con el otro dedo, el mando también gira la vista. Esa ayuda desaparece en cuanto arrastras con el segundo dedo. «Atrás» cierra el plano o los ajustes, o vuelve a la portada.
 
-En pantalla quedan «Vista aérea» («Bajar a la calle» en aérea, en dron y en coche), «Ajustes» y, volando o conduciendo, «Reiniciar». El panel de Ajustes reúne el modo de moverse, las opciones del dron y del coche, la hora y la imagen (calidad y efectos), y al final tiene el tutorial, la privacidad, las novedades (salen de `CHANGELOG.md`), los créditos y la versión (la de `package.json`). La calidad y los efectos se recuerdan en el navegador; la hora no.
+En pantalla quedan «Vista aérea» («Bajar a la calle» en aérea, en dron y en coche), «Ajustes» y, volando o conduciendo, «Reiniciar». El panel de Ajustes reúne el modo de moverse, las opciones del dron y del coche, la hora, el cielo y la imagen (calidad y efectos), y al final tiene el tutorial, la privacidad, las novedades (salen de `CHANGELOG.md`), los créditos y la versión (la de `package.json`). La calidad y los efectos se recuerdan en el navegador; la hora y el cielo recuperan sus valores de partida al recargar.
 
 ## Modo GPS
 
@@ -68,7 +68,7 @@ Se empieza viéndolo desde fuera. Si vuelca, a los pocos segundos vuelve solo al
 
 ## Día y noche
 
-El sol sigue la fecha, la hora peninsular y las coordenadas del pueblo, y con él cambian el cielo, la niebla y la luz. De noche queda una claridad suave para poder pasear. Las farolas se encienden tras la puesta de sol: todas muestran su halo y las más cercanas iluminan su alrededor (cuatro en pantallas táctiles, dos en calidad baja y ocho en el resto). Esa luz no proyecta sombras, así que puede atravesar paredes. La luna sale donde le toca, con su fase, y aclara algo la noche. Algunas ventanas de las viviendas se encienden de noche: muchas a la hora de cenar y casi ninguna de madrugada. Cuáles lo hacen es ambientación y no indica qué casas están habitadas. Las nubes son decorativas: cambian cada día, pero no reflejan el tiempo real. Si el sistema pide reducir el movimiento, las nubes y la vegetación se quedan quietas. Añade `?hora=21:30` a la dirección para fijar una hora del día actual.
+El sol sigue la fecha, la hora peninsular y las coordenadas del pueblo, y con él cambian el cielo, la niebla y la luz. De noche queda una claridad suave para poder pasear. Las farolas se encienden tras la puesta de sol: todas muestran su halo y las más cercanas iluminan su alrededor (cuatro en pantallas táctiles, dos en calidad baja y ocho en el resto). Esa luz no proyecta sombras, así que puede atravesar paredes. La luna sale donde le toca, con su fase, y aclara algo la noche. Algunas ventanas de las viviendas se encienden de noche: muchas a la hora de cenar y casi ninguna de madrugada. Cuáles lo hacen es ambientación y no indica qué casas están habitadas. En Ajustes puedes elegir un cielo despejado, nublado o con niebla. «Decorativo» deja las nubes de ambientación, que cambian cada día y no reflejan el tiempo real. Si el sistema pide reducir el movimiento, las nubes y la vegetación se quedan quietas. Añade `?hora=21:30` a la dirección para fijar una hora del día actual.
 
 ## Calidad
 
@@ -86,6 +86,7 @@ En el móvil, **Ajustes > Fotografiar casas** permite hacer fotos a las fachadas
 | --- | --- |
 | `?go` | Entra directamente, sin portada |
 | `?hora=21:30` | Fija una hora del día actual |
+| `?tiempo=despejado`, `?tiempo=nublado` o `?tiempo=niebla` | Elige el cielo |
 | `?calidad=normal` o `baja` | No recorta nada, o reduce el detalle desde el principio |
 | `?sin=sombras,hierba` | Quita efectos: `sombras`, `oclusion`, `hierba`, `nubes`, `relieve`, `reflejos` |
 | `?campo` | Modo campo. `?campo=equipo` enseña los cuatro estados de cada casa |

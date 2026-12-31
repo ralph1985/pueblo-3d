@@ -7,13 +7,19 @@ const leer = (texto) => leerAjustes(new URLSearchParams(texto));
 
 test('la dirección fija los ajustes de partida e ignora lo que no conoce', () => {
   const todo = Object.fromEntries(EFECTOS.map((e) => [e, true]));
-  assert.deepEqual(leer(''), { calidad: 'automatica', hora: null, efectos: todo });
-  assert.deepEqual(leer('calidad=normal&hora=21:30&sin=nubes,relieve,inventado'), {
+  assert.deepEqual(leer(''), { calidad: 'automatica', hora: null, tiempo: null, efectos: todo });
+  assert.deepEqual(leer('calidad=normal&hora=21:30&tiempo=niebla&sin=nubes,relieve,inventado'), {
     calidad: 'normal',
     hora: 21.5,
+    tiempo: 'niebla',
     efectos: { ...todo, nubes: false, relieve: false },
   });
-  assert.deepEqual(leer('calidad=altisima&hora=99&sin='), { calidad: 'automatica', hora: null, efectos: todo });
+  assert.deepEqual(leer('calidad=altisima&hora=99&tiempo=constructor&sin='), {
+    calidad: 'automatica',
+    hora: null,
+    tiempo: null,
+    efectos: todo,
+  });
 });
 
 test('la calidad baja quita todos los efectos sin olvidar cuáles se querían', () => {
@@ -41,12 +47,13 @@ test('cambiar un ajuste descarta el recorte automático y parte de lo pedido', (
   assert.equal(getAjustes().recorte, getAjustes().base);
 });
 
-test('cambiar la hora no deshace los recortes de la calidad automática', () => {
+test('cambiar la hora o el tiempo no deshace los recortes de la calidad automática', () => {
   const recorte = { ...getAjustes().recorte, hierba: false };
   recortar(recorte);
   const { base } = getAjustes();
-  setAjustes({ hora: 21 });
+  setAjustes({ hora: 21, tiempo: 'nublado' });
   assert.equal(getAjustes().hora, 21);
+  assert.equal(getAjustes().tiempo, 'nublado');
   assert.equal(getAjustes().recorte, recorte);
   assert.equal(getAjustes().base, base);
 });

@@ -7,6 +7,7 @@ import {
   LessEqualDepth,
   LinearFilter,
   LinearMipmapLinearFilter,
+  MathUtils,
   RedFormat,
   RepeatWrapping,
   type DirectionalLight,
@@ -16,6 +17,8 @@ import {
 } from 'three';
 import { getAjustes, useEfecto } from '../ajustes';
 import { TACTIL } from '../parametros';
+import { applyWeather, type SkyWeather } from '../weather/apply';
+import { WEATHER_PRESETS } from '../weather/conditions';
 import { actualizarAmbiente, crearAmbiente, instante, type Ambiente as Estado } from './hora';
 import { LADO, ruidoNubes } from './nubes';
 import { sombrasDe } from './sombras';
@@ -23,21 +26,47 @@ import { quieto } from './vegetacion';
 
 const { alcance, mapa } = sombrasDe(TACTIL);
 
-/** Cielo y luz del pueblo a su hora, o a la fija de los ajustes. */
+const DURACION_TIEMPO = 2;
+
+/** Cielo y luz del pueblo según la hora y el tiempo elegidos. */
 export function useAmbiente({ lat, lon }: { lat: number; lon: number }): Estado {
-  const estado = useMemo(
-    () => actualizarAmbiente(crearAmbiente(), instante(Date.now(), getAjustes().hora), lat, lon),
-    [lat, lon],
-  );
-  const reloj = useRef(0),
-    puesta = useRef(getAjustes().hora);
+  const estado = useMemo(() => {
+    const { hora, tiempo } = getAjustes();
+    const a = actualizarAmbiente(crearAmbiente(), instante(Date.now(), hora), lat, lon);
+    applyWeather(a, tiempo === null ? null : WEATHER_PRESETS[tiempo]);
+    return a;
+  }, [lat, lon]);
+  const reloj = useRef(0);
+  const puesta = useRef({ hora: getAjustes().hora, tiempo: getAjustes().tiempo });
+  const transicion = useRef<{ desde: SkyWeather; segundos: number } | null>(null);
   useFrame((_, dt) => {
     reloj.current += dt;
-    const { hora } = getAjustes();
-    if (hora === puesta.current && (hora !== null || reloj.current < 1)) return;
+    const { hora, tiempo } = getAjustes();
+    const tiempoCambia = tiempo !== puesta.current.tiempo;
+    if (tiempoCambia) {
+      transicion.current = quieto()
+        ? null
+        : { desde: { clouds: estado.nubes, fog: estado.densidadNiebla }, segundos: 0 };
+    }
+    const paso = transicion.current;
+    if (!paso && !tiempoCambia && hora === puesta.current.hora && (hora !== null || reloj.current < 1)) return;
     reloj.current = 0;
-    puesta.current = hora;
+    puesta.current = { hora, tiempo };
     actualizarAmbiente(estado, instante(Date.now(), hora), lat, lon);
+    const destino = tiempo === null ? null : WEATHER_PRESETS[tiempo];
+    if (paso) {
+      paso.segundos += dt;
+      const progreso = MathUtils.smoothstep(paso.segundos, 0, DURACION_TIEMPO);
+      if (progreso < 1 && !quieto()) {
+        applyWeather(estado, {
+          clouds: MathUtils.lerp(paso.desde.clouds, destino?.clouds ?? estado.nubes, progreso),
+          fog: MathUtils.lerp(paso.desde.fog, destino?.fog ?? 0, progreso),
+        });
+        return;
+      }
+      transicion.current = null;
+    }
+    applyWeather(estado, destino);
   });
   return estado;
 }
@@ -79,20 +108,25 @@ function Cielo({ estado }: { estado: Estado }) {
           nubeSombra: { value: estado.nubeSombra },
           cobertura: { value: 0 },
           deriva: { value: 0 },
+          astros: { value: 1 },
+          niebla: { value: estado.niebla },
+          densidadNiebla: { value: 0 },
         },
         vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }`,
         fragmentShader: `uniform vec3 arriba; uniform vec3 medio; uniform vec3 abajo; uniform vec3 resplandor; uniform vec3 sol; uniform float noche; uniform vec3 luna; uniform float fase; uniform float verLuna; varying vec3 vP;
+      uniform float astros; uniform vec3 niebla; uniform float densidadNiebla;
+      uniform vec3 nubeLuz; uniform float cobertura;
       #ifdef NUBES
-      uniform sampler2D ruido; uniform vec3 nubeLuz; uniform vec3 nubeSombra; uniform float cobertura; uniform float deriva;
+      uniform sampler2D ruido; uniform vec3 nubeSombra; uniform float deriva;
       #endif
       float azar(vec3 p){ p = fract(p * .1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
       void main(){ vec3 d = normalize(vP); float h = clamp(d.y, -1., 1.), cerca = max(dot(d, sol), 0.);
         vec3 c = h < 0.12 ? mix(abajo, medio, smoothstep(-0.02, 0.12, h)) : mix(medio, arriba, smoothstep(0.12, 0.7, h));
-        c += resplandor * (pow(cerca, 4.) * .45 * (1. - smoothstep(0., .45, h)) + pow(cerca, 32.) * .5);
-        c = mix(c, vec3(1., .95, .82), smoothstep(.99975, .9999, cerca));
+        c += resplandor * (pow(cerca, 4.) * .45 * (1. - smoothstep(0., .45, h)) + pow(cerca, 32.) * .5) * astros;
+        c = mix(c, vec3(1., .95, .82), smoothstep(.99975, .9999, cerca) * astros);
         if (noche > 0.) {
           float e = azar(floor(d * 300.));
-          c += vec3(.8, .85, 1.) * smoothstep(.998, 1., e) * noche * (1. - .5 * fase * verLuna) * smoothstep(.04, .3, h);
+          c += vec3(.8, .85, 1.) * smoothstep(.998, 1., e) * noche * (1. - .5 * fase * verLuna) * smoothstep(.04, .3, h) * astros;
         }
         // Luna: una esfera iluminada desde donde está el sol, así la fase sale sola. Algo mayor
         // que la real para que se distinga.
@@ -109,17 +143,21 @@ function Cielo({ estado }: { estado: Estado }) {
           }
         }
         c += vec3(.25, .3, .42) * pow(max(cl, 0.), 600.) * verLuna * fase * noche * .6;
+        float techo = smoothstep(.55, 1., cobertura) * smoothstep(.02, .22, h);
         #ifdef NUBES
         // Un techo plano que se mueve despacio; hacia el horizonte se funden con la calima.
         if (h > .02) {
           vec2 uv = d.xz / (h + .12) * .23 + vec2(deriva, deriva * .35);
           float n = texture2D(ruido, uv).r * .72 + texture2D(ruido, uv * 2.9 + .37).r * .28;
           float um = .8 - cobertura * .5;
-          float a = smoothstep(um, um + .16, n) * smoothstep(.02, .22, h);
+          float a = smoothstep(um, um + .16, n) * smoothstep(.02, .22, h) * smoothstep(0., .2, cobertura);
           vec3 nube = mix(nubeLuz, nubeSombra, smoothstep(um + .04, um + .34, n) * .8) + resplandor * pow(cerca, 4.) * .35;
-          c = mix(c, nube, a * .88);
+          c = mix(c, nube, max(a * .88, techo));
         }
+        #else
+        c = mix(c, nubeLuz, techo * .85);
         #endif
+        c = mix(c, niebla, densidadNiebla * mix(.97, .55, smoothstep(.0, .8, h)));
         gl_FragColor = vec4(c, 1.); }`,
       }),
     [estado, ruido],
@@ -132,9 +170,11 @@ function Cielo({ estado }: { estado: Estado }) {
     mat.uniforms.cobertura.value = estado.nubes;
     mat.uniforms.deriva.value = quieto() ? 0 : clock.elapsedTime * 0.0012;
     mat.uniforms.noche.value = estado.noche;
+    mat.uniforms.astros.value = estado.astros;
+    mat.uniforms.densidadNiebla.value = estado.densidadNiebla;
     mat.uniforms.fase.value = estado.fraccionLuna;
     // Bajo el horizonte no se pinta.
-    mat.uniforms.verLuna.value = estado.haciaLuna.y > -0.02 ? estado.luna : 0;
+    mat.uniforms.verLuna.value = estado.haciaLuna.y > -0.02 ? estado.luna * estado.astros : 0;
   });
   // El último de lo opaco y al fondo: donde tapan casas o terreno no se calcula el cielo. Lo
   // transparente (halos) va después y, como el cielo no escribe profundidad, no lo tapa.
@@ -158,7 +198,11 @@ export function Ambiente({
   const hemi = useRef<HemisphereLight>(null),
     niebla = useRef<Fog>(null);
   useFrame(() => {
-    niebla.current?.color.copy(estado.niebla);
+    if (niebla.current) {
+      niebla.current.color.copy(estado.niebla);
+      niebla.current.near = MathUtils.lerp(180, 6, estado.densidadNiebla);
+      niebla.current.far = MathUtils.lerp(3600, 90, estado.densidadNiebla ** 0.5);
+    }
     if (hemi.current) {
       hemi.current.color.copy(estado.cielo);
       hemi.current.groundColor.copy(estado.suelo);
