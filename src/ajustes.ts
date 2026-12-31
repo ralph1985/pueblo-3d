@@ -3,6 +3,7 @@ import type { Recorte } from './calidad.ts';
 import { leerHora } from './mundo/hora.ts';
 import { MEDIR, TACTIL, URL_ } from './parametros.ts';
 import { borrarPreferencias, guardarPreferencias, leerPreferencias, type Preferencias } from './preferencias.ts';
+import { readWeather, type WeatherChoice } from './weather/conditions.ts';
 
 /** Efectos que se pueden quitar uno a uno. Con calidad baja no hay ninguno. */
 export const EFECTOS = ['sombras', 'oclusion', 'hierba', 'nubes', 'relieve', 'reflejos'] as const;
@@ -14,11 +15,13 @@ export type Ajustes = {
   calidad: Calidad;
   /** Hora fija del día, o null para la real. */
   hora: number | null;
+  /** Tiempo elegido, o null para el cielo decorativo. */
+  tiempo: WeatherChoice | null;
   efectos: Readonly<Record<Efecto, boolean>>;
 };
 
 /**
- * Ajustes de partida: `?calidad=`, `?hora=` y lo que se quita con `?sin=sombras,hierba,…`.
+ * Ajustes de partida: `?calidad=`, `?hora=`, `?tiempo=` y lo que se quita con `?sin=sombras,hierba,…`.
  * La dirección manda sobre lo recordado.
  */
 export function leerAjustes(p: URLSearchParams, guardado: Preferencias = {}): Ajustes {
@@ -27,6 +30,7 @@ export function leerAjustes(p: URLSearchParams, guardado: Preferencias = {}): Aj
   return {
     calidad: calidad === 'baja' || calidad === 'normal' ? calidad : (guardado.calidad ?? 'automatica'),
     hora: leerHora(p.get('hora')),
+    tiempo: readWeather(p.get('tiempo')),
     efectos: Object.fromEntries(
       EFECTOS.map((e) => [e, p.has('sin') ? !sin.has(e) : (guardado.efectos?.[e] ?? true)]),
     ) as Ajustes['efectos'],
@@ -52,7 +56,7 @@ export const getAjustes = almacen.leer,
   useAjustes = almacen.usar;
 
 function aplicar(p: Partial<Ajustes>) {
-  // Cambiar solo la hora no deshace lo que haya recortado la calidad automática ni rehace la escena.
+  // Cambiar solo la hora o el tiempo no deshace lo que haya recortado la calidad automática ni rehace la escena.
   if (!p.calidad && !p.efectos) {
     almacen.poner(p);
     return;

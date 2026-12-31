@@ -20,6 +20,7 @@ import {
 import { cieloDelDia, horaLocal } from '../mundo/hora';
 import { CAMPO, TACTIL } from '../parametros';
 import type { Datos } from '../datos';
+import { WEATHER_OPTIONS } from '../weather/conditions';
 import { BRUJULA, texto } from './Avisos';
 import { TEMA } from './tema';
 import Creditos from './Creditos';
@@ -167,6 +168,7 @@ function Panel({ atribucion, ...lugar }: Props) {
         <Dron />
         <Coche />
         <Hora {...lugar} />
+        <Tiempo />
         <Imagen />
         <button type="button" className="ajustes-enlace" onClick={verTutorial}>
           <Icono nombre="ayuda" />
@@ -398,6 +400,29 @@ function Hora({ lat, lon }: Lugar) {
         <Opcion icono="hora" elegida={hora === null} alElegir={() => setAjustes({ hora: null })}>
           Ahora
         </Opcion>
+      </div>
+    </section>
+  );
+}
+
+function Tiempo() {
+  const tiempo = useAjustes((a) => a.tiempo);
+  return (
+    <section aria-labelledby="ajustes-tiempo">
+      <h3 id="ajustes-tiempo">Cielo</h3>
+      <div className="ajustes-tira" role="group" aria-label="Cielo">
+        <Opcion elegida={tiempo === null} alElegir={() => setAjustes({ tiempo: null })}>
+          Decorativo
+        </Opcion>
+        {WEATHER_OPTIONS.map((opcion) => (
+          <Opcion
+            key={opcion.value}
+            elegida={tiempo === opcion.value}
+            alElegir={() => setAjustes({ tiempo: opcion.value })}
+          >
+            {opcion.label}
+          </Opcion>
+        ))}
       </div>
     </section>
   );
