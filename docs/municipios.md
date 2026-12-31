@@ -30,12 +30,13 @@ Sin la variable se usa el `config.json` de la raíz: la configuración de prueba
 3. `origen` puede fijar la latitud y longitud del punto de referencia. `inicio` usa latitud, longitud y `rumbo` en grados horarios desde el norte. Comprueba que el jugador aparece fuera de los edificios. `puntosInteres` contiene registros verificados con `nombre`, `tipo`, `lat`, `lon` y, para un vaso de piscina, un `contorno` de cuatro pares `[lat, lon]`. `nombresOsm` permite corregir una grafía por identificador `tipo/id` sin variar la geometría. `creditos` añade a los créditos del visor fuentes propias del municipio con `nombre`, `licencia` y `url`.
    El icono de la web es genérico. Para usar el escudo del municipio, sustituye `favicon.ico` (16, 32 y 48 px), `favicon.png` (192 px) y `apple-touch-icon.png` (180 px, sin transparencia) en `municipios/<id>/public/`. Comprueba la licencia de la imagen y cita su autoría en `creditos` y en `docs/municipios/<id>.md`.
    `tema` adapta el aspecto del visor a la web del pueblo (ver [Aspecto del municipio](#aspecto-del-municipio)).
-4. Genera en el worktree de la tarea con un entorno virtual local. Usa Python 3.14, la versión de CI. Pillow requiere Python 3.11 o posterior.
+4. Genera en el worktree de la tarea con un entorno virtual local. Usa Python 3.14, la versión de CI. Pillow requiere Python 3.11 o posterior y, al instalarse desde el commit corregido, un compilador C y bibliotecas de desarrollo de JPEG, zlib y TIFF para compilar los formatos de imagen usados por el flujo.
 
 ```sh
 export PUEBLO=<id>
 python3 -m venv .venv
 source .venv/bin/activate
+# En Debian/Ubuntu, instala antes: libjpeg-dev zlib1g-dev libtiff-dev
 python3 -m pip install -r requirements-gis.txt
 python3 scripts/fetch.py --force
 python3 scripts/build.py
