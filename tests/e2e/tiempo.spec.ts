@@ -29,7 +29,7 @@ for (const [valor, etiqueta] of [
 }
 
 test('el parámetro de tiempo inválido vuelve a Decorativo', async ({ page }) => {
-  await abrir(page, 'go&calidad=baja&tiempo=lluvia');
+  await abrir(page, 'go&calidad=baja&tiempo=tormenta');
   await botonAjustes(page).click();
   await expect(opcionTiempo(page, 'Decorativo')).toHaveAttribute('aria-pressed', 'true');
 });

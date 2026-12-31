@@ -68,11 +68,13 @@ Se empieza viéndolo desde fuera. Si vuelca, a los pocos segundos vuelve solo al
 
 ## Día y noche
 
-El sol sigue la fecha, la hora peninsular y las coordenadas del pueblo, y con él cambian el cielo, la niebla y la luz. De noche queda una claridad suave para poder pasear. Las farolas se encienden tras la puesta de sol: todas muestran su halo y las más cercanas iluminan su alrededor (cuatro en pantallas táctiles, dos en calidad baja y ocho en el resto). Esa luz no proyecta sombras, así que puede atravesar paredes. La luna sale donde le toca, con su fase, y aclara algo la noche. Algunas ventanas de las viviendas se encienden de noche: muchas a la hora de cenar y casi ninguna de madrugada. Cuáles lo hacen es ambientación y no indica qué casas están habitadas. En Ajustes puedes elegir un cielo despejado, nublado o con niebla. «Decorativo» deja las nubes de ambientación, que cambian cada día y no reflejan el tiempo real. Si el sistema pide reducir el movimiento, las nubes y la vegetación se quedan quietas. Añade `?hora=21:30` a la dirección para fijar una hora del día actual.
+El sol sigue la fecha, la hora peninsular y las coordenadas del pueblo, y con él cambian el cielo, la niebla y la luz. De noche queda una claridad suave para poder pasear. Las farolas se encienden tras la puesta de sol: todas muestran su halo y las más cercanas iluminan su alrededor (cuatro en pantallas táctiles, dos en calidad baja y ocho en el resto). Esa luz no proyecta sombras, así que puede atravesar paredes. La luna sale donde le toca, con su fase, y aclara algo la noche. Algunas ventanas de las viviendas se encienden de noche: muchas a la hora de cenar y casi ninguna de madrugada. Cuáles lo hacen es ambientación y no indica qué casas están habitadas. En **Ajustes > Cielo** puedes elegir Despejado, Nublado, Niebla, Lluvia o Nieve. El viento mueve más la vegetación cuando eliges Lluvia o Nieve. «Decorativo» deja las nubes de ambientación, que cambian cada día y no reflejan el tiempo real. Si el sistema pide reducir el movimiento, las nubes y la vegetación se quedan quietas y se ocultan las partículas. Añade `?hora=21:30` a la dirección para fijar una hora del día actual.
 
 ## Calidad
 
-El visor mide los FPS mientras paseas. Si bajan de 40 durante unos ocho segundos, prueba a reducir la resolución o a quitar la hierba, las sombras del sol o la oclusión ambiental, de una en una. Conserva los recortes que mejoran la fluidez hasta que recargues la página y deshace los demás.
+El visor mide los FPS mientras paseas. Si bajan de 40 durante unos ocho segundos, primero puede quitar la precipitación cuando llueve o nieva; después prueba a reducir la resolución o a quitar la hierba, las sombras del sol o la oclusión ambiental, de una en una. Conserva los recortes que mejoran la fluidez hasta que recargues la página y deshace los demás. En **Ajustes > Calidad de imagen > Efectos** puedes desactivar «Precipitación» manualmente. La calidad Ligera también quita las partículas.
+
+Las partículas pueden atravesar tejados y aparecer bajo los soportales.
 
 Con `?calidad=normal` no se recorta nada. Añade `?calidad=baja` a la dirección para reducir sombras, suavizado y detalle, y para quitar la oclusión ambiental, que oscurece el pie de los muros y las calles estrechas.
 
@@ -86,9 +88,10 @@ En el móvil, **Ajustes > Fotografiar casas** permite hacer fotos a las fachadas
 | --- | --- |
 | `?go` | Entra directamente, sin portada |
 | `?hora=21:30` | Fija una hora del día actual |
-| `?tiempo=despejado`, `?tiempo=nublado` o `?tiempo=niebla` | Elige el cielo |
+| `?tiempo=despejado`, `?tiempo=nublado`, `?tiempo=niebla`, `?tiempo=lluvia` o `?tiempo=nieve` | Elige el cielo |
+| `?sin=precipitacion` | Oculta las gotas y los copos |
 | `?calidad=normal` o `baja` | No recorta nada, o reduce el detalle desde el principio |
-| `?sin=sombras,hierba` | Quita efectos: `sombras`, `oclusion`, `hierba`, `nubes`, `relieve`, `reflejos` |
+| `?sin=sombras,hierba` | Quita efectos: `sombras`, `oclusion`, `hierba`, `nubes`, `relieve`, `reflejos`, `precipitacion` |
 | `?campo` | Modo campo. `?campo=equipo` enseña los cuatro estados de cada casa |
 | `?notas` | Notas de corrección |
 | `?inspector=1` | Datos y procedencia de cada edificio |

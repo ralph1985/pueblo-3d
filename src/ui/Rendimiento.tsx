@@ -37,7 +37,7 @@ export default function Rendimiento() {
     const modo = () =>
       (getUi().coche ? 'coche' : getUi().dron ? 'dron' : entrada.aereo ? 'aérea' : 'a pie') +
       (getUi().mapa ? ' con plano' : '');
-    const inicio = { modo: modo(), x: Math.round(entrada.x), z: Math.round(entrada.z) };
+    const inicio = { modo: modo(), x: Math.round(entrada.x), z: Math.round(entrada.z), tiempo: getAjustes().tiempo };
     let f = 0,
       previo = 0,
       medido = 0,
@@ -63,9 +63,10 @@ export default function Rendimiento() {
       }
       parar.current();
       setResta(0);
-      const { montaje, llamadas, triangulos, geometrias, texturas } =
-        (window as unknown as { __perf?: Record<string, unknown> }).__perf ?? {};
-      const { calidad, base, recorte } = getAjustes();
+      const perf: Record<string, unknown> & { grupos?: Record<string, number> } =
+        (window as Window & { __perf?: typeof perf }).__perf ?? {};
+      const { montaje, llamadas, triangulos, geometrias, texturas, grupos } = perf;
+      const { calidad, base, recorte, tiempo } = getAjustes();
       setInforme(
         JSON.stringify(
           {
@@ -75,11 +76,12 @@ export default function Rendimiento() {
             tactil: TACTIL,
             interrumpida,
             inicio,
-            fin: { modo: modo(), x: Math.round(entrada.x), z: Math.round(entrada.z) },
+            fin: { modo: modo(), x: Math.round(entrada.x), z: Math.round(entrada.z), tiempo },
             ...resumirFrames(duraciones),
             montaje,
             llamadas,
             triangulos,
+            triangulosPrecipitacion: grupos?.precipitation ?? 0,
             geometrias,
             texturas,
             ...equipo(),

@@ -45,6 +45,7 @@ const NOMBRES: Record<Efecto, string> = {
   nubes: 'Nubes',
   relieve: 'Relieve en paredes y suelo',
   reflejos: 'Reflejos en las ventanas',
+  precipitacion: 'Precipitación',
 };
 const atajo = (tecla: string) => (TACTIL ? null : <kbd> ({tecla})</kbd>);
 const reloj = (h: number) =>
@@ -410,7 +411,7 @@ function Tiempo() {
   return (
     <section aria-labelledby="ajustes-tiempo">
       <h3 id="ajustes-tiempo">Cielo</h3>
-      <div className="ajustes-tira" role="group" aria-label="Cielo">
+      <div className="ajustes-tira ajustes-tira-cielo" role="group" aria-label="Cielo">
         <Opcion elegida={tiempo === null} alElegir={() => setAjustes({ tiempo: null })}>
           Decorativo
         </Opcion>

@@ -22,7 +22,7 @@ import { WEATHER_PRESETS } from '../weather/conditions';
 import { actualizarAmbiente, crearAmbiente, instante, type Ambiente as Estado } from './hora';
 import { LADO, ruidoNubes } from './nubes';
 import { sombrasDe } from './sombras';
-import { quieto } from './vegetacion';
+import { quieto, soplar } from './vegetacion';
 
 const { alcance, mapa } = sombrasDe(TACTIL);
 
@@ -46,7 +46,16 @@ export function useAmbiente({ lat, lon }: { lat: number; lon: number }): Estado 
     if (tiempoCambia) {
       transicion.current = quieto()
         ? null
-        : { desde: { clouds: estado.nubes, fog: estado.densidadNiebla }, segundos: 0 };
+        : {
+            desde: {
+              clouds: estado.nubes,
+              fog: estado.densidadNiebla,
+              rain: estado.lluvia,
+              snow: estado.nieve,
+              wind: estado.viento,
+            },
+            segundos: 0,
+          };
     }
     const paso = transicion.current;
     if (!paso && !tiempoCambia && hora === puesta.current.hora && (hora !== null || reloj.current < 1)) return;
@@ -61,6 +70,9 @@ export function useAmbiente({ lat, lon }: { lat: number; lon: number }): Estado 
         applyWeather(estado, {
           clouds: MathUtils.lerp(paso.desde.clouds, destino?.clouds ?? estado.nubes, progreso),
           fog: MathUtils.lerp(paso.desde.fog, destino?.fog ?? 0, progreso),
+          rain: MathUtils.lerp(paso.desde.rain, destino?.rain ?? 0, progreso),
+          snow: MathUtils.lerp(paso.desde.snow, destino?.snow ?? 0, progreso),
+          wind: MathUtils.lerp(paso.desde.wind, destino?.wind ?? 0, progreso),
         });
         return;
       }
@@ -197,7 +209,8 @@ export function Ambiente({
 }) {
   const hemi = useRef<HemisphereLight>(null),
     niebla = useRef<Fog>(null);
-  useFrame(() => {
+  useFrame(({ clock }) => {
+    soplar(clock.elapsedTime, estado.viento);
     if (niebla.current) {
       niebla.current.color.copy(estado.niebla);
       niebla.current.near = MathUtils.lerp(180, 6, estado.densidadNiebla);

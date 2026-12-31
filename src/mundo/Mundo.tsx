@@ -3,6 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import {
   BufferGeometry,
   DoubleSide,
+  InstancedBufferGeometry,
+  InstancedMesh,
   type DirectionalLight,
   type Material,
   type Mesh,
@@ -13,6 +15,7 @@ import { type Datos } from '../datos';
 import { setAjustes, useAjustes, useCalidadBaja, useEfecto } from '../ajustes';
 import { setUi, useUi } from '../entrada';
 import { CAMPO, MEDIR, NOTAS, TACTIL } from '../parametros';
+import { Precipitation } from '../weather/Precipitation';
 import { Ambiente, useAmbiente } from './Ambiente';
 import { conAparejo, conTerreno, materialMuros } from './aparejo';
 import { Arboles } from './Arboles';
@@ -144,9 +147,8 @@ function Medidor({ montaje, tiempos }: { montaje: number; tiempos: Record<string
         if (me.visible) geos++;
         const g = me.geometry,
           n = Math.min(g.drawRange.count, g.index ? g.index.count : g.attributes.position.count) / 3;
-        const inst = (me as unknown as { count?: number; isInstancedMesh?: boolean }).isInstancedMesh
-          ? (me as unknown as { count: number }).count
-          : 1;
+        let inst = me instanceof InstancedMesh ? me.count : 1;
+        if (g instanceof InstancedBufferGeometry) inst = me.visible ? g.instanceCount : 0;
         let k = me.name,
           q = me.parent;
         while (!k && q) {
@@ -272,13 +274,14 @@ export function Mundo({
     },
     [materiales],
   );
-  const { sombras, oclusion: conOclusion, hierba: conHierba } = useAjustes((a) => a.recorte);
+  const { sombras, oclusion: conOclusion, hierba: conHierba, precipitacion } = useAjustes((a) => a.recorte);
   useLayoutEffect(() => (conOclusion ? aplicarOclusion(oclusion()) : undefined), [oclusion, conOclusion]);
   const ambiente = useAmbiente(datos.origen);
 
   return (
     <>
       <Ambiente estado={ambiente} sol={sol} sombras={sombras} />
+      {precipitacion && <Precipitation estado={ambiente} />}
       <Farolas faroles={faroles} estado={ambiente} />
       {calidad === 'automatica' && <CalidadAutomatica />}
       {(NOTAS || CAMPO || excluir) && <Mirada datos={datos} />}

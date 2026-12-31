@@ -2,6 +2,8 @@ export const WEATHER_OPTIONS = [
   { value: 'despejado', label: 'Despejado' },
   { value: 'nublado', label: 'Nublado' },
   { value: 'niebla', label: 'Niebla' },
+  { value: 'lluvia', label: 'Lluvia' },
+  { value: 'nieve', label: 'Nieve' },
 ] as const;
 
 export type WeatherChoice = (typeof WEATHER_OPTIONS)[number]['value'];
@@ -19,7 +21,13 @@ export const WEATHER_PRESETS = {
   despejado: { clouds: 0, fog: 0, rain: 0, snow: 0, wind: 0, storm: false },
   nublado: { clouds: 1, fog: 0, rain: 0, snow: 0, wind: 0, storm: false },
   niebla: { clouds: 0.75, fog: 1, rain: 0, snow: 0, wind: 0, storm: false },
+  lluvia: { clouds: 1, fog: 0.16, rain: 1, snow: 0, wind: 0.65, storm: false },
+  nieve: { clouds: 0.9, fog: 0.24, rain: 0, snow: 1, wind: 0.24, storm: false },
 } satisfies Record<WeatherChoice, Weather>;
+
+export function hasPrecipitation(choice: WeatherChoice | null) {
+  return choice !== null && (WEATHER_PRESETS[choice].rain > 0 || WEATHER_PRESETS[choice].snow > 0);
+}
 
 export function readWeather(value: string | null): WeatherChoice | null {
   return WEATHER_OPTIONS.find((option) => option.value === value)?.value ?? null;

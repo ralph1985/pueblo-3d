@@ -15,7 +15,7 @@ import { useCalidadBaja } from '../ajustes';
 import { TACTIL } from '../parametros';
 import { azar, type Datos } from '../datos';
 import { CERCA, FORMAS, geometriaArbol, LEJOS, SIMPLE } from './arboles-geometria';
-import { materialHojas, soplar } from './vegetacion';
+import { materialHojas } from './vegetacion';
 
 export { copas } from './arboles-geometria.ts';
 
@@ -130,8 +130,7 @@ export function Arboles({
   }, [lejos, cerca, sombras]);
 
   const donde = useRef<typeof cerca | null>(null);
-  useFrame(({ camera, clock }) => {
-    soplar(clock.elapsedTime);
+  useFrame(({ camera }) => {
     if (baja) return;
     const { x, z } = camera.position,
       c = centro.value;
