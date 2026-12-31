@@ -3,6 +3,7 @@ import { olvidar } from '../ajustes';
 import { CONTACTO, RESPONSABLE } from '../contacto';
 import { entrada } from '../entrada';
 import { NOTAS } from '../parametros';
+import { clearForecastCache } from '../weather/source';
 import './privacidad.css';
 
 /** También si se tomaron en otra visita, con `?notas`. */
@@ -26,6 +27,7 @@ export default function Privacidad() {
     );
   }, []);
   const borrar = () => {
+    clearForecastCache();
     olvidar();
     entrada.sabeMirar = false;
     setBorrado(true);
@@ -38,6 +40,15 @@ export default function Privacidad() {
         calidad, los efectos, si has visto los tutoriales, si ya miras con el pulgar y si has aceptado las condiciones
         para enviar fotos. Nada de eso se envía. La ubicación y la brújula solo funcionan si las activas. El
         alojamiento, Vercel (Estados Unidos), recibe los datos técnicos de cada visita, como la IP.
+      </p>
+      <p>
+        <strong>Si usas la previsión.</strong> El navegador consulta a{' '}
+        <a href="https://open-meteo.com/en/terms" target="_blank" rel="noreferrer">
+          Open-Meteo
+        </a>{' '}
+        con las coordenadas del pueblo. Open-Meteo recibe tu IP y puede conservar registros técnicos hasta 90 días. La
+        previsión se reutiliza durante 24 horas en el almacenamiento local de tu navegador. Puedes elegir otro cielo en
+        Ajustes.
       </p>
       <p>
         <strong>Si haces fotos.</strong> Las fotos, tus respuestas y tus notas se guardan en este navegador hasta que tú

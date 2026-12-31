@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { actualizarAmbiente, crearAmbiente } from '../../src/mundo/hora.ts';
 import { applyWeather } from '../../src/weather/apply.ts';
-import { hasPrecipitation, readWeather, WEATHER_PRESETS, weatherFromCode } from '../../src/weather/conditions.ts';
+import {
+  hasPrecipitation,
+  readWeather,
+  WEATHER_PRESETS,
+  weatherForChoice,
+  weatherFromCode,
+} from '../../src/weather/conditions.ts';
 
 const instant = Date.parse('2026-04-12T14:25Z');
 const daylight = () => actualizarAmbiente(crearAmbiente(), instant, 40, -2);
@@ -55,12 +61,21 @@ test('lluvia y nieve aplican sus partículas y su viento y volver al cielo decor
     ['nieve', 0, 1],
   ]) {
     assert.equal(readWeather(choice), choice);
-    assert.ok(hasPrecipitation(choice));
+    assert.ok(hasPrecipitation(WEATHER_PRESETS[choice]));
     applyWeather(actualizarAmbiente(scene, instant, 40, -2), WEATHER_PRESETS[choice]);
     assert.deepEqual([scene.lluvia, scene.nieve], [rain, snow]);
     assert.ok(scene.viento > 0);
   }
-  assert.equal(hasPrecipitation('niebla'), false);
+  assert.equal(hasPrecipitation(WEATHER_PRESETS.niebla), false);
   assert.equal(hasPrecipitation(null), false);
   assert.deepEqual(actualizarAmbiente(scene, instant, 40, -2), daylight());
+});
+
+test('la previsión solo se aplica en su modo y Decorativo conserva el cielo base', () => {
+  const forecast = WEATHER_PRESETS.nieve;
+  assert.equal(weatherForChoice(null, forecast), forecast);
+  assert.equal(weatherForChoice(null, null), null);
+  assert.equal(readWeather('decorativo'), 'decorativo');
+  assert.equal(weatherForChoice('decorativo', forecast), null);
+  assert.equal(weatherForChoice('lluvia', forecast), WEATHER_PRESETS.lluvia);
 });

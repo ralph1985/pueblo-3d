@@ -30,7 +30,7 @@ Las pruebas estáticas y unitarias no consultan servidores cartográficos. Playw
 
 `recorrido-offline.test.mjs` genera una escena sintética con `build.main()` en un directorio temporal, la pasa por `validate_data.py --require-ready` y la lee con las funciones del visor. No usa red ni datos municipales. Sin Pillow sustituye las tres piezas que leen la ortofoto (`Orto`, `color_suelo` y `arboles`). Con Pillow, que la CI instala desde `requirements-gis.txt`, ejecuta además el generador completo.
 
-Playwright arranca con el tutorial ya visto (`storageState`) para que no se cruce en las demás pruebas. Para probar la primera visita, anúlalo con `test.use({ storageState: { cookies: [], origins: [] } })`.
+Playwright arranca con el tutorial ya visto (`storageState`) para que no se cruce en las demás pruebas. Para probar la primera visita, anúlalo con `test.use({ storageState: { cookies: [], origins: [] } })`. Chromium bloquea la resolución del dominio de la API meteorológica en todas las pruebas. Las pruebas de previsión interceptan la consulta y devuelven sus propios datos.
 
 ## Paridad entre Python y TypeScript
 

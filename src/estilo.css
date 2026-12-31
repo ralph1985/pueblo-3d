@@ -458,6 +458,13 @@ canvas {
   font: inherit;
   cursor: pointer;
 }
+.creditos .credito-prevision {
+  margin: 0;
+  text-align: right;
+}
+.creditos .credito-prevision a {
+  color: inherit;
+}
 .rendimiento {
   position: fixed;
   top: calc(max(12px, env(safe-area-inset-top)) + 44px);

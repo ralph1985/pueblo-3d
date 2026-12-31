@@ -29,6 +29,21 @@ function Enlace({ url, nota, children }: { url: string; nota?: string; children:
   );
 }
 
+export function ForecastCredit() {
+  return (
+    <p className="credito-prevision">
+      Previsión:{' '}
+      <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+        Open-Meteo
+      </a>
+      {' · '}
+      <a href="https://open-meteo.com/en/licence" target="_blank" rel="noreferrer">
+        CC BY 4.0
+      </a>
+    </p>
+  );
+}
+
 /** La única lista de créditos: la usan el panel de ajustes y la atribución de abajo. */
 export default function Creditos({ atribucion }: { atribucion: Datos['attribution'] }) {
   return (
@@ -44,6 +59,9 @@ export default function Creditos({ atribucion }: { atribucion: Datos['attributio
           </li>
         ))}
       </ul>
+      <h3>Datos del tiempo</h3>
+      <ForecastCredit />
+      <p>La maqueta adapta el pronóstico a sus efectos de cielo, precipitación y viento.</p>
       {COLABORADORES.length > 0 && (
         <>
           <h3>Colaboradores</h3>

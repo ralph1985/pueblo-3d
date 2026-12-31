@@ -18,7 +18,7 @@ import {
 import { getAjustes, useEfecto } from '../ajustes';
 import { TACTIL } from '../parametros';
 import { applyWeather, type SkyWeather } from '../weather/apply';
-import { WEATHER_PRESETS } from '../weather/conditions';
+import { weatherForChoice, type Weather } from '../weather/conditions';
 import { actualizarAmbiente, crearAmbiente, instante, type Ambiente as Estado } from './hora';
 import { LADO, ruidoNubes } from './nubes';
 import { sombrasDe } from './sombras';
@@ -29,20 +29,21 @@ const { alcance, mapa } = sombrasDe(TACTIL);
 const DURACION_TIEMPO = 2;
 
 /** Cielo y luz del pueblo según la hora y el tiempo elegidos. */
-export function useAmbiente({ lat, lon }: { lat: number; lon: number }): Estado {
+export function useAmbiente({ lat, lon }: { lat: number; lon: number }, forecast: Weather | null): Estado {
   const estado = useMemo(() => {
     const { hora, tiempo } = getAjustes();
     const a = actualizarAmbiente(crearAmbiente(), instante(Date.now(), hora), lat, lon);
-    applyWeather(a, tiempo === null ? null : WEATHER_PRESETS[tiempo]);
+    applyWeather(a, weatherForChoice(tiempo, null));
     return a;
   }, [lat, lon]);
   const reloj = useRef(0);
-  const puesta = useRef({ hora: getAjustes().hora, tiempo: getAjustes().tiempo });
+  const puesta = useRef({ hora: getAjustes().hora, destino: weatherForChoice(getAjustes().tiempo, null) });
   const transicion = useRef<{ desde: SkyWeather; segundos: number } | null>(null);
   useFrame((_, dt) => {
     reloj.current += dt;
     const { hora, tiempo } = getAjustes();
-    const tiempoCambia = tiempo !== puesta.current.tiempo;
+    const destino = weatherForChoice(tiempo, forecast);
+    const tiempoCambia = destino !== puesta.current.destino;
     if (tiempoCambia) {
       transicion.current = quieto()
         ? null
@@ -60,9 +61,8 @@ export function useAmbiente({ lat, lon }: { lat: number; lon: number }): Estado 
     const paso = transicion.current;
     if (!paso && !tiempoCambia && hora === puesta.current.hora && (hora !== null || reloj.current < 1)) return;
     reloj.current = 0;
-    puesta.current = { hora, tiempo };
+    puesta.current = { hora, destino };
     actualizarAmbiente(estado, instante(Date.now(), hora), lat, lon);
-    const destino = tiempo === null ? null : WEATHER_PRESETS[tiempo];
     if (paso) {
       paso.segundos += dt;
       const progreso = MathUtils.smoothstep(paso.segundos, 0, DURACION_TIEMPO);
