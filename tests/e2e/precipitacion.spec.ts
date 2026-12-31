@@ -1,11 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { Scene } from 'three';
 import { instalarFixture } from './fixture';
 import { pending, scene } from './settings';
 
 test.skip(!pending, 'usa la escena mínima');
 
 type Rendimiento = {
-  llamadas: number;
   triangulos: number;
   grupos: Record<string, number>;
 };
@@ -24,6 +24,35 @@ const panelAjustes = (page: Page) => page.getByRole('dialog', { name: 'Ajustes' 
 const precipitacion = (page: Page) => panelAjustes(page).getByRole('switch', { name: 'Precipitación' });
 const rendimiento = (page: Page) => page.evaluate(() => (window as Window & { __perf?: Rendimiento }).__perf);
 
+/** Mide solo lo que dibuja el objeto en un mismo fotograma. */
+const llamadasDePrecipitacion = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const { __escena } = window as Window & { __escena?: Scene };
+        const particulas = __escena?.getObjectByName('precipitation');
+        if (!particulas) throw new Error('Las partículas no están montadas');
+        const { onBeforeRender, onAfterRender } = particulas;
+        const restaurar = () => {
+          particulas.onBeforeRender = onBeforeRender;
+          particulas.onAfterRender = onAfterRender;
+        };
+        const espera = setTimeout(() => {
+          restaurar();
+          reject(new Error('Las partículas no se dibujaron'));
+        }, 20_000);
+        let antes = 0;
+        particulas.onBeforeRender = (renderer) => {
+          antes = renderer.info.render.calls;
+        };
+        particulas.onAfterRender = (renderer) => {
+          clearTimeout(espera);
+          restaurar();
+          resolve(renderer.info.render.calls - antes);
+        };
+      }),
+  );
+
 for (const tiempo of ['lluvia', 'nieve'] as const) {
   test(`?tiempo=${tiempo} activa partículas y Precipitación las desactiva`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -33,11 +62,11 @@ for (const tiempo of ['lluvia', 'nieve'] as const) {
       .toBeGreaterThan(0);
 
     const conParticulas = await rendimiento(page);
-    expect(conParticulas?.llamadas).toBeGreaterThan(0);
     const cantidadEsperada = await page.evaluate(() =>
       matchMedia('(hover: none) and (pointer: coarse)').matches ? 3_000 : 8_000,
     );
     expect(conParticulas?.grupos.precipitation).toBe(cantidadEsperada);
+    expect(await llamadasDePrecipitacion(page)).toBe(1);
 
     await botonAjustes(page).click();
     await panelAjustes(page).getByText('Efectos', { exact: true }).click();
@@ -47,9 +76,6 @@ for (const tiempo of ['lluvia', 'nieve'] as const) {
     await expect(efecto).toHaveAttribute('aria-checked', 'false');
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await rendimiento(page))?.grupos.precipitation ?? 0, { timeout: 30_000 }).toBe(0);
-
-    const sinParticulas = await rendimiento(page);
-    expect(sinParticulas?.llamadas).toBe((conParticulas as Rendimiento).llamadas - 1);
   });
 }
 
