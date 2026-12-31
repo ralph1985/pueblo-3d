@@ -25,7 +25,13 @@ test('la dirección fija los ajustes de partida e ignora lo que no conoce', () =
 test('la calidad baja quita todos los efectos sin olvidar cuáles se querían', () => {
   const a = leer('calidad=baja&sin=hierba');
   assert.ok(EFECTOS.every((e) => !conEfecto(a, e)));
-  assert.deepEqual(recorteBase(a, false), { dpr: 1, sombras: false, oclusion: false, hierba: false });
+  assert.deepEqual(recorteBase(a, false), {
+    dpr: 1,
+    sombras: false,
+    oclusion: false,
+    hierba: false,
+    precipitacion: false,
+  });
   const normal = { ...a, calidad: 'normal' };
   assert.deepEqual(
     EFECTOS.filter((e) => !conEfecto(normal, e)),

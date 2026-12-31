@@ -5,6 +5,7 @@ Historia de Pueblo 3D contada para quien lo visita. La versión 1.0.0 es el proy
 ## [Sin publicar]
 ### Añadido
 - En Ajustes puedes elegir cielo despejado, nublado o con niebla, además de las nubes decorativas.
+- En Ajustes también puedes elegir lluvia o nieve, con viento en la vegetación. Puedes quitar las gotas y los copos en Efectos, y la calidad automática prueba a quitarlos primero si el dispositivo va justo.
 
 ## [2.11.1] - 2026-12-30
 ### Cambiado

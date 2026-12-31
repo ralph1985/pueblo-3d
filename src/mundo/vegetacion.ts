@@ -10,8 +10,8 @@ export const quieto = () => QUIETO?.matches ?? false;
 const AIRE = { uAire: { value: 0 }, uMece: { value: 1 } };
 
 /** El reloj del viento; sin balanceo si el sistema pide menos movimiento. */
-export function soplar(t: number) {
-  AIRE.uMece.value = quieto() ? 0 : 1;
+export function soplar(t: number, viento: number) {
+  AIRE.uMece.value = quieto() ? 0 : 1 + viento * 1.2;
   AIRE.uAire.value = t % 3600;
 }
 

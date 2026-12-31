@@ -1,5 +1,5 @@
 /** Lo que el visor puede recortar sobre la marcha. */
-export type Recorte = { dpr: number; sombras: boolean; oclusion: boolean; hierba: boolean };
+export type Recorte = { dpr: number; sombras: boolean; oclusion: boolean; hierba: boolean; precipitacion: boolean };
 
 /** FPS medios por debajo de los que se recorta. */
 const MINIMO = 40;
@@ -18,8 +18,9 @@ function fpsHabituales(tramo: number[]) {
 }
 
 /** Recortes que se prueban, del que menos se nota al que más. Se omite lo que ya está quitado y las resoluciones que no bajan la actual. */
-export function pasosDeRecorte(tactil: boolean, inicial: Recorte): Partial<Recorte>[] {
+export function pasosDeRecorte(tactil: boolean, inicial: Recorte, hayPrecipitacion = true): Partial<Recorte>[] {
   const pasos: Partial<Recorte>[] = [
+    ...(hayPrecipitacion ? [{ precipitacion: false }] : []),
     { dpr: tactil ? 1.15 : 1.25 },
     { hierba: false },
     { sombras: false },
@@ -32,6 +33,7 @@ export function pasosDeRecorte(tactil: boolean, inicial: Recorte): Partial<Recor
 export function describirRecorte(inicial: Recorte, actual: Recorte): string[] {
   return [
     ...(actual.dpr < inicial.dpr ? [`resolución ${actual.dpr}`] : []),
+    ...(actual.precipitacion !== inicial.precipitacion ? ['sin precipitación'] : []),
     ...(actual.hierba !== inicial.hierba ? ['sin hierba'] : []),
     ...(actual.sombras !== inicial.sombras ? ['sin sombras'] : []),
     ...(actual.oclusion !== inicial.oclusion ? ['sin oclusión'] : []),
@@ -50,10 +52,33 @@ export class AjusteCalidad {
   private prueba: { fps: number; antes: Recorte; paso: Partial<Recorte> } | null = null;
   private actual: Recorte;
   private pasos: Partial<Recorte>[];
+  private precipitacionActiva: boolean;
+  private precipitacionProbada = false;
 
   constructor(inicial: Recorte, pasos: Partial<Recorte>[]) {
     this.actual = inicial;
     this.pasos = [...pasos];
+    this.precipitacionActiva = pasos.some((p) => p.precipitacion === false);
+  }
+
+  /** Prueba la precipitación solo mientras está activa, sin reiniciar los recortes ya aplicados. */
+  considerarPrecipitacion(activa: boolean): Recorte | null {
+    if (activa === this.precipitacionActiva) return null;
+    this.precipitacionActiva = activa;
+    if (activa) {
+      if (!this.precipitacionProbada && this.actual.precipitacion) this.pasos.unshift({ precipitacion: false });
+      return null;
+    }
+    this.pasos = this.pasos.filter((p) => p.precipitacion === undefined);
+    if (this.prueba?.paso.precipitacion !== false) return null;
+    // Si dejó de llover durante la prueba, la comparación de FPS ya no sirve.
+    this.actual = this.prueba.antes;
+    this.prueba = null;
+    this.precipitacionProbada = false;
+    this.avisado = false;
+    this.vaciar();
+    this.espera = REPOSO;
+    return this.actual;
   }
 
   /** Anota un fotograma de `dt` segundos. Devuelve el recorte que hay que aplicar, o null si nada cambia. */
@@ -97,6 +122,7 @@ export class AjusteCalidad {
   private probar(fps: number): Recorte | null {
     const paso = this.pasos.shift();
     if (!paso) return null;
+    if (paso.precipitacion === false) this.precipitacionProbada = true;
     this.prueba = { fps, antes: this.actual, paso };
     this.actual = { ...this.actual, ...paso };
     this.espera = REPOSO;

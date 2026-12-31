@@ -207,6 +207,9 @@ export type Ambiente = Record<(typeof COLORES)[number], Color> &
     /** Cuánto cielo tapan las nubes (0–1). */
     nubes: number;
     densidadNiebla: number;
+    lluvia: number;
+    nieve: number;
+    viento: number;
     astros: number;
     /** Ventanas de las casas habitadas: parte con luz (x) y cuánto se nota (y). */
     dentro: { value: Vector2 };
@@ -233,6 +236,9 @@ export const crearAmbiente = (): Ambiente => ({
   luna: 0,
   nubes: 0,
   densidadNiebla: 0,
+  lluvia: 0,
+  nieve: 0,
+  viento: 0,
   astros: 1,
   dentro: { value: new Vector2() },
 });
@@ -272,6 +278,9 @@ export function actualizarAmbiente(a: Ambiente, t: number, lat: number, lon: num
   for (const k of CIFRAS) a[k] = p.cifras[k] + (q.cifras[k] - p.cifras[k]) * f;
   a.nubes = coberturaDia(t);
   a.densidadNiebla = 0;
+  a.lluvia = 0;
+  a.nieve = 0;
+  a.viento = 0;
   a.astros = 1;
   a.dentro.value.set(ventanasConLuz(horaLocal(t)), a.noche);
   direccion(a.haciaSol, elevacion, acimut);

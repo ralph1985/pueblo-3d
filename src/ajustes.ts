@@ -6,7 +6,7 @@ import { borrarPreferencias, guardarPreferencias, leerPreferencias, type Prefere
 import { readWeather, type WeatherChoice } from './weather/conditions.ts';
 
 /** Efectos que se pueden quitar uno a uno. Con calidad baja no hay ninguno. */
-export const EFECTOS = ['sombras', 'oclusion', 'hierba', 'nubes', 'relieve', 'reflejos'] as const;
+export const EFECTOS = ['sombras', 'oclusion', 'hierba', 'nubes', 'relieve', 'reflejos', 'precipitacion'] as const;
 export type Efecto = (typeof EFECTOS)[number];
 /** `automatica` parte de la normal y recorta si el dispositivo va justo. */
 export type Calidad = 'automatica' | 'normal' | 'baja';
@@ -45,6 +45,7 @@ export const recorteBase = (a: Ajustes, tactil: boolean): Recorte => ({
   sombras: conEfecto(a, 'sombras'),
   oclusion: conEfecto(a, 'oclusion'),
   hierba: conEfecto(a, 'hierba'),
+  precipitacion: conEfecto(a, 'precipitacion'),
 });
 
 // Al medir no cuenta lo recordado: dos mediciones con el mismo enlace deben ser comparables.

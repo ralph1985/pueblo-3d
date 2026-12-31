@@ -124,6 +124,10 @@
   border-radius: var(--radio-boton);
   background: var(--control);
 }
+.ajustes-tira-cielo {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .ajustes .ajustes-tira button,
 .ajustes .ajustes-hora button,
 .ajustes .privacidad button {

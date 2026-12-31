@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { actualizarAmbiente, crearAmbiente } from '../../src/mundo/hora.ts';
 import { applyWeather } from '../../src/weather/apply.ts';
-import { WEATHER_PRESETS, weatherFromCode } from '../../src/weather/conditions.ts';
+import { hasPrecipitation, readWeather, WEATHER_PRESETS, weatherFromCode } from '../../src/weather/conditions.ts';
 
 const instant = Date.parse('2026-04-12T14:25Z');
 const daylight = () => actualizarAmbiente(crearAmbiente(), instant, 40, -2);
@@ -46,4 +46,21 @@ test('los códigos WMO distinguen nubes, niebla y los tipos de precipitación', 
     'storm',
     null,
   ]);
+});
+
+test('lluvia y nieve aplican sus partículas y su viento y volver al cielo decorativo lo restaura', () => {
+  const scene = daylight();
+  for (const [choice, rain, snow] of [
+    ['lluvia', 1, 0],
+    ['nieve', 0, 1],
+  ]) {
+    assert.equal(readWeather(choice), choice);
+    assert.ok(hasPrecipitation(choice));
+    applyWeather(actualizarAmbiente(scene, instant, 40, -2), WEATHER_PRESETS[choice]);
+    assert.deepEqual([scene.lluvia, scene.nieve], [rain, snow]);
+    assert.ok(scene.viento > 0);
+  }
+  assert.equal(hasPrecipitation('niebla'), false);
+  assert.equal(hasPrecipitation(null), false);
+  assert.deepEqual(actualizarAmbiente(scene, instant, 40, -2), daylight());
 });
