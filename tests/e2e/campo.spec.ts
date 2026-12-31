@@ -58,7 +58,7 @@ test('modo campo: corregir, elegir casa, disparar, borrar y exportar', async ({ 
   test.setTimeout(200_000);
   const { context, page, errores, fuera } = await movil(browser);
   try {
-    await page.goto(`${scene}/?campo&go&calidad=baja`);
+    await page.goto(`${scene}/?campo&go&calidad=baja&tiempo=decorativo`);
     await expect(page.getByText('solo salen si tú las envías')).toBeVisible();
     await page.getByRole('button', { name: 'Empezar' }).tap();
     await norte(page);
@@ -186,7 +186,7 @@ test('sin cámara o sin espacio se avisa y la maqueta sigue', async ({ browser }
       if (sessionStorage.getItem('camara')) return;
       navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError'));
     });
-    await page.goto(`${scene}/?campo&go&calidad=baja`);
+    await page.goto(`${scene}/?campo&go&calidad=baja&tiempo=decorativo`);
     await page.getByRole('button', { name: 'Empezar' }).tap();
     await expect(page.getByRole('alert')).toContainText('No hay permiso para usar la cámara');
     await expect(page.getByRole('button', { name: 'Hacer foto' })).toBeDisabled();
@@ -241,7 +241,7 @@ test('sin cámara o sin espacio se avisa y la maqueta sigue', async ({ browser }
 test('el toque que elige una casa no pulsa el botón que aparece bajo el dedo', async ({ browser }) => {
   const { context, page } = await movil(browser);
   try {
-    await page.goto(`${scene}/?campo&go&calidad=baja`);
+    await page.goto(`${scene}/?campo&go&calidad=baja&tiempo=decorativo`);
     await page.getByRole('button', { name: 'Empezar' }).tap();
     await expect(casa(page)).toContainText('Sin casa elegida');
     const volver = page.getByRole('button', { name: 'Volver a automática' });
@@ -266,7 +266,7 @@ test('el toque que elige una casa no pulsa el botón que aparece bajo el dedo', 
 test('sin rumbo fiable ninguna casa se elige sola, pero se puede tocar', async ({ browser }) => {
   const { context, page, errores } = await movil(browser);
   try {
-    await page.goto(`${scene}/?campo&go&calidad=baja`);
+    await page.goto(`${scene}/?campo&go&calidad=baja&tiempo=decorativo`);
     await page.getByRole('button', { name: 'Empezar' }).tap();
     // Sin ninguna lectura del sensor, la maqueta se queda mirando donde estaba, con una casa en el centro.
     await expect(page.getByRole('button', { name: 'Reintentar brújula' })).toBeVisible();
@@ -347,7 +347,7 @@ test('sin rumbo fiable ninguna casa se elige sola, pero se puede tocar', async (
 test('la casa elegida a mano se suelta al alejarse', async ({ browser }) => {
   const { context, page } = await movil(browser);
   try {
-    await page.goto(`${scene}/?campo&go&calidad=baja`);
+    await page.goto(`${scene}/?campo&go&calidad=baja&tiempo=decorativo`);
     await page.getByRole('button', { name: 'Empezar' }).tap();
     await norte(page);
     await expect(casa(page)).toContainText('automática');

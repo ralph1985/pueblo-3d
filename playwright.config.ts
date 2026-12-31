@@ -13,9 +13,14 @@ export default defineConfig({
     browserName: 'chromium',
     channel: hardware ? 'chromium' : undefined,
     launchOptions: {
-      args: hardware
-        ? ['--use-gl=angle', '--use-angle=gl-egl']
-        : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+      args: [
+        '--no-proxy-server',
+        // Las pruebas del pronóstico interceptan la API; las demás nunca consultan el servicio.
+        '--host-resolver-rules=MAP api.open-meteo.com ~NOTFOUND',
+        ...(hardware
+          ? ['--use-gl=angle', '--use-angle=gl-egl']
+          : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
+      ],
     },
     trace: 'retain-on-failure',
     // Con los tutoriales ya vistos, para que no se crucen en las demás pruebas.

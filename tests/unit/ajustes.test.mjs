@@ -8,6 +8,7 @@ const leer = (texto) => leerAjustes(new URLSearchParams(texto));
 test('la dirección fija los ajustes de partida e ignora lo que no conoce', () => {
   const todo = Object.fromEntries(EFECTOS.map((e) => [e, true]));
   assert.deepEqual(leer(''), { calidad: 'automatica', hora: null, tiempo: null, efectos: todo });
+  assert.equal(leer('tiempo=decorativo').tiempo, 'decorativo');
   assert.deepEqual(leer('calidad=normal&hora=21:30&tiempo=niebla&sin=nubes,relieve,inventado'), {
     calidad: 'normal',
     hora: 21.5,

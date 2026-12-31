@@ -16,6 +16,7 @@ import { setAjustes, useAjustes, useCalidadBaja, useEfecto } from '../ajustes';
 import { setUi, useUi } from '../entrada';
 import { CAMPO, MEDIR, NOTAS, TACTIL } from '../parametros';
 import { Precipitation } from '../weather/Precipitation';
+import type { Weather } from '../weather/conditions';
 import { Ambiente, useAmbiente } from './Ambiente';
 import { conAparejo, conTerreno, materialMuros } from './aparejo';
 import { Arboles } from './Arboles';
@@ -235,11 +236,13 @@ export function Mundo({
   datos,
   pueblo,
   tapias = pueblo.tapias,
+  forecast,
   alCompilar,
 }: {
   datos: Datos;
   pueblo: Pueblo;
   tapias?: BufferGeometry[];
+  forecast: Weather | null;
   alCompilar: () => void;
 }) {
   const sol = useRef<DirectionalLight>(null);
@@ -276,14 +279,14 @@ export function Mundo({
   );
   const { sombras, oclusion: conOclusion, hierba: conHierba, precipitacion } = useAjustes((a) => a.recorte);
   useLayoutEffect(() => (conOclusion ? aplicarOclusion(oclusion()) : undefined), [oclusion, conOclusion]);
-  const ambiente = useAmbiente(datos.origen);
+  const ambiente = useAmbiente(datos.origen, forecast);
 
   return (
     <>
       <Ambiente estado={ambiente} sol={sol} sombras={sombras} />
       {precipitacion && <Precipitation estado={ambiente} />}
       <Farolas faroles={faroles} estado={ambiente} />
-      {calidad === 'automatica' && <CalidadAutomatica />}
+      {calidad === 'automatica' && <CalidadAutomatica forecast={forecast} />}
       {(NOTAS || CAMPO || excluir) && <Mirada datos={datos} />}
       <Contexto />
       <Arranque alCompilar={alCompilar} />

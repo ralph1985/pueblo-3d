@@ -76,8 +76,8 @@ Este archivo es la fuente común para Codex y Claude Code; `CLAUDE.md` solo lo i
 Vale para Codex y Claude Code. «Ejecutor» es Luna (`gpt-6-luna`) o Sonnet y «superior» es Sol (`gpt-6.2-sol`) u Opus.
 
 - Rafa autoriza de forma permanente el uso de subagentes con este reparto. Decide tú cuándo convienen y no esperes a que lo pida. Al empezar una tarea de varias etapas, di en el plan qué se delega y a qué modelo, o por qué no hace falta.
-- Resuelve las tareas sencillas en una única sesión, con Luna o Haiku y sin delegar.
-- En tareas complejas, el modelo superior planifica, coordina y verifica la integración. Delega la ejecución acotada al ejecutor.
+- Resuelve el trabajo rutinario en una única sesión con Luna o Haiku.
+- En tareas complejas, el modelo superior planifica, coordina y verifica la integración. Delega al ejecutor solo las partes independientes cuyo reparto compense el contexto adicional, o cuando Rafa lo pida expresamente.
 - Ejecuta hasta dos subagentes a la vez cuando las tareas sean independientes. Asigna worktrees distintos si ambos escriben y evita duplicar trabajo.
 - Reserva el modelo superior para las decisiones arquitectónicas y las revisiones críticas. Para escalar, entrega la pregunta pendiente y la evidencia ya reunida.
 - Acota el contexto al objetivo, SHA o rama base, worktree, archivos relevantes y criterio de aceptación. Comparte el diff y los resultados de validación evitando reenviar el historial completo.
@@ -87,6 +87,12 @@ Vale para Codex y Claude Code. «Ejecutor» es Luna (`gpt-6-luna`) o Sonnet y «
 - Usa las suscripciones existentes. Una API de pago requiere autorización de Rafa.
 
 Los subagentes leen solo la ficha de su rol en `docs/agentes/`. El orquestador consulta la [guía de agentes](docs/agentes.md) para el reparto, el traspaso, la revisión cruzada y la configuración de cada proveedor.
+
+### Uso de la suscripción de Codex
+
+- Acota cada sesión a una fase o un objetivo. Para continuar en otra sesión, usa el traspaso de la PR o de `HANDOFF.md` con la rama, el SHA, las comprobaciones y lo pendiente.
+- Lee primero los archivos y fragmentos vinculados al cambio. De los diffs, logs y salidas extensas, conserva los fragmentos necesarios para diagnosticar y revisar.
+- Ejecuta comprobaciones locales que cubran el cambio. Aprovecha la CI para la suite completa cuando dé la cobertura necesaria y repite localmente las comprobaciones afectadas por cambios de código o de entorno.
 
 ## Fidelidad municipal
 

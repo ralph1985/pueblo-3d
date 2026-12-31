@@ -21,7 +21,8 @@ import MandosTactiles from './ui/MandosTactiles';
 import Tutorial from './ui/Tutorial';
 import Icono from './ui/Icono';
 import { TEMA } from './ui/tema';
-import Creditos from './ui/Creditos';
+import Creditos, { ForecastCredit } from './ui/Creditos';
+import { useForecast } from './weather/useForecast';
 
 const Inspector = lazy(() => import('./ui/Inspector'));
 const Notas = lazy(() => import('./ui/Notas'));
@@ -41,6 +42,10 @@ export default function App() {
   const inspeccionar = URL_.get('inspector') === '1';
   const datos = escena?.datos;
   const excluir = useUi((u) => u.excluir && u.dentro);
+  const conPrevision = useAjustes((a) => a.tiempo === null);
+  const forecast = useForecast(
+    conPrevision && datos ? { id: __MUNICIPIO__.id, lat: datos.origen.lat, lon: datos.origen.lon } : null,
+  );
   const dpr = useAjustes((a) => a.recorte.dpr),
     sombras = useEfecto('sombras');
   useEffect(() => {
@@ -84,7 +89,13 @@ export default function App() {
             // El suavizado de bordes se decide al crear el lienzo: cambiar la calidad después no lo toca.
             gl={{ antialias: getAjustes().calidad !== 'baja', powerPreference: 'high-performance', toneMapping: TONO }}
           >
-            <Mundo datos={escena.datos} pueblo={escena.pueblo} tapias={tapias} alCompilar={alCompilar} />
+            <Mundo
+              datos={escena.datos}
+              pueblo={escena.pueblo}
+              tapias={tapias}
+              forecast={forecast.weather}
+              alCompilar={alCompilar}
+            />
             {(CAMPO || excluir) && (
               <Suspense fallback={null}>
                 <CampoResalte datos={escena.datos} pueblo={escena.pueblo} tapias={tapias} alCambiarTapias={setTapias} />
@@ -97,7 +108,14 @@ export default function App() {
       <Rotulo />
       {datos && <Mapa datos={datos} />}
       {datos && <Vuelo />}
-      {datos && <Ajustes lat={datos.origen.lat} lon={datos.origen.lon} atribucion={datos.attribution} />}
+      {datos && (
+        <Ajustes
+          lat={datos.origen.lat}
+          lon={datos.origen.lon}
+          atribucion={datos.attribution}
+          forecastStatus={forecast.status}
+        />
+      )}
       {datos && <Tutorial />}
       {datos && excluir && (
         <Suspense fallback={null}>
@@ -125,7 +143,7 @@ export default function App() {
           <Notas municipio={__MUNICIPIO__.id} />
         </Suspense>
       )}
-      {datos && <Atribucion atribucion={datos.attribution} />}
+      {datos && <Atribucion atribucion={datos.attribution} conPrevision={conPrevision && forecast.weather !== null} />}
       {CAMPO ? (
         <Suspense fallback={null}>
           <Campo
@@ -241,14 +259,14 @@ function Rotulo() {
 }
 
 /** La atribución breve, siempre a la vista; al pulsarla salen los créditos completos. */
-function Atribucion({ atribucion }: { atribucion: Datos['attribution'] }) {
+function Atribucion({ atribucion, conPrevision }: { atribucion: Datos['attribution']; conPrevision: boolean }) {
   const [abierto, setAbierto] = useState(false);
   return (
     <div className={`creditos${abierto ? ' abierto' : ''}`}>
       <button type="button" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
         © Catastro · IGN (CC BY 4.0) · OpenStreetMap (ODbL)
       </button>
-      {abierto && <Creditos atribucion={atribucion} />}
+      {abierto ? <Creditos atribucion={atribucion} /> : conPrevision && <ForecastCredit />}
     </div>
   );
 }

@@ -23,7 +23,8 @@ import type { Datos } from '../datos';
 import { WEATHER_OPTIONS } from '../weather/conditions';
 import { BRUJULA, texto } from './Avisos';
 import { TEMA } from './tema';
-import Creditos from './Creditos';
+import Creditos, { ForecastCredit } from './Creditos';
+import type { useForecast } from '../weather/useForecast';
 import Icono, { type NombreIcono } from './Icono';
 import Novedades from './Novedades';
 import Privacidad from './Privacidad';
@@ -52,7 +53,8 @@ const reloj = (h: number) =>
   `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h * 60) % 60)).padStart(2, '0')}`;
 
 type Lugar = { lat: number; lon: number };
-type Props = Lugar & { atribucion: Datos['attribution'] };
+type ForecastStatus = ReturnType<typeof useForecast>['status'];
+type Props = Lugar & { atribucion: Datos['attribution']; forecastStatus: ForecastStatus };
 /** Apartados largos, que ocupan el panel entero. */
 const HOJAS = { novedades: 'Novedades', creditos: 'Créditos' };
 type Hoja = keyof typeof HOJAS;
@@ -104,7 +106,7 @@ function Interruptor({
   );
 }
 
-function Panel({ atribucion, ...lugar }: Props) {
+function Panel({ atribucion, forecastStatus, ...lugar }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [hoja, setHoja] = useState<Hoja | null>(null);
   const anterior = useRef<Hoja | null>(null);
@@ -169,7 +171,7 @@ function Panel({ atribucion, ...lugar }: Props) {
         <Dron />
         <Coche />
         <Hora {...lugar} />
-        <Tiempo />
+        <Tiempo forecastStatus={forecastStatus} />
         <Imagen />
         <button type="button" className="ajustes-enlace" onClick={verTutorial}>
           <Icono nombre="ayuda" />
@@ -406,13 +408,16 @@ function Hora({ lat, lon }: Lugar) {
   );
 }
 
-function Tiempo() {
+function Tiempo({ forecastStatus }: { forecastStatus: ForecastStatus }) {
   const tiempo = useAjustes((a) => a.tiempo);
   return (
     <section aria-labelledby="ajustes-tiempo">
       <h3 id="ajustes-tiempo">Cielo</h3>
       <div className="ajustes-tira ajustes-tira-cielo" role="group" aria-label="Cielo">
         <Opcion elegida={tiempo === null} alElegir={() => setAjustes({ tiempo: null })}>
+          Previsión
+        </Opcion>
+        <Opcion elegida={tiempo === 'decorativo'} alElegir={() => setAjustes({ tiempo: 'decorativo' })}>
           Decorativo
         </Opcion>
         {WEATHER_OPTIONS.map((opcion) => (
@@ -425,6 +430,13 @@ function Tiempo() {
           </Opcion>
         ))}
       </div>
+      {tiempo === null && (
+        <>
+          {forecastStatus === 'loading' && <p role="status">Consultando previsión…</p>}
+          {forecastStatus === 'unavailable' && <p role="status">Previsión no disponible</p>}
+          {forecastStatus === 'ready' && <ForecastCredit />}
+        </>
+      )}
     </section>
   );
 }

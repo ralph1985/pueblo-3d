@@ -3,7 +3,7 @@ import type { Recorte } from './calidad.ts';
 import { leerHora } from './mundo/hora.ts';
 import { MEDIR, TACTIL, URL_ } from './parametros.ts';
 import { borrarPreferencias, guardarPreferencias, leerPreferencias, type Preferencias } from './preferencias.ts';
-import { readWeather, type WeatherChoice } from './weather/conditions.ts';
+import { readWeather, type WeatherSelection } from './weather/conditions.ts';
 
 /** Efectos que se pueden quitar uno a uno. Con calidad baja no hay ninguno. */
 export const EFECTOS = ['sombras', 'oclusion', 'hierba', 'nubes', 'relieve', 'reflejos', 'precipitacion'] as const;
@@ -15,8 +15,8 @@ export type Ajustes = {
   calidad: Calidad;
   /** Hora fija del día, o null para la real. */
   hora: number | null;
-  /** Tiempo elegido, o null para el cielo decorativo. */
-  tiempo: WeatherChoice | null;
+  /** Tiempo elegido, o null para la previsión. */
+  tiempo: WeatherSelection;
   efectos: Readonly<Record<Efecto, boolean>>;
 };
 

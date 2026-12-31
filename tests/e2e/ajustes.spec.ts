@@ -30,7 +30,7 @@ test('los ajustes cambian en marcha y al volver la imagen es la misma', async ({
   });
   await page.clock.setFixedTime('2026-04-12T14:25Z');
   await instalarFixture(page);
-  await page.goto(`${scene}/?perf&go&calidad=normal&hora=17&pos=0,8`);
+  await page.goto(`${scene}/?perf&go&calidad=normal&hora=17&pos=0,8&tiempo=decorativo`);
   await page.waitForFunction(() => (window as any).__perf?.triangulos > 0, null, { timeout: 30_000 });
   const inicial = await escena(page);
   expect(inicial).toMatchObject({ sombra: true, matas: true });

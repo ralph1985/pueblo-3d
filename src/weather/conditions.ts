@@ -7,6 +7,7 @@ export const WEATHER_OPTIONS = [
 ] as const;
 
 export type WeatherChoice = (typeof WEATHER_OPTIONS)[number]['value'];
+export type WeatherSelection = WeatherChoice | 'decorativo' | null;
 
 export type Weather = {
   clouds: number;
@@ -25,11 +26,17 @@ export const WEATHER_PRESETS = {
   nieve: { clouds: 0.9, fog: 0.24, rain: 0, snow: 1, wind: 0.24, storm: false },
 } satisfies Record<WeatherChoice, Weather>;
 
-export function hasPrecipitation(choice: WeatherChoice | null) {
-  return choice !== null && (WEATHER_PRESETS[choice].rain > 0 || WEATHER_PRESETS[choice].snow > 0);
+export function weatherForChoice(selection: WeatherSelection, forecast: Weather | null): Weather | null {
+  if (selection === null) return forecast;
+  return selection === 'decorativo' ? null : WEATHER_PRESETS[selection];
 }
 
-export function readWeather(value: string | null): WeatherChoice | null {
+export function hasPrecipitation(weather: Weather | null) {
+  return weather !== null && (weather.rain > 0 || weather.snow > 0);
+}
+
+export function readWeather(value: string | null): WeatherSelection {
+  if (value === 'decorativo') return value;
   return WEATHER_OPTIONS.find((option) => option.value === value)?.value ?? null;
 }
 

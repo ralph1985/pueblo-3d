@@ -47,7 +47,7 @@ async function iniciar(page: Page, params = '') {
 }
 
 async function cargar(page: Page, params = '') {
-  await page.goto(`${scene}/?perf&calidad=baja&${params}`);
+  await page.goto(`${scene}/?perf&calidad=baja&tiempo=decorativo&${params}`);
   await page.waitForFunction(() => (window as any).__perf?.triangulos > 0, null, { timeout: 30_000 });
   const gl = await page.evaluate(() => {
     const ctx = (window as any).__testGL as WebGL2RenderingContext;

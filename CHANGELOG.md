@@ -4,6 +4,7 @@ Historia de Pueblo 3D contada para quien lo visita. La versión 1.0.0 es el proy
 
 ## [Sin publicar]
 ### Añadido
+- El cielo puede seguir la previsión por horas del pueblo, que el navegador guarda durante un día. Puedes seguir eligiendo el cielo en Ajustes.
 - En Ajustes puedes elegir cielo despejado, nublado o con niebla, además de las nubes decorativas.
 - En Ajustes también puedes elegir lluvia o nieve, con viento en la vegetación. Puedes quitar las gotas y los copos en Efectos, y la calidad automática prueba a quitarlos primero si el dispositivo va justo.
 
