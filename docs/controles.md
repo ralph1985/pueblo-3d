@@ -23,6 +23,10 @@ Si en el móvil andas un rato sin mirar con el otro dedo, el mando también gira
 
 En pantalla quedan «Vista aérea» («Bajar a la calle» en aérea, en dron y en coche), «Ajustes» y, volando o conduciendo, «Reiniciar». El panel de Ajustes reúne el modo de moverse, las opciones del dron y del coche, la hora, el cielo y la imagen (calidad y efectos), y al final tiene el tutorial, la privacidad, las novedades (salen de `CHANGELOG.md`), los créditos y la versión (la de `package.json`). La calidad y los efectos se recuerdan en el navegador; la hora y el cielo recuperan sus valores de partida al recargar.
 
+## Contador de presencia
+
+En Palomares, Ajustes muestra cuántas sesiones se han apuntado al contador. «Soy de Palomares» guarda la elección en el navegador y suma tu sesión mientras el visor esté visible. Pulsa de nuevo para desmarcarte.
+
 ## Modo GPS
 
 Para recorrer el pueblo real con el móvil: la posición en la escena sigue a la del dispositivo y la mirada se sigue manejando arrastrando. La precisión habitual es de varios metros, así que puede situarte en la acera o la calle de al lado. Fuera del escenario, o con un error de más de 50 m, no te mueve.

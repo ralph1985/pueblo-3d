@@ -13,3 +13,4 @@ playwright-report/
 test-results/
 HANDOFF.md
 .claude/settings.local.json
+.env*.local

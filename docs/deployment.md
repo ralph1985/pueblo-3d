@@ -69,3 +69,9 @@ El código de salida 0 cancela el build y 1 permite continuar. Vercel admite 256
 Hobby limita, entre otras cosas, el uso personal no comercial, los repositorios Git de organizaciones y los recursos de compilación. Este fork pertenece a una cuenta personal. Comprueba periódicamente las condiciones y cuotas vigentes. Los entornos personalizados y algunos controles de despliegue dependen del plan. El filtro anterior no necesita un entorno personalizado.
 
 [Configuración del proyecto y filtros](https://vercel.com/docs/project-configuration/project-settings) · [Despliegues por rama](https://vercel.com/docs/project-configuration/git-configuration) · [Ramas de Git](https://vercel.com/docs/git) · [Límites de Vercel](https://vercel.com/docs/limits)
+
+## Contador de presencia
+
+La clave `presencia` de cada `config.json` admite los textos `join`, `singular` y `plural`. Con `false` o sin esa clave, el visor oculta el botón y el contador y no se conecta a Convex. Palomares lo habilita y Belmontejo lo deshabilita.
+
+Para Palomares, configura `VITE_PRESENCE_CONVEX_URL` con la URL pública del proyecto Convex dedicado al visor. Sin la URL, la opción queda oculta. Para una vista local con un proxy de WebSocket al backend, `VITE_PRESENCE_CONVEX_URL=/` usa el mismo origen que el visor. Convex se prepara por separado, con `npx convex dev` para pruebas locales. Para usarlo en producción, primero hay que autorizar y desplegar `convex/` en el proyecto elegido y configurar la URL en Vercel.

@@ -2,6 +2,11 @@
   "id": "palomares",
   "nombre": "Palomares del Campo",
   "estado": "listo",
+  "presencia": {
+    "join": "Soy de Palomares",
+    "singular": "palomareño",
+    "plural": "palomareños"
+  },
   "dominio": "palomares3d.conquense.dev",
   "modeloLidar": "iglesia-lidar.json",
   "modeloEdificio": "palomares",

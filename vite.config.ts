@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { presenceConfig } from './src/presence/config.ts';
 import paquete from './package.json' with { type: 'json' };
 import { carpetaPueblo, comprobarIdentidad } from './scripts/pueblo.ts';
 import { validarColaboradores } from './src/colaboradores.ts';
@@ -63,12 +64,17 @@ export default defineConfig(({ mode }) => {
   const colaboradores = prueba
     ? ['Zoe Prueba', 'Nuria Inventada', 'Álvaro de Mentira', 'Ñeca Ficticia']
     : validarColaboradores((municipio as { colaboradores?: unknown }).colaboradores ?? []);
+  const presence = presenceConfig(
+    (municipio as { presencia?: unknown }).presencia,
+    loadEnv(mode, import.meta.dirname).VITE_PRESENCE_CONVEX_URL,
+  );
   return {
     base: './',
     publicDir: prueba ? false : `${pueblo}public`,
     define: {
       __VERSION__: JSON.stringify(paquete.version),
       __COLABORADORES__: JSON.stringify(colaboradores),
+      __PRESENCE__: JSON.stringify(presence),
       __MUNICIPIO__: JSON.stringify({
         id: opciones.id,
         nombre: municipio.nombre,
@@ -102,8 +108,10 @@ export default defineConfig(({ mode }) => {
     build: {
       chunkSizeWarningLimit: 1500,
       outDir: prueba ? '.playwright-dist' : 'dist',
-      // Three y React van aparte: quien vuelve tras una actualización ya los tiene guardados.
-      rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'motor', test: /node_modules/ }] } } },
+      // Three y React van aparte. Convex se carga solo al abrir el visor con presencia habilitada.
+      rolldownOptions: {
+        output: { codeSplitting: { groups: [{ name: 'motor', test: /node_modules\/(?!convex\/)/ }] } },
+      },
     },
   };
 });

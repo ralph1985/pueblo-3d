@@ -16,7 +16,7 @@ const hayNotas = () => {
 };
 
 /** Apartado de privacidad dentro del panel de ajustes. */
-export default function Privacidad() {
+export default function Privacidad({ clearPresence }: { clearPresence?: () => void }) {
   const [borrado, setBorrado] = useState(false);
   // Sin abrir el almacén de fotos, que lo crearía: basta con saber si existe.
   const [hayFotos, setHayFotos] = useState(false);
@@ -28,6 +28,7 @@ export default function Privacidad() {
   }, []);
   const borrar = () => {
     clearForecastCache();
+    clearPresence?.();
     olvidar();
     entrada.sabeMirar = false;
     setBorrado(true);
@@ -41,6 +42,14 @@ export default function Privacidad() {
         aceptado las condiciones para enviar fotos. Nada de eso se envía. La ubicación y la brújula solo funcionan si
         las activas. El alojamiento, Vercel (Estados Unidos), recibe los datos técnicos de cada visita, como la IP.
       </p>
+      {clearPresence && (
+        <p>
+          <strong>Contador de presencia.</strong> Convex sirve el total y recibe datos técnicos de la conexión, como la
+          IP. Si eliges participar, enviamos un identificador temporal de la sesión mientras tienes el visor visible. El
+          identificador se guarda en la pestaña. El registro de presencia caduca tras un minuto sin señal. Solo se
+          muestra el total. La elección se guarda en tu navegador hasta que te desmarcas o borras lo guardado.
+        </p>
+      )}
       <p>
         <strong>Si usas la previsión.</strong> El navegador consulta a{' '}
         <a href="https://open-meteo.com/en/terms" target="_blank" rel="noreferrer">

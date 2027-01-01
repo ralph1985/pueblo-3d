@@ -29,10 +29,14 @@ import type { useForecast } from '../weather/useForecast';
 import Icono, { type NombreIcono } from './Icono';
 import Novedades from './Novedades';
 import Privacidad from './Privacidad';
+import { ViewerPresence, useViewerPresence } from '../presence/ViewerPresence';
+import type { PresenceConfig } from '../presence/config';
 import './ajustes.css';
 
 // El suavizado de bordes se decide al crear el lienzo, con la calidad de partida.
 declare const __VERSION__: string;
+declare const __PRESENCE__: PresenceConfig | null;
+const PRESENCE = CAMPO ? null : __PRESENCE__;
 
 const SIN_SUAVIZADO = getAjustes().calidad === 'baja';
 const CALIDADES: [Calidad, string][] = [
@@ -68,7 +72,9 @@ type Hoja = keyof typeof HOJAS;
 
 export default function Ajustes(props: Props) {
   const abierto = useUi((u) => u.panel && u.dentro);
-  return abierto ? <Panel {...props} /> : null;
+  const inside = useUi((u) => u.dentro && u.cargado);
+  const presence = useViewerPresence(PRESENCE, inside);
+  return abierto ? <Panel {...props} presence={PRESENCE && { ...presence, config: PRESENCE }} /> : null;
 }
 
 /** Opción de una fila en la que solo hay una elegida. */
@@ -113,7 +119,14 @@ function Interruptor({
   );
 }
 
-function Panel({ atribucion, forecastStatus, ...lugar }: Props) {
+function Panel({
+  atribucion,
+  forecastStatus,
+  presence,
+  ...lugar
+}: Props & {
+  presence: React.ComponentProps<typeof ViewerPresence> | null;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [hoja, setHoja] = useState<Hoja | null>(null);
   const anterior = useRef<Hoja | null>(null);
@@ -190,7 +203,8 @@ function Panel({ atribucion, forecastStatus, ...lugar }: Props) {
           No quiero que salga mi casa
           <Icono nombre="siguiente" />
         </button>
-        <Privacidad />
+        {presence && <ViewerPresence {...presence} />}
+        <Privacidad clearPresence={presence ? () => presence.setParticipation(false) : undefined} />
         {TEMA?.web && (
           <a className="ajustes-enlace ajustes-hoja ajustes-fuera" href={TEMA.web.url}>
             {TEMA.web.nombre}

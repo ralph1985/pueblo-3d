@@ -4,6 +4,9 @@ Historia de Pueblo 3D contada para quien lo visita. La versión 1.0.0 es el proy
 
 ## [Sin publicar]
 
+### Añadido
+- Palomares: en Ajustes puedes ver cuántos palomareños están viendo el pueblo y sumarte al contador con «Soy de Palomares».
+
 ## [2.12.0] - 2027-01-01
 ### Añadido
 - Decoración de Navidad en el pueblo, del 8 de diciembre al 6 de enero de cada año: coronas en las farolas, árbol y felicitación en la nieve. En Palomares se visten el jardín y la portada de la iglesia, la Plaza del Coso, el Ayuntamiento y la ermita; en Belmontejo, la iglesia, el Ayuntamiento y la Plaza de la Fuente. En Ajustes puedes dejarla siempre puesta o quitarla.
