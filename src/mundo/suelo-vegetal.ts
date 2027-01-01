@@ -1,7 +1,7 @@
 // Dónde crecen la hierba y las matas, adaptado de la versión 2 de Pueblo 3D, © noentiendox
 // (https://github.com/noentiendox/pueblo-3d, PolyForm Noncommercial 1.0.0).
 
-import { alturaTerreno, type Datos } from '../datos.ts';
+import { alturaTerreno, caja, dentro, type Datos } from '../datos.ts';
 import { dado } from './arboles-geometria.ts';
 import { rellenar } from './oclusion.ts';
 
@@ -90,6 +90,19 @@ export function planoSuelo(d: Datos): Plano {
   const plano = { v: new Uint8Array(lienzo.v), nx, nz, x0: r.x0, z0: r.z0 };
   PLANOS.set(d, plano);
   return plano;
+}
+
+/** El mismo plano sin nada que plantar dentro de los polígonos. Sin polígonos es el original. */
+export function despejarPlano(p: Plano, poligonos: number[][]): Plano {
+  if (!poligonos.length) return p;
+  const v = p.v.slice();
+  for (const q of poligonos) {
+    const b = caja(q);
+    for (let j = Math.max(0, Math.floor((b.z0 - p.z0) / CELDA)); j < p.nz && p.z0 + j * CELDA < b.z1; j++)
+      for (let i = Math.max(0, Math.floor((b.x0 - p.x0) / CELDA)); i < p.nx && p.x0 + i * CELDA < b.x1; i++)
+        if (dentro(p.x0 + (i + 0.5) * CELDA, p.z0 + (j + 0.5) * CELDA, q)) v[j * p.nx + i] = NADA;
+  }
+  return { ...p, v };
 }
 
 /** Qué hay en un punto; fuera del casco, nada que plantar. */
@@ -202,13 +215,12 @@ export function sembrarHierba(
 }
 
 /** Puestos de las matas del monte: [x, z, verde]. Más densas donde la foto verdea y en las cuestas. */
-export function puestosMatas(d: Datos, densidad = 1): [number, number, number][] {
+export function puestosMatas(d: Datos, densidad = 1, plano = planoSuelo(d)): [number, number, number][] {
   const r = d.casco,
     foto = d.colorCasco,
     out: [number, number, number][] = [];
   if (!foto) return out;
-  const plano = planoSuelo(d),
-    paso = 2.5;
+  const paso = 2.5;
   /** Con un metro libre alrededor, para que la mata no asome sobre la calle ni la pared. */
   const libre = (x: number, z: number) =>
     [

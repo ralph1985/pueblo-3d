@@ -37,9 +37,9 @@ export default function Privacidad() {
       <summary>Privacidad</summary>
       <p>
         <strong>Si visitas la maqueta.</strong> Sin cookies, sin analítica y sin publicidad. Tu navegador recuerda la
-        calidad, los efectos, si has visto los tutoriales, si ya miras con el pulgar y si has aceptado las condiciones
-        para enviar fotos. Nada de eso se envía. La ubicación y la brújula solo funcionan si las activas. El
-        alojamiento, Vercel (Estados Unidos), recibe los datos técnicos de cada visita, como la IP.
+        calidad, los efectos, la decoración de Navidad, si has visto los tutoriales, si ya miras con el pulgar y si has
+        aceptado las condiciones para enviar fotos. Nada de eso se envía. La ubicación y la brújula solo funcionan si
+        las activas. El alojamiento, Vercel (Estados Unidos), recibe los datos técnicos de cada visita, como la IP.
       </p>
       <p>
         <strong>Si usas la previsión.</strong> El navegador consulta a{' '}

@@ -1,7 +1,8 @@
 import type { Ajustes, Calidad, Efecto } from './ajustes.ts';
+import { readChristmasMode, type ChristmasMode } from './christmas/season.ts';
 
 /** Lo que se recuerda en este navegador. La hora no: al volver siempre es la real. */
-export type Preferencias = { calidad?: Calidad; efectos?: Partial<Ajustes['efectos']> };
+export type Preferencias = { calidad?: Calidad; efectos?: Partial<Ajustes['efectos']>; navidad?: ChristmasMode };
 type Almacen = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 const AJUSTES = 'pueblo-ajustes',
@@ -24,11 +25,13 @@ export const leerPreferencias = (almacen?: Almacen): Preferencias =>
   probar<Preferencias>(
     (a) => {
       const p = JSON.parse(a.getItem(AJUSTES) ?? '{}');
+      const navidad = readChristmasMode(p?.navidad);
       return {
         calidad: ['automatica', 'normal', 'baja'].includes(p?.calidad) ? p.calidad : undefined,
         efectos: Object.fromEntries(
           Object.entries(p?.efectos ?? {}).filter(([, v]) => typeof v === 'boolean'),
         ) as Partial<Record<Efecto, boolean>>,
+        ...(navidad && { navidad }),
       };
     },
     {},
@@ -42,7 +45,11 @@ export const guardarPreferencias = (p: Preferencias, almacen?: Almacen) => {
     (a) =>
       a.setItem(
         AJUSTES,
-        JSON.stringify({ calidad: p.calidad ?? previas.calidad, efectos: { ...previas.efectos, ...p.efectos } }),
+        JSON.stringify({
+          calidad: p.calidad ?? previas.calidad,
+          efectos: { ...previas.efectos, ...p.efectos },
+          navidad: p.navidad ?? previas.navidad,
+        }),
       ),
     undefined,
     almacen,

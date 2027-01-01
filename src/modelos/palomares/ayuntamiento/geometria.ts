@@ -5,7 +5,7 @@ import { azotea, fachada, faldon, medianeras } from '../fachada';
 import { ARRIBA, contexto, huellaModelada, lerp, longitud, normales, type Punto } from '../primitivas';
 import { ficha } from './ficha';
 
-const HUELLA: Punto[] = [
+export const HUELLA: Punto[] = [
   [-32, -71.7],
   [-34.5, -70.5],
   [-35.5, -72.5],

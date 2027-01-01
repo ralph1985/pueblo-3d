@@ -165,3 +165,7 @@ El bloque `tema` de `municipios/belmontejo/config.json` toma sus valores de la [
 | `accion` | `--color-territory` `#4c6d43` |
 
 El título en Source Serif 4 de peso 700 y las esquinas de 6 px siguen la web. Todas las parejas de texto y fondo superan el contraste AA de WCAG; la más ajustada es `accionTexto` sobre `accion`, con 5,87:1. El botón verde contrasta 2,27:1 con el bloque oscuro, como en el aviso de cookies de la web: se distingue por su texto blanco. El escudo es `municipios/belmontejo/public/favicon.png`, con la atribución que ya figura en `creditos`.
+
+## Decoración de Navidad
+
+Los adornos de `src/modelos/belmontejo/navidad.ts` (árboles, luces, guirnaldas, coronas y nieve) son de fantasía: no son un dato del pueblo ni proceden de ninguna fuente.

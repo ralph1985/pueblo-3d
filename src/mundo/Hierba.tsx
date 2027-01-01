@@ -8,7 +8,7 @@ import { TACTIL } from '../parametros';
 import type { Datos } from '../datos';
 import { RC_GRASS, grassMode } from '../rc-car/grass';
 import { manojo } from './matas-geometria';
-import { planoSuelo, sembrarHierba, type Siembra } from './suelo-vegetal';
+import { despejarPlano, planoSuelo, sembrarHierba, type Siembra } from './suelo-vegetal';
 import { materialHojas } from './vegetacion';
 
 const SIEMBRA: Siembra = TACTIL ? { radio: 15, paso: 0.55, tope: 1400 } : { radio: 26, paso: 0.42, tope: 5500 };
@@ -26,8 +26,16 @@ const materialHierba = (coche?: typeof RC_GRASS) =>
  * Hierba alrededor del que pasea: en cunetas, riberas y eriales. Solo existe a unos metros: al
  * andar se planta por delante y se recoge por detrás, y encoge hasta desaparecer en el borde.
  */
-export function Hierba({ datos, suelo }: { datos: Datos; suelo: (x: number, z: number) => number }) {
-  const plano = useMemo(() => planoSuelo(datos), [datos]);
+export function Hierba({
+  datos,
+  despejado,
+  suelo,
+}: {
+  datos: Datos;
+  despejado: number[][];
+  suelo: (x: number, z: number) => number;
+}) {
+  const plano = useMemo(() => despejarPlano(planoSuelo(datos), despejado), [datos, despejado]);
   const hierba = useMemo(() => {
     const im = new InstancedMesh(manojo(TACTIL ? 6 : 10), materialHierba(), SIEMBRA.tope);
     im.name = 'hierba';

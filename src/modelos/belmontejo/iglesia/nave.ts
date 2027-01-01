@@ -31,7 +31,7 @@ const planos: Altura[] = [
   (p) => CUMBRERA - medidas.pendienteFaldonSur.valor * (v(p) - 1.8),
   (p) => CUMBRERA - medidas.pendienteFaldonCabecera.valor * (u(p) - 7.5),
 ];
-const techo = envolvente(planos);
+export const techo = envolvente(planos);
 
 function cubierta(m: Malla, poligono: Punto[], altura: Altura) {
   const gx = altura([1, 0]) - altura([0, 0]);

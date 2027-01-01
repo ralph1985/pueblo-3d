@@ -32,6 +32,8 @@ export default defineConfig({
           localStorage: [
             { name: 'pueblo-tutorial', value: '1' },
             { name: 'pueblo-campo-tutorial', value: 'camara muros' },
+            // Sin Navidad, para que nada dependa del día en que se ejecuten.
+            { name: 'pueblo-ajustes', value: '{"navidad":"nunca"}' },
           ],
         },
       ],

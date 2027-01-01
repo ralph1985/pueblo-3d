@@ -94,6 +94,7 @@ export default function App() {
               pueblo={escena.pueblo}
               tapias={tapias}
               forecast={forecast.weather}
+              modeloId={escena.modelo && __MUNICIPIO__.modeloEdificio}
               alCompilar={alCompilar}
             />
             {(CAMPO || excluir) && (

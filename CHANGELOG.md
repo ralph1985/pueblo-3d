@@ -4,6 +4,7 @@ Historia de Pueblo 3D contada para quien lo visita. La versión 1.0.0 es el proy
 
 ## [Sin publicar]
 ### Añadido
+- Decoración de Navidad en el pueblo, del 8 de diciembre al 6 de enero de cada año: coronas en las farolas, árbol y felicitación en la nieve. En Palomares se visten el jardín y la portada de la iglesia, la Plaza del Coso, el Ayuntamiento y la ermita; en Belmontejo, la iglesia, el Ayuntamiento y la Plaza de la Fuente. En Ajustes puedes dejarla siempre puesta o quitarla.
 - Los créditos del visor incluyen un enlace a conquense.dev y recogen la ayuda de Claude y Codex durante el desarrollo.
 - El cielo puede seguir la previsión por horas del pueblo, que el navegador guarda durante un día. Puedes seguir eligiendo el cielo en Ajustes.
 - En Ajustes puedes elegir cielo despejado, nublado o con niebla, además de las nubes decorativas.
