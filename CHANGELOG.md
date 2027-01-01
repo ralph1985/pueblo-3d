@@ -3,6 +3,8 @@
 Historia de Pueblo 3D contada para quien lo visita. La versión 1.0.0 es el proyecto original de [noentiendox](https://github.com/noentiendox/pueblo-3d); a partir de ahí se desarrolla en este fork. Las versiones anteriores a la 2.8.0 se han reconstruido después a partir del historial de cambios, así que sus números no se publicaron en su momento. La numeración sigue [SemVer](https://semver.org/lang/es/). Cómo se anotan los cambios está en la [guía de versiones](docs/versiones.md).
 
 ## [Sin publicar]
+
+## [2.12.0] - 2027-01-01
 ### Añadido
 - Decoración de Navidad en el pueblo, del 8 de diciembre al 6 de enero de cada año: coronas en las farolas, árbol y felicitación en la nieve. En Palomares se visten el jardín y la portada de la iglesia, la Plaza del Coso, el Ayuntamiento y la ermita; en Belmontejo, la iglesia, el Ayuntamiento y la Plaza de la Fuente. En Ajustes puedes dejarla siempre puesta o quitarla.
 - Los créditos del visor incluyen un enlace a conquense.dev y recogen la ayuda de Claude y Codex durante el desarrollo.
