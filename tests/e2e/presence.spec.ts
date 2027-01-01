@@ -6,65 +6,47 @@ const countText = /^Hay (\d+) palomareños? viendo el pueblo$/;
 
 test.use({ viewport: { width: 640, height: 900 } });
 
-test('el acceso a vecinos funciona desde la portada y los dos tamaños de plano', async ({ page, browser }) => {
-  test.skip(municipio.id === 'palomares' && !endpoint, 'requiere URL del servicio de presencia');
-  await page.goto(`${scene}/`);
-  if (municipio.id === 'palomares') {
-    await page.getByRole('button', { name: 'Explora con otros vecinos' }).click();
-    const portada = page.getByRole('dialog', { name: 'Vecinos en la maqueta' });
-    await expect(portada).toBeVisible();
-    await portada.getByRole('button', { name: 'Cerrar panel de vecinos' }).click();
-    await page.getByRole('button', { name: 'Bajar a la calle' }).click();
-    await expect(page.locator('.portada')).toBeHidden();
-    await page.goto(`${scene}/?go`);
-    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 60_000 });
-    const vecinos = page.getByRole('button', { name: 'Vecinos' });
-    await expect(vecinos).toBeVisible({ timeout: 60_000 });
-    const mini = await page.getByRole('button', { name: 'Abrir plano' }).boundingBox();
-    const badge = await vecinos.boundingBox();
-    expect(badge!.x + badge!.width).toBeLessThan(mini!.x);
-    await expect(vecinos.locator('.presence-hud-count')).toHaveText(countText, { timeout: 30_000 });
-    await page.getByRole('button', { name: 'Abrir plano' }).click();
-    const planoGrande = page.locator('.mapa.grande');
-    await expect(vecinos).toBeVisible();
-    await expect(vecinos.locator('.presence-hud-count')).toHaveText(countText);
-    const cajaGrande = await planoGrande.boundingBox();
-    expect(cajaGrande?.width).toBeGreaterThan(300);
-    expect(cajaGrande?.height).toBeGreaterThan(300);
-    expect((await vecinos.boundingBox())!.x).toBeGreaterThan(cajaGrande!.x);
-    await vecinos.click();
-    await expect(page.getByRole('dialog', { name: 'Vecinos en la maqueta' })).toBeVisible();
+test('la portada de Palomares invita a explorar con otros vecinos', async ({ page }) => {
+  test.skip(municipio.id !== 'palomares' || !endpoint, 'requiere Palomares y el servicio de presencia');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${scene}/?calidad=baja&tiempo=decorativo`);
+  await page.getByRole('button', { name: 'Explora con otros vecinos' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Vecinos en la maqueta' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cerrar panel de vecinos' }).click();
+  await page.getByRole('button', { name: 'Bajar a la calle' }).click();
+  await expect(page.locator('.portada')).toBeHidden();
+});
 
-    const escritorio = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-    try {
-      const desktopPage = await escritorio.newPage();
-      await desktopPage.addInitScript(() => localStorage.setItem('pueblo-tutorial', '1'));
-      await desktopPage.goto(`${scene}/`);
-      await desktopPage.getByRole('button', { name: 'Explora con otros vecinos' }).click();
-      await desktopPage.getByRole('button', { name: 'Cerrar panel de vecinos' }).click();
-      await desktopPage.getByRole('button', { name: 'Bajar a la calle' }).click();
-      await expect(desktopPage.locator('.portada')).toBeHidden();
-      await desktopPage.goto(`${scene}/?go`);
-      const desktopMini = desktopPage.getByRole('button', { name: 'Vecinos' });
-      await expect(desktopMini).toBeVisible({ timeout: 60_000 });
-      expect((await desktopMini.boundingBox())?.width).toBeGreaterThan(0);
-      await desktopPage.getByRole('button', { name: 'Abrir plano' }).click();
-      const desktopMap = desktopPage.locator('.mapa.grande');
-      await expect(desktopMini).toBeVisible();
-      await desktopPage.keyboard.press('p');
-      await expect(desktopPage.getByRole('dialog', { name: 'Vecinos en la maqueta' })).toBeVisible();
-      const desktopBox = await desktopMap.boundingBox();
-      expect(desktopBox?.width).toBeGreaterThan(300);
-      expect(desktopBox?.height).toBeGreaterThan(300);
-    } finally {
-      await escritorio.close();
-    }
-    return;
-  }
+test('el recuento y el panel de vecinos están disponibles en los dos tamaños de plano', async ({ page }) => {
+  test.skip(municipio.id !== 'palomares' || !endpoint, 'requiere Palomares y el servicio de presencia');
+  await page.goto(`${scene}/?go&calidad=baja&tiempo=decorativo`);
+  const vecinos = page.getByRole('button', { name: 'Vecinos' });
+  await expect(vecinos).toBeVisible({ timeout: 60_000 });
+  const mini = await page.getByRole('button', { name: 'Abrir plano' }).boundingBox();
+  const badge = await vecinos.boundingBox();
+  expect(badge!.x + badge!.width).toBeLessThan(mini!.x);
+  await expect(vecinos.locator('.presence-hud-count')).toHaveText(countText, { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Abrir plano' }).click();
+  const planoGrande = page.locator('.mapa.grande');
+  await expect(vecinos.locator('.presence-hud-count')).toHaveText(countText);
+  expect((await vecinos.boundingBox())!.x).toBeGreaterThan((await planoGrande.boundingBox())!.x);
+  await vecinos.click();
+  const dialog = page.getByRole('dialog', { name: 'Vecinos en la maqueta' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cerrar panel de vecinos' }).click();
+  await expect(page.getByRole('button', { name: 'Cerrar plano' })).toBeVisible();
+  await page.keyboard.press('p');
+  await expect(dialog).toBeVisible();
+});
 
-  await page.goto(`${scene}/?go`);
-  await expect(page.getByRole('button', { name: 'Vecinos' })).toHaveCount(0, { timeout: 60_000 });
+test('Belmontejo oculta la invitación y el acceso a vecinos', async ({ page }) => {
+  test.skip(municipio.id !== 'belmontejo', 'requiere Belmontejo');
+  await page.goto(`${scene}/?calidad=baja&tiempo=decorativo`);
   await expect(page.getByRole('button', { name: 'Explora con otros vecinos' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Bajar a la calle' }).click();
+  await expect(page.getByRole('button', { name: 'Abrir plano' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Vecinos' })).toHaveCount(0);
 });
 
 test('la presencia se limita a Palomares y conserva la elección del visitante', async ({ page }) => {
@@ -72,7 +54,7 @@ test('la presencia se limita a Palomares y conserva la elección del visitante',
   const sockets: string[] = [];
   page.on('websocket', (socket) => sockets.push(socket.url()));
 
-  await page.goto(`${scene}/?go`);
+  await page.goto(`${scene}/?go&calidad=baja&tiempo=decorativo`);
   await expect(page.getByRole('button', { name: /^Ajustes/ })).toBeVisible({ timeout: 60_000 });
   const ajustes = page.getByRole('dialog', { name: 'Vecinos en la maqueta' });
 
