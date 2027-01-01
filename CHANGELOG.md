@@ -7,6 +7,7 @@ Historia de Pueblo 3D contada para quien lo visita. La versión 1.0.0 es el proy
 - El cielo puede seguir la previsión por horas del pueblo, que el navegador guarda durante un día. Puedes seguir eligiendo el cielo en Ajustes.
 - En Ajustes puedes elegir cielo despejado, nublado o con niebla, además de las nubes decorativas.
 - En Ajustes también puedes elegir lluvia o nieve, con viento en la vegetación. Puedes quitar las gotas y los copos en Efectos, y la calidad automática prueba a quitarlos primero si el dispositivo va justo.
+- Con lluvia, el suelo se moja y aparecen charcos. Con nieve, se cubren el terreno y los tejados. Puedes quitar estos efectos por separado en Ajustes.
 - Palomares: los parques de la parada del autobús, de la arena y del cruce norte tienen ya sus juegos, muretes, setos y árboles, y la plaza de la iglesia, su jardín con la cruz y los cipreses.
 - Palomares: la ermita, con su pórtico y su espadaña, y las naves verdes con los silos se parecen a las de verdad.
 

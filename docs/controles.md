@@ -70,9 +70,11 @@ Se empieza viéndolo desde fuera. Si vuelca, a los pocos segundos vuelve solo al
 
 El sol sigue la fecha, la hora peninsular y las coordenadas del pueblo, y con él cambian el cielo, la niebla y la luz. De noche queda una claridad suave para poder pasear. Las farolas se encienden tras la puesta de sol: todas muestran su halo y las más cercanas iluminan su alrededor (cuatro en pantallas táctiles, dos en calidad baja y ocho en el resto). Esa luz no proyecta sombras, así que puede atravesar paredes. La luna sale donde le toca, con su fase, y aclara algo la noche. Algunas ventanas de las viviendas se encienden de noche: muchas a la hora de cenar y casi ninguna de madrugada. Cuáles lo hacen es ambientación y no indica qué casas están habitadas. En **Ajustes > Cielo** puedes elegir Despejado, Nublado, Niebla, Lluvia o Nieve. El viento mueve más la vegetación cuando eliges Lluvia o Nieve. «Decorativo» deja las nubes de ambientación, que cambian cada día. «Previsión» es la opción inicial. Usa el pronóstico horario de Open-Meteo para el pueblo, guardado hasta 24 horas en el navegador. La hora del pronóstico sigue el reloj real aunque cambies la hora del sol. Si falta el pronóstico, se ve el cielo decorativo. Si el sistema pide reducir el movimiento, las nubes y la vegetación se quedan quietas y se ocultan las partículas. Añade `?hora=21:30` a la dirección para fijar una hora del día actual.
 
+Con lluvia, los suelos se oscurecen y aparecen charcos en las zonas pavimentadas más planas. Con nieve, se blanquea el terreno y las caras inclinadas hacia arriba, incluidos los tejados. La cobertura sigue el tiempo seleccionado; el visor no calcula cuánto lleva lloviendo o nevando.
+
 ## Calidad
 
-El visor mide los FPS mientras paseas. Si bajan de 40 durante unos ocho segundos, primero puede quitar la precipitación cuando llueve o nieva; después prueba a reducir la resolución o a quitar la hierba, las sombras del sol o la oclusión ambiental, de una en una. Conserva los recortes que mejoran la fluidez hasta que recargues la página y deshace los demás. En **Ajustes > Calidad de imagen > Efectos** puedes desactivar «Precipitación» manualmente. La calidad Ligera también quita las partículas.
+El visor mide los FPS mientras paseas. Si bajan de 40 durante unos ocho segundos, primero puede quitar la precipitación cuando llueve o nieva; después prueba a reducir la resolución o a quitar la hierba, las sombras del sol o la oclusión ambiental, de una en una. Conserva los recortes que mejoran la fluidez hasta que recargues la página y deshace los demás. En **Ajustes > Calidad de imagen > Efectos** puedes desactivar «Precipitación» manualmente. Puedes quitar «Superficies del tiempo» por separado. La calidad Ligera quita ambos efectos.
 
 Las partículas pueden atravesar tejados y aparecer bajo los soportales.
 
@@ -90,8 +92,9 @@ En el móvil, **Ajustes > Fotografiar casas** permite hacer fotos a las fachadas
 | `?hora=21:30` | Fija una hora del día actual |
 | `?tiempo=decorativo`, `?tiempo=despejado`, `?tiempo=nublado`, `?tiempo=niebla`, `?tiempo=lluvia` o `?tiempo=nieve` | Elige el cielo en lugar de la previsión. |
 | `?sin=precipitacion` | Oculta las gotas y los copos |
+| `?sin=superficies` | Quita el suelo mojado, los charcos y la nieve posada |
 | `?calidad=normal` o `baja` | No recorta nada, o reduce el detalle desde el principio |
-| `?sin=sombras,hierba` | Quita efectos: `sombras`, `oclusion`, `hierba`, `nubes`, `relieve`, `reflejos`, `precipitacion` |
+| `?sin=sombras,hierba` | Quita efectos: `sombras`, `oclusion`, `hierba`, `nubes`, `relieve`, `reflejos`, `precipitacion`, `superficies` |
 | `?campo` | Modo campo. `?campo=equipo` enseña los cuatro estados de cada casa |
 | `?notas` | Notas de corrección |
 | `?inspector=1` | Datos y procedencia de cada edificio |
