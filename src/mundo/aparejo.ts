@@ -265,7 +265,7 @@ if (gRel.x != 0. || gRel.y != 0.) {
 `;
 
 /** Encadena un retoque del sombreador con lo que ya tenga el material. */
-function encadenar<M extends Material>(m: M, clave: string, retoque: M['onBeforeCompile']): M {
+export function encadenar<M extends Material>(m: M, clave: string, retoque: M['onBeforeCompile']): M {
   const antes = m.onBeforeCompile.bind(m),
     previa = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => {

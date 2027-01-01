@@ -6,7 +6,16 @@ import { borrarPreferencias, guardarPreferencias, leerPreferencias, type Prefere
 import { readWeather, type WeatherSelection } from './weather/conditions.ts';
 
 /** Efectos que se pueden quitar uno a uno. Con calidad baja no hay ninguno. */
-export const EFECTOS = ['sombras', 'oclusion', 'hierba', 'nubes', 'relieve', 'reflejos', 'precipitacion'] as const;
+export const EFECTOS = [
+  'sombras',
+  'oclusion',
+  'hierba',
+  'nubes',
+  'relieve',
+  'reflejos',
+  'precipitacion',
+  'superficies',
+] as const;
 export type Efecto = (typeof EFECTOS)[number];
 /** `automatica` parte de la normal y recorta si el dispositivo va justo. */
 export type Calidad = 'automatica' | 'normal' | 'baja';
