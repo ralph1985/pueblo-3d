@@ -164,7 +164,7 @@ export function ViewerPresence({
       <p id="sharing-help">
         {gpsUsed
           ? 'Has usado Mi ubicación. Recarga el visor para compartir una posición virtual.'
-          : 'Márcate como vecino y comparte tu posición virtual. Los puntos azules del plano representan a quienes también la comparten en esta visita.'}
+          : 'Márcate como vecino y comparte tu posición virtual. Verás como figuras en las calles y como puntos azules en el plano a quienes también la comparten.'}
       </p>
       <button
         type="button"

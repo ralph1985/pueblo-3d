@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import type { InstancedMesh, Scene } from 'three';
 import type { AnalyticsSummary } from '../../src/presence/client';
 import { municipio, scene } from './settings';
 
@@ -122,18 +123,22 @@ test('una visita consentida y un paseo aparecen en el panel de un contexto nuevo
   }
 });
 
-test('Convex solo entrega posiciones a quien comparte y las retira al desmarcarse', async ({ request }) => {
-  const municipalityId = 'palomares';
-  const first = { municipalityId, sessionId: randomUUID() };
-  const second = { municipalityId, sessionId: randomUUID() };
-  const guest = { municipalityId, sessionId: randomUUID() };
-  const call = async (type: 'query' | 'mutation', path: string, args: Record<string, unknown>) => {
+function convexCalls(request: APIRequestContext) {
+  return async (type: 'query' | 'mutation', path: string, args: Record<string, unknown>) => {
     const response = await request.post(new URL(`/api/${type}`, endpoint).href, { data: { path, args } });
     expect(response.ok()).toBe(true);
     const result = (await response.json()) as { status: string; value: unknown };
     expect(result.status).toBe('success');
     return result.value;
   };
+}
+
+test('Convex solo entrega posiciones a quien comparte y las retira al desmarcarse', async ({ request }) => {
+  const municipalityId = 'palomares';
+  const first = { municipalityId, sessionId: randomUUID() };
+  const second = { municipalityId, sessionId: randomUUID() };
+  const guest = { municipalityId, sessionId: randomUUID() };
+  const call = convexCalls(request);
   const visible = (person: typeof first) => call('query', 'position:list', person);
   try {
     for (const person of [first, second, guest]) await call('mutation', 'presence:heartbeat', person);
@@ -150,5 +155,46 @@ test('Convex solo entrega posiciones a quien comparte y las retira al desmarcars
     expect(await visible(second)).toEqual([]);
   } finally {
     for (const person of [first, second, guest]) await call('mutation', 'presence:leave', person);
+  }
+});
+
+type TestScene = Window & { __escena?: Scene; __jugador?: { x: number; y: number; z: number } };
+
+const avatarHead = (page: Page) =>
+  page.evaluate(() => {
+    const scene = (window as TestScene).__escena;
+    const mesh = scene?.getObjectByName('resident-avatar-heads') as InstancedMesh | undefined;
+    if (!mesh?.count) return null;
+    const data = mesh.instanceMatrix.array;
+    return { x: data[12], y: data[13], z: data[14] };
+  });
+
+test('la posición compartida aparece como un avatar 3D y desaparece al quitar el permiso', async ({
+  page,
+  request,
+}) => {
+  const peer = { municipalityId: 'palomares', sessionId: randomUUID() };
+  const call = convexCalls(request);
+  await page.goto(`${scene}/?go&perf&calidad=baja`);
+  await expect.poll(() => page.evaluate(() => Boolean((window as TestScene).__jugador))).toBe(true);
+  const spawn = await page.evaluate(() => (window as TestScene).__jugador!);
+  const x = Math.round(spawn.x + 12);
+  const z = Math.round(spawn.z + 8);
+  await call('mutation', 'presence:heartbeat', peer);
+  try {
+    await call('mutation', 'position:publish', { ...peer, x, z });
+    const ajustes = await abrirAjustes(page);
+    expect(await avatarHead(page)).toBeNull();
+    await ajustes.getByRole('switch', { name: 'Soy de Palomares' }).click();
+    const compartir = ajustes.getByRole('switch', { name: 'Compartir mi posición en la maqueta' });
+    await compartir.click();
+    await expect.poll(() => avatarHead(page)).toMatchObject({ x: expect.closeTo(x, 1), z: expect.closeTo(z, 1) });
+    expect(Math.abs((await avatarHead(page))!.y - spawn.y)).toBeLessThan(9);
+    await call('mutation', 'position:publish', { ...peer, x: x + 4, z });
+    await expect.poll(() => avatarHead(page)).toMatchObject({ x: expect.closeTo(x + 4, 1), z: expect.closeTo(z, 1) });
+    await compartir.click();
+    await expect.poll(() => avatarHead(page)).toBeNull();
+  } finally {
+    await call('mutation', 'presence:leave', peer);
   }
 });
