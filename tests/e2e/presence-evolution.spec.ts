@@ -1,0 +1,154 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test } from '@playwright/test';
+import type { AnalyticsSummary } from '../../src/presence/client';
+import { municipio, scene } from './settings';
+
+const endpoint = process.env.VITE_PRESENCE_CONVEX_URL;
+test.skip(
+  municipio.id !== 'palomares' || !endpoint?.startsWith('http'),
+  'requiere PUEBLO=palomares y una URL absoluta de Convex',
+);
+test.use({ viewport: { width: 640, height: 900 } });
+
+const abrirAjustes = async (page: import('@playwright/test').Page) => {
+  await expect(page.getByRole('button', { name: /^Ajustes/ })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole('button', { name: /^Ajustes/ }).click();
+  return page.getByRole('dialog', { name: 'Ajustes' });
+};
+
+async function nuevaVentanaPublica(browser: import('@playwright/test').Browser) {
+  const origin = new URL(scene).origin;
+  const context = await browser.newContext({
+    viewport: { width: 640, height: 900 },
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin,
+          localStorage: [
+            { name: 'pueblo-tutorial', value: '1' },
+            { name: 'pueblo-campo-tutorial', value: 'camara muros' },
+            { name: 'pueblo-ajustes', value: '{"navidad":"nunca"}' },
+          ],
+        },
+      ],
+    },
+  });
+  return { context, page: await context.newPage() };
+}
+
+test('el resumen público está disponible con las dos participaciones apagadas', async ({ page }) => {
+  await page.goto(`${scene}/?go&calidad=baja`);
+  const ajustes = await abrirAjustes(page);
+  const presencia = ajustes.getByLabel('Presencia en el pueblo');
+  const vecindad = presencia.getByRole('switch', { name: 'Soy de Palomares' });
+  const estadisticas = presencia.getByRole('switch', { name: 'Contribuir a las estadísticas' });
+
+  await expect(vecindad).toHaveAttribute('aria-checked', 'false');
+  await expect(estadisticas).toHaveAttribute('aria-checked', 'false');
+  await expect(presencia.getByRole('switch', { name: 'Compartir mi posición en la maqueta' })).toBeDisabled();
+  await ajustes.getByRole('button', { name: 'Estadísticas de la maqueta' }).click();
+
+  const panel = page.getByRole('dialog', { name: 'Estadísticas de la maqueta' });
+  await expect(panel.getByRole('heading', { name: 'Visitas a la maqueta' })).toBeVisible({ timeout: 30_000 });
+});
+
+test('una visita consentida y un paseo aparecen en el panel de un contexto nuevo', async ({
+  page,
+  browser,
+  request,
+}) => {
+  test.setTimeout(150_000);
+  await page.goto(`${scene}/?go&calidad=baja`);
+  const ajustes = await abrirAjustes(page);
+  const presencia = ajustes.getByLabel('Presencia en el pueblo');
+  const vecindad = presencia.getByRole('switch', { name: 'Soy de Palomares' });
+  const compartir = presencia.getByRole('switch', { name: 'Compartir mi posición en la maqueta' });
+  const estadisticas = presencia.getByRole('switch', { name: 'Contribuir a las estadísticas' });
+
+  await expect(vecindad).toHaveAttribute('aria-checked', 'false');
+  await expect(compartir).toBeDisabled();
+  const getTotals = async () => {
+    const response = await request.post(new URL('/api/query', endpoint).href, {
+      data: { path: 'analytics:summary', args: { municipalityId: 'palomares', days: 7 } },
+    });
+    expect(response.ok()).toBe(true);
+    const result = (await response.json()) as { status: string; value: AnalyticsSummary };
+    expect(result.status).toBe('success');
+    return result.value.allTime;
+  };
+  const baseline = await getTotals();
+  await estadisticas.click();
+  await expect(estadisticas).toHaveAttribute('aria-checked', 'true');
+  await expect(vecindad).toHaveAttribute('aria-checked', 'false');
+  await expect(compartir).toBeDisabled();
+  await ajustes.getByRole('button', { name: 'Cerrar ajustes' }).click();
+
+  // Mantiene el visor visible más de un pulso y avanza a pie para enviar tiempo y distancia.
+  await page.keyboard.down('w');
+  await page.waitForTimeout(2_500);
+  await page.keyboard.up('w');
+  await expect
+    .poll(
+      async () => {
+        const totals = await getTotals();
+        return (
+          totals.visits > baseline.visits &&
+          totals.viewingTimeMs > baseline.viewingTimeMs &&
+          totals.distanceM > baseline.distanceM
+        );
+      },
+      { timeout: 35_000 },
+    )
+    .toBe(true);
+
+  const { context: publicContext, page: publicPage } = await nuevaVentanaPublica(browser);
+  try {
+    await publicPage.goto(`${scene}/?go&calidad=baja`);
+    const publicSettings = await abrirAjustes(publicPage);
+    expect(await publicPage.evaluate(() => localStorage.getItem('pueblo-estadisticas'))).toBeNull();
+    await publicSettings.getByRole('button', { name: 'Estadísticas de la maqueta' }).click();
+
+    const panel = publicPage.getByRole('dialog', { name: 'Estadísticas de la maqueta' });
+    await expect(panel.getByRole('heading', { name: 'Visitas a la maqueta' })).toBeVisible({ timeout: 30_000 });
+    await expect(panel.getByText('Visitas voluntarias', { exact: true })).toBeVisible();
+    await expect(panel.getByText('Tiempo total', { exact: true })).toBeVisible();
+    await expect(panel.getByText('Distancia recorrida a pie', { exact: true })).toBeVisible();
+    await expect(panel.getByText('Cómo se explora', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('img', { name: /Visitas voluntarias por día/ })).toBeVisible();
+    expect(await publicPage.evaluate(() => localStorage.getItem('pueblo-estadisticas'))).toBeNull();
+  } finally {
+    await publicContext.close();
+  }
+});
+
+test('Convex solo entrega posiciones a quien comparte y las retira al desmarcarse', async ({ request }) => {
+  const municipalityId = 'palomares';
+  const first = { municipalityId, sessionId: randomUUID() };
+  const second = { municipalityId, sessionId: randomUUID() };
+  const guest = { municipalityId, sessionId: randomUUID() };
+  const call = async (type: 'query' | 'mutation', path: string, args: Record<string, unknown>) => {
+    const response = await request.post(new URL(`/api/${type}`, endpoint).href, { data: { path, args } });
+    expect(response.ok()).toBe(true);
+    const result = (await response.json()) as { status: string; value: unknown };
+    expect(result.status).toBe('success');
+    return result.value;
+  };
+  const visible = (person: typeof first) => call('query', 'position:list', person);
+  try {
+    for (const person of [first, second, guest]) await call('mutation', 'presence:heartbeat', person);
+    await call('mutation', 'position:publish', { ...first, x: 34, z: 18 });
+    expect(await visible(first)).toEqual([]);
+    expect(await visible(guest)).toEqual([]);
+    await call('mutation', 'position:publish', { ...second, x: 18, z: 34 });
+    expect(await visible(first)).toEqual([{ id: expect.any(String), x: 18, z: 34 }]);
+    const points = await visible(second);
+    expect(points).toEqual([{ id: expect.any(String), x: 34, z: 18 }]);
+    expect(JSON.stringify(points)).not.toContain(first.sessionId);
+    await call('mutation', 'position:hide', first);
+    expect(await visible(first)).toEqual([]);
+    expect(await visible(second)).toEqual([]);
+  } finally {
+    for (const person of [first, second, guest]) await call('mutation', 'presence:leave', person);
+  }
+});

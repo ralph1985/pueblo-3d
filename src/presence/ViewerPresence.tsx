@@ -1,18 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { openPresence } from './client';
-import { rememberPresence, remembersPresence } from '../preferencias';
+import { rememberAnalytics, rememberPresence, remembersAnalytics, remembersPresence } from '../preferencias';
+import { useUi } from '../entrada';
+import { setSharedPositions } from './positions';
+import { newSessionId } from './session';
+import { useSharedPositions } from './useSharedPositions';
+import { useVisitAnalytics } from './useVisitAnalytics';
 import type { PresenceConfig } from './config';
 
 const HEARTBEAT_MS = 20_000;
 const SESSION_KEY = 'pueblo-presencia-sesion';
-
-function newSessionId() {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 15) | 64;
-  bytes[8] = (bytes[8] & 63) | 128;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
 
 function sessionStorageId(id?: string | null) {
   try {
@@ -25,11 +22,15 @@ function sessionStorageId(id?: string | null) {
 }
 
 export function useViewerPresence(config: PresenceConfig | null, inside: boolean) {
-  const [joined, setJoined] = useState(() => config !== null && remembersPresence());
+  const [residentSession, setResidentSession] = useState(() =>
+    config && remembersPresence() ? (sessionStorageId() ?? newSessionId()) : null,
+  );
+  const [share, setShare] = useState(false);
+  const [analytics, setAnalytics] = useState(() => config !== null && remembersAnalytics());
+  const gpsUsed = useUi((u) => u.gpsUsado);
   const [total, setTotal] = useState<number | null | undefined>();
   const [connection, setConnection] = useState<ReturnType<typeof openPresence>>();
   const currentConnection = useRef<typeof connection>(undefined);
-  const sessionId = useRef<string | null>(null);
 
   useEffect(() => {
     if (!config || !inside) return;
@@ -44,23 +45,32 @@ export function useViewerPresence(config: PresenceConfig | null, inside: boolean
       .catch(() => {
         if (!cancelled) setTotal(null);
       });
-    const sync = () => {
-      const active = remembersPresence();
-      if (!active) sessionStorageId(null);
-      setJoined(active);
-    };
-    window.addEventListener('storage', sync);
     return () => {
       cancelled = true;
       currentConnection.current?.close();
       currentConnection.current = undefined;
-      window.removeEventListener('storage', sync);
     };
   }, [config, inside]);
 
   useEffect(() => {
-    if (!inside || !joined || !connection || connection !== currentConnection.current) return;
-    const id = (sessionId.current ??= sessionStorageId() ?? newSessionId());
+    if (!config) return;
+    const sync = () => {
+      const active = remembersPresence();
+      if (!active) {
+        sessionStorageId(null);
+        setSharedPositions([]);
+        setShare(false);
+      }
+      setResidentSession((current) => (active ? (current ?? sessionStorageId() ?? newSessionId()) : null));
+      setAnalytics(remembersAnalytics());
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, [config]);
+
+  useEffect(() => {
+    if (!inside || !residentSession || !connection || connection !== currentConnection.current) return;
+    const id = residentSession;
     sessionStorageId(id);
     const update = () => {
       if (document.visibilityState === 'visible') connection.heartbeat(id);
@@ -77,16 +87,31 @@ export function useViewerPresence(config: PresenceConfig | null, inside: boolean
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', visibilityChanged);
       if (currentConnection.current === connection) remove();
-      sessionId.current = null;
     };
-  }, [connection, inside, joined]);
+  }, [connection, inside, residentSession]);
 
-  const setParticipation = (active: boolean) => {
-    if (!active) sessionStorageId(null);
-    rememberPresence(active);
-    setJoined(active);
+  const joined = residentSession !== null;
+  const sharing = share && joined && !gpsUsed;
+  useSharedPositions(inside ? connection : undefined, residentSession, sharing);
+  useVisitAnalytics(connection, inside && analytics);
+
+  const setSharing = (active: boolean) => {
+    if (!active) setSharedPositions([]);
+    setShare(active);
   };
-  return { joined, total, setParticipation };
+  const setParticipation = (active: boolean) => {
+    if (!active) {
+      sessionStorageId(null);
+      setSharing(false);
+    }
+    rememberPresence(active);
+    setResidentSession((current) => (active ? (current ?? newSessionId()) : null));
+  };
+  const setMeasurement = (active: boolean) => {
+    rememberAnalytics(active);
+    setAnalytics(active);
+  };
+  return { joined, total, setParticipation, sharing, setSharing, gpsUsed, analytics, setMeasurement, connection };
 }
 
 export function ViewerPresence({
@@ -94,6 +119,11 @@ export function ViewerPresence({
   joined,
   total,
   setParticipation,
+  sharing,
+  setSharing,
+  gpsUsed,
+  analytics,
+  setMeasurement,
 }: ReturnType<typeof useViewerPresence> & {
   config: PresenceConfig;
 }) {
@@ -119,6 +149,36 @@ export function ViewerPresence({
       <p id="presence-help">
         Si lo activas, sumas al contador mientras ves el pueblo. Recordamos tu elección en este navegador. Puedes
         desmarcarte cuando quieras.
+      </p>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={sharing}
+        aria-describedby="sharing-help"
+        disabled={!joined || gpsUsed}
+        onClick={() => setSharing(!sharing)}
+      >
+        Compartir mi posición en la maqueta
+        <i aria-hidden="true" />
+      </button>
+      <p id="sharing-help">
+        {gpsUsed
+          ? 'Has usado Mi ubicación. Recarga el visor para compartir una posición virtual.'
+          : 'Márcate como vecino y comparte tu posición virtual. Los puntos azules del plano representan a quienes también la comparten en esta visita.'}
+      </p>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={analytics}
+        aria-describedby="measurement-help"
+        onClick={() => setMeasurement(!analytics)}
+      >
+        Contribuir a las estadísticas
+        <i aria-hidden="true" />
+      </button>
+      <p id="measurement-help">
+        Guarda tu elección y suma de forma voluntaria la visita, el tiempo, los metros a pie y el uso del plano, el dron
+        y el coche al total público.
       </p>
     </section>
   );

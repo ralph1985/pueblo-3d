@@ -30,6 +30,8 @@ import Icono, { type NombreIcono } from './Icono';
 import Novedades from './Novedades';
 import Privacidad from './Privacidad';
 import { ViewerPresence, useViewerPresence } from '../presence/ViewerPresence';
+import PresenceStats, { type PresenceStatsData } from '../presence/PresenceStats';
+import type { AnalyticsSummary } from '../presence/client';
 import type { PresenceConfig } from '../presence/config';
 import './ajustes.css';
 
@@ -67,7 +69,7 @@ type Lugar = { lat: number; lon: number };
 type ForecastStatus = ReturnType<typeof useForecast>['status'];
 type Props = Lugar & { atribucion: Datos['attribution']; forecastStatus: ForecastStatus };
 /** Apartados largos, que ocupan el panel entero. */
-const HOJAS = { novedades: 'Novedades', creditos: 'Créditos' };
+const HOJAS = { estadisticas: 'Estadísticas de la maqueta', novedades: 'Novedades', creditos: 'Créditos' };
 type Hoja = keyof typeof HOJAS;
 
 export default function Ajustes(props: Props) {
@@ -75,6 +77,32 @@ export default function Ajustes(props: Props) {
   const inside = useUi((u) => u.dentro && u.cargado);
   const presence = useViewerPresence(PRESENCE, inside);
   return abierto ? <Panel {...props} presence={PRESENCE && { ...presence, config: PRESENCE }} /> : null;
+}
+
+function ViewerStats({
+  connection,
+  unavailable,
+}: {
+  connection: ReturnType<typeof useViewerPresence>['connection'];
+  unavailable: boolean;
+}) {
+  const [summary, setSummary] = useState<AnalyticsSummary | null | undefined>();
+  useEffect(() => connection?.subscribeSummary(setSummary), [connection]);
+  if (summary === null || unavailable) return <PresenceStats status="error" />;
+  if (!summary) return <PresenceStats status="loading" />;
+  const { visits, viewingTimeMs, distanceM, mapViews, droneUses, carUses } = summary.allTime;
+  if (!visits) return <PresenceStats status="empty" />;
+  const data: PresenceStatsData = {
+    visits,
+    totalDurationSeconds: viewingTimeMs / 1000,
+    averageDurationSeconds: viewingTimeMs / (1000 * visits),
+    walkedMeters: distanceM,
+    visitsWithMap: mapViews,
+    visitsWithDrone: droneUses,
+    visitsWithCar: carUses,
+    dailyActivity: summary.daily.map(({ day, visits }) => ({ date: day, visits })),
+  };
+  return <PresenceStats status="ready" data={data} />;
 }
 
 /** Opción de una fila en la que solo hay una elegida. */
@@ -157,7 +185,7 @@ function Panel({
       className={hoja ? 'ajustes en-hoja' : 'ajustes'}
       ref={ref}
       role="dialog"
-      aria-label="Ajustes"
+      aria-label={hoja === 'estadisticas' ? HOJAS.estadisticas : 'Ajustes'}
       tabIndex={-1}
       // En las casillas y deslizadores los atajos generales no actúan: la O se atiende aquí.
       onKeyDown={(e) => {
@@ -182,7 +210,13 @@ function Panel({
       </header>
       {hoja && (
         <div className="ajustes-cuerpo" key={hoja}>
-          {hoja === 'novedades' ? <Novedades /> : <Creditos atribucion={atribucion} />}
+          {hoja === 'estadisticas' ? (
+            <ViewerStats connection={presence?.connection} unavailable={presence?.total === null} />
+          ) : hoja === 'novedades' ? (
+            <Novedades />
+          ) : (
+            <Creditos atribucion={atribucion} />
+          )}
         </div>
       )}
       {/* Oculto y no desmontado: así conserva lo desplegado. */}
@@ -204,25 +238,36 @@ function Panel({
           <Icono nombre="siguiente" />
         </button>
         {presence && <ViewerPresence {...presence} />}
-        <Privacidad clearPresence={presence ? () => presence.setParticipation(false) : undefined} />
+        <Privacidad
+          clearPresence={
+            presence
+              ? () => {
+                  presence.setParticipation(false);
+                  presence.setMeasurement(false);
+                }
+              : undefined
+          }
+        />
         {TEMA?.web && (
           <a className="ajustes-enlace ajustes-hoja ajustes-fuera" href={TEMA.web.url}>
             {TEMA.web.nombre}
             <Icono nombre="siguiente" />
           </a>
         )}
-        {(Object.keys(HOJAS) as Hoja[]).map((h) => (
-          <button
-            key={h}
-            type="button"
-            className="ajustes-enlace ajustes-hoja"
-            data-hoja={h}
-            onClick={() => setHoja(h)}
-          >
-            {HOJAS[h]}
-            <Icono nombre="siguiente" />
-          </button>
-        ))}
+        {(Object.keys(HOJAS) as Hoja[])
+          .filter((h) => h !== 'estadisticas' || presence)
+          .map((h) => (
+            <button
+              key={h}
+              type="button"
+              className="ajustes-enlace ajustes-hoja"
+              data-hoja={h}
+              onClick={() => setHoja(h)}
+            >
+              {HOJAS[h]}
+              <Icono nombre="siguiente" />
+            </button>
+          ))}
         <p className="ajustes-version">Versión {__VERSION__}</p>
       </div>
     </div>

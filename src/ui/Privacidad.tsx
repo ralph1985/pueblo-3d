@@ -37,18 +37,31 @@ export default function Privacidad({ clearPresence }: { clearPresence?: () => vo
     <details className="privacidad" onToggle={() => setBorrado(false)}>
       <summary>Privacidad</summary>
       <p>
-        <strong>Si visitas la maqueta.</strong> Sin cookies, sin analítica y sin publicidad. Tu navegador recuerda la
-        calidad, los efectos, la decoración de Navidad, si has visto los tutoriales, si ya miras con el pulgar y si has
-        aceptado las condiciones para enviar fotos. Nada de eso se envía. La ubicación y la brújula solo funcionan si
-        las activas. El alojamiento, Vercel (Estados Unidos), recibe los datos técnicos de cada visita, como la IP.
+        <strong>Si visitas la maqueta.</strong> Sin cookies ni publicidad. Tu navegador recuerda la calidad, los
+        efectos, la decoración de Navidad, si has visto los tutoriales, si ya miras con el pulgar y si has aceptado las
+        condiciones para enviar fotos. Nada de eso se envía. La ubicación y la brújula solo funcionan si las activas. El
+        alojamiento, Vercel (Estados Unidos), recibe los datos técnicos de cada visita, como la IP.
       </p>
       {clearPresence && (
-        <p>
-          <strong>Contador de presencia.</strong> Convex sirve el total y recibe datos técnicos de la conexión, como la
-          IP. Si eliges participar, enviamos un identificador temporal de la sesión mientras tienes el visor visible. El
-          identificador se guarda en la pestaña. El registro de presencia caduca tras un minuto sin señal. Solo se
-          muestra el total. La elección se guarda en tu navegador hasta que te desmarcas o borras lo guardado.
-        </p>
+        <>
+          <p>
+            <strong>Contador de presencia.</strong> Convex sirve el total y recibe datos técnicos de la conexión, como
+            la IP. Si eliges participar, enviamos un identificador temporal de la sesión mientras tienes el visor
+            visible. El identificador se guarda en la pestaña. El registro de presencia caduca tras un minuto sin señal.
+            Solo se muestra el total. La elección se guarda en tu navegador hasta que te desmarcas o borras lo guardado.
+          </p>
+          <p>
+            <strong>Si compartes tu posición en la maqueta.</strong> Convex muestra tu punto anónimo a quienes también
+            comparten el suyo. Solo se conserva la última posición virtual y se retira al desactivar la opción o dejar
+            de enviar señales. Si activas Mi ubicación, se apaga la posición compartida durante esa visita.
+          </p>
+          <p>
+            <strong>Si contribuyes a las estadísticas.</strong> Tu navegador recuerda la elección. Convex suma la
+            visita, el tiempo con el visor visible, los metros a pie y el uso del plano, el dron y el coche. El panel
+            público presenta totales. La medición utiliza un identificador temporal propio y solo funciona mientras
+            eliges contribuir. Puedes retirar tu permiso en Ajustes o con «Borrar lo guardado».
+          </p>
+        </>
       )}
       <p>
         <strong>Si usas la previsión.</strong> El navegador consulta a{' '}

@@ -27,6 +27,10 @@ En pantalla quedan «Vista aérea» («Bajar a la calle» en aérea, en dron y e
 
 En Palomares, Ajustes muestra cuántas sesiones se han apuntado al contador. «Soy de Palomares» guarda la elección en el navegador y suma tu sesión mientras el visor esté visible. Pulsa de nuevo para desmarcarte.
 
+Con «Compartir mi posición en la maqueta» aparecen puntos azules en el plano y el minimapa. Cada punto representa a alguien que también está compartiendo. Solo se conserva la última posición virtual y la opción se reinicia al recargar la página. Usar «Mi ubicación» apaga la posición compartida durante esa visita.
+
+«Estadísticas de la maqueta» está en Ajustes y se puede consultar sin participar en el contador ni compartir la posición. «Contribuir a las estadísticas» recuerda tu elección y suma de forma voluntaria una visita por apertura de la maqueta, tiempo con el visor visible, metros recorridos a pie y si usaste el plano, el dron o el coche. La distancia excluye los desplazamientos por vista aérea, dron, coche o GPS. El panel muestra los totales y la actividad de los últimos siete días.
+
 ## Modo GPS
 
 Para recorrer el pueblo real con el móvil: la posición en la escena sigue a la del dispositivo y la mirada se sigue manejando arrastrando. La precisión habitual es de varios metros, así que puede situarte en la acera o la calle de al lado. Fuera del escenario, o con un error de más de 50 m, no te mueve.

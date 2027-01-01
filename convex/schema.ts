@@ -11,6 +11,38 @@ const schema = defineSchema({
   })
     .index('by_municipality_session', ['municipalityId', 'sessionId'])
     .index('by_municipality_expiration', ['municipalityId', 'expiresAt']),
+  residentPositions: defineTable({
+    municipalityId: municipalityValidator,
+    sessionId: v.string(),
+    x: v.number(),
+    z: v.number(),
+    expiresAt: v.number(),
+  })
+    .index('by_municipality_session', ['municipalityId', 'sessionId'])
+    .index('by_municipality_expiration', ['municipalityId', 'expiresAt']),
+  residentAnalyticsDaily: defineTable({
+    municipalityId: municipalityValidator,
+    day: v.string(),
+    visits: v.number(),
+    viewingTimeMs: v.number(),
+    distanceM: v.number(),
+    mapViews: v.number(),
+    droneUses: v.number(),
+    carUses: v.number(),
+  }).index('by_municipality_day', ['municipalityId', 'day']),
+  residentAnalyticsVisits: defineTable({
+    municipalityId: municipalityValidator,
+    sessionId: v.string(),
+    reportedDurationMs: v.number(),
+    reportedDistanceM: v.number(),
+    viewedMap: v.boolean(),
+    usedDrone: v.boolean(),
+    usedCar: v.boolean(),
+    updatedAt: v.number(),
+    expiresAt: v.number(),
+  })
+    .index('by_municipality_session', ['municipalityId', 'sessionId'])
+    .index('by_municipality_expiration', ['municipalityId', 'expiresAt']),
 });
 
 export type DataModel = DataModelFromSchemaDefinition<typeof schema>;

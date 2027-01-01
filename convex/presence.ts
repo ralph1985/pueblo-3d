@@ -65,6 +65,11 @@ export const leave = mutation({
       .withIndex('by_municipality_session', (q) => q.eq('municipalityId', municipalityId).eq('sessionId', sessionId))
       .unique();
     if (existing) await ctx.db.delete(existing._id);
+    const position = await ctx.db
+      .query('residentPositions')
+      .withIndex('by_municipality_session', (q) => q.eq('municipalityId', municipalityId).eq('sessionId', sessionId))
+      .unique();
+    if (position) await ctx.db.delete(position._id);
     return null;
   },
 });

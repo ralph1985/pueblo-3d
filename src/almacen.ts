@@ -12,6 +12,7 @@ export function crearAlmacen<T extends object>(inicial: T) {
   };
   return {
     leer: () => actual,
+    suscribir,
     /** Cambia solo lo indicado. Si queda igual, no avisa. */
     poner(p: Partial<T>) {
       if ((Object.keys(p) as (keyof T)[]).every((k) => p[k] === actual[k])) return;

@@ -26,6 +26,8 @@ export const entrada = {
   z: 0,
   /** Metros sobre la altura normal de los ojos. */
   altura: 0,
+  medirPaseo: false,
+  metrosEstadisticas: 0,
   joy2X: 0,
   joy2Y: 0,
   ratonX: 0,
@@ -75,6 +77,7 @@ type Ui = {
   /** Desde dónde se ve el vehículo que se maneja. No se recuerda entre visitas, como el resto del vuelo. */
   vista: 'dentro' | 'fuera';
   gps: EstadoGps | null;
+  gpsUsado: boolean;
   guiado: boolean;
   brujula: EstadoBrujula | null;
   nota: boolean;
@@ -100,6 +103,7 @@ const almacen = crearAlmacen<Ui>({
   camara: 25,
   vista: 'dentro',
   gps: null,
+  gpsUsado: false,
   guiado: false,
   brujula: null,
   nota: false,
@@ -111,7 +115,8 @@ const almacen = crearAlmacen<Ui>({
 });
 export const getUi = almacen.leer,
   setUi = almacen.poner,
-  useUi = almacen.usar;
+  useUi = almacen.usar,
+  subscribeUi = almacen.suscribir;
 
 const MOVIMIENTO = new Set([
   'KeyW',
@@ -255,7 +260,7 @@ export function alternarGps() {
     return;
   }
   if (getUi().dron || getUi().coche) setUi({ dron: false, coche: false });
-  setUi({ gps: { estado: 'buscando' } });
+  setUi({ gps: { estado: 'buscando' }, gpsUsado: true });
   let fallo = false;
   const detener = seguirPosicion(
     (l) => {

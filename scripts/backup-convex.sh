@@ -154,18 +154,23 @@ import zipfile
 
 source, destination = sys.argv[1:]
 removed = 0
+transient_tables = {"residentPresence", "residentPositions", "residentAnalyticsVisits"}
+
+def transient(name):
+    return name.split("/", 1)[0] in transient_tables
+
 try:
     with zipfile.ZipFile(source, "r") as incoming, zipfile.ZipFile(destination, "w") as outgoing:
         outgoing.comment = incoming.comment
         for item in incoming.infolist():
-            if item.filename == "residentPresence" or item.filename.startswith("residentPresence/"):
+            if transient(item.filename):
                 removed += 1
                 continue
             with incoming.open(item, "r") as reader, outgoing.open(item, "w", force_zip64=True) as writer:
                 shutil.copyfileobj(reader, writer)
     with zipfile.ZipFile(destination, "r") as check:
-        if any(name == "residentPresence" or name.startswith("residentPresence/") for name in check.namelist()):
-            raise RuntimeError("la tabla residentPresence sigue en el archivo")
+        if any(transient(name) for name in check.namelist()):
+            raise RuntimeError("el archivo contiene datos temporales de presencia o medición")
 except Exception:
     try:
         os.unlink(destination)
@@ -173,7 +178,7 @@ except Exception:
         pass
     raise
 os.replace(destination, source)
-print(f"Datos temporales de residentPresence omitidos: {removed} entradas.")
+print(f"Entradas temporales omitidas: {removed} entradas.")
 PY
 scrubbed=''
 

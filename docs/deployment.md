@@ -80,7 +80,7 @@ Configura `VITE_PRESENCE_CONVEX_URL` con la URL pública del despliegue comparti
 
 ## Copias de Convex
 
-El crontab de esta máquina puede descargar un ZIP diario del despliegue compartido. El ZIP incluye las tablas y los archivos almacenados. El script excluye `residentPresence` del archivo local porque las sesiones del contador caducan. El código y el esquema se conservan en Git. Las variables del despliegue se gestionan por separado y quedan fuera del ZIP.
+El crontab de esta máquina puede descargar un ZIP diario del despliegue compartido. El ZIP incluye las tablas y los archivos almacenados. El script excluye las sesiones de presencia, las últimas posiciones virtuales y los identificadores temporales de medición. Los totales estadísticos duraderos se incluyen en el ZIP. El código y el esquema se conservan en Git. Las variables del despliegue se gestionan por separado y quedan fuera del ZIP.
 
 Usa una clave propia del despliegue de producción con los permisos mínimos de exportación. Empieza por los permisos para crear, consultar y descargar copias. Comprueba que la clave funciona con una exportación manual antes de instalar el cron. Guarda `CONVEX_DEPLOY_KEY` en un fichero privado de esta máquina, fuera del repositorio y con permisos `0600`. El directorio de copias debe ser privado. El script conserva las copias anteriores. Define la retención antes de programar su borrado.
 

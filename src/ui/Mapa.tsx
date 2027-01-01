@@ -1,3 +1,4 @@
+import { drawSharedPositions } from '../presence/positions';
 import { useEffect, useMemo, useRef } from 'react';
 import type { Datos } from '../datos';
 import { abrirPanel, alternarAereo, cerrarPanel, entrada, getUi, setUi, volverALaCalle, useUi } from '../entrada';
@@ -91,10 +92,11 @@ export function Mapa({ datos }: { datos: Datos }) {
     let f = 0;
     const c = datos.casco;
     const tinta = colorTema('--tinta');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const pois = datos.pois.filter((p) => p.tipo !== 'place=village' && p.tipo !== 'tourism=attraction');
     let rotulos: Rotulo[] = [],
       medidas = [0, 0];
-    const pintar = () => {
+    const pintar = (now = performance.now()) => {
       f = requestAnimationFrame(pintar);
       const cv = ref.current;
       if (!cv) return;
@@ -153,6 +155,7 @@ export function Mapa({ datos }: { datos: Datos }) {
         });
       }
       entrada.capa?.(g, esc, ox - c.x0 * esc, oz - c.z0 * esc);
+      drawSharedPositions(g, esc, ox - c.x0 * esc, oz - c.z0 * esc, now, reducedMotion.matches);
       const x = ox + px * esc,
         y = oz + pz * esc;
       g.save();

@@ -288,6 +288,8 @@ export function Jugador({
             c = Math.cos(entrada.yaw);
           const dx = (-s * fwd + c * lado) * v * dt,
             dz = (-c * fwd - s * lado) * v * dt;
+          const xAnterior = p.x,
+            zAnterior = p.z;
           if (entrada.aereo) {
             p.x += dx;
             p.z += dz;
@@ -297,6 +299,9 @@ export function Jugador({
           }
           p.x = Math.max(limites.x0, Math.min(limites.x1, p.x));
           p.z = Math.max(limites.z0, Math.min(limites.z1, p.z));
+          if (entrada.medirPaseo && !entrada.aereo && !getUi().gps && !document.hidden) {
+            entrada.metrosEstadisticas += Math.hypot(p.x - xAnterior, p.z - zAnterior);
+          }
         }
       }
       const vueloObj = entrada.aereo ? VUELO : URL_.has('pos') ? p.vuelo : 0;
