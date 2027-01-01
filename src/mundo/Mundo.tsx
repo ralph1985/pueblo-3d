@@ -17,6 +17,7 @@ import { setUi, useUi } from '../entrada';
 import { CAMPO, MEDIR, NOTAS, TACTIL } from '../parametros';
 import { Precipitation } from '../weather/Precipitation';
 import type { Weather } from '../weather/conditions';
+import { surfaceUniforms, updateSurfaceUniforms, withWeatherSurface } from '../weather/surfaces';
 import { Ambiente, useAmbiente } from './Ambiente';
 import { conAparejo, conTerreno, materialMuros } from './aparejo';
 import { Arboles } from './Arboles';
@@ -34,14 +35,14 @@ import { Mirada } from './Mirada';
 import { Hierba } from './Hierba';
 
 /** Materiales del pueblo: farolas y oclusión, y sobre ellas el aspecto de cada superficie. `liso`: sin relieve ni ruido. */
-function materialesPueblo(liso: boolean) {
+function materialesPueblo(liso: boolean, superficies: ReturnType<typeof surfaceUniforms> | null) {
   const base = (p: MeshStandardMaterialParameters) =>
     Object.assign(
       new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0, ...p }),
       { onBeforeCompile: iluminar },
     );
   const encima = (n: number) => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n });
-  return {
+  const materiales = {
     muros: materialMuros(liso),
     entorno: base({}),
     mobiliario: base({ roughness: 0.9, side: DoubleSide, ...encima(3) }),
@@ -49,6 +50,14 @@ function materialesPueblo(liso: boolean) {
     calles: conAparejo(base(encima(2)), liso),
     urbano: conAparejo(base({ roughness: 0.9, side: DoubleSide, ...encima(3) }), liso),
   };
+  if (superficies) {
+    withWeatherSurface(materiales.casco, superficies, 'ground');
+    withWeatherSurface(materiales.entorno, superficies, 'ground');
+    withWeatherSurface(materiales.calles, superficies, 'street');
+    withWeatherSurface(materiales.muros, superficies, 'building');
+    withWeatherSurface(materiales.urbano, superficies, 'urban');
+  }
+  return materiales;
 }
 
 function Detalles({
@@ -270,7 +279,12 @@ export function Mundo({
   const calidad = useAjustes((a) => a.calidad),
     relieve = useEfecto('relieve');
   const excluir = useUi((u) => u.excluir);
-  const materiales = useMemo(() => materialesPueblo(!relieve), [relieve]);
+  const conSuperficies = useEfecto('superficies');
+  const superficies = useMemo(surfaceUniforms, []);
+  const materiales = useMemo(
+    () => materialesPueblo(!relieve, conSuperficies ? superficies : null),
+    [relieve, conSuperficies, superficies],
+  );
   useEffect(
     () => () => {
       for (const m of Object.values(materiales)) m.dispose();
@@ -280,6 +294,9 @@ export function Mundo({
   const { sombras, oclusion: conOclusion, hierba: conHierba, precipitacion } = useAjustes((a) => a.recorte);
   useLayoutEffect(() => (conOclusion ? aplicarOclusion(oclusion()) : undefined), [oclusion, conOclusion]);
   const ambiente = useAmbiente(datos.origen, forecast);
+  useFrame(() => {
+    if (conSuperficies) updateSurfaceUniforms(superficies, ambiente);
+  });
 
   return (
     <>

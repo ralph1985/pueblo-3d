@@ -47,6 +47,7 @@ const NOMBRES: Record<Efecto, string> = {
   relieve: 'Relieve en paredes y suelo',
   reflejos: 'Reflejos en las ventanas',
   precipitacion: 'Precipitación',
+  superficies: 'Superficies del tiempo',
 };
 const atajo = (tecla: string) => (TACTIL ? null : <kbd> ({tecla})</kbd>);
 const reloj = (h: number) =>
