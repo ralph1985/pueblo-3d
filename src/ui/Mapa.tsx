@@ -77,7 +77,13 @@ function dibujarPlano(d: Datos) {
   return cv;
 }
 
-export function Mapa({ datos }: { datos: Datos }) {
+export function Mapa({
+  datos,
+  controls,
+}: {
+  datos: Datos;
+  controls?: (large: boolean, onVehicle: boolean) => React.ReactNode;
+}) {
   const grande = useUi((u) => u.mapa),
     dentro = useUi((u) => u.dentro),
     aereo = useUi((u) => u.aereo),
@@ -242,6 +248,7 @@ export function Mapa({ datos }: { datos: Datos }) {
           </span>
         )}
       </div>
+      {controls?.(grande, dron || coche)}
       <div className={dron || coche ? 'botones en-dron' : 'botones'}>
         {boton(
           aereo || dron || coche ? 'andar' : 'aerea',

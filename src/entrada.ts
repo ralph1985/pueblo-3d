@@ -84,6 +84,7 @@ type Ui = {
   brujula: EstadoBrujula | null;
   nota: boolean;
   panel: boolean;
+  presencia: boolean;
   excluir: boolean;
   tutorial: boolean;
   perdido: boolean;
@@ -110,6 +111,7 @@ const almacen = crearAlmacen<Ui>({
   brujula: null,
   nota: false,
   panel: false,
+  presencia: false,
   excluir: false,
   tutorial: false,
   perdido: false,
@@ -133,6 +135,7 @@ const MOVIMIENTO = new Set([
   'ShiftRight',
 ]);
 addEventListener('keydown', (e) => {
+  if (getUi().presencia) return;
   const t = e.target as HTMLElement | null;
   // En los campos de formulario las teclas son suyas: las flechas cambian la opción del selector.
   if (t?.tagName === 'TEXTAREA' || t?.tagName === 'INPUT' || t?.tagName === 'SELECT') return;
@@ -181,7 +184,10 @@ export function capturarRaton() {
   }
 }
 /** Con una nota o los ajustes abiertos, el ratón se suelta a propósito y no se vuelve a la portada. */
-export const ventanaAbierta = () => getUi().nota || getUi().panel || getUi().excluir;
+export const ventanaAbierta = () => {
+  const { nota, panel, presencia, excluir } = getUi();
+  return nota || panel || presencia || excluir;
+};
 /** Punto y edificio que se están mirando. Lo pone la escena. */
 export const mirada: { leer: ((x?: number, y?: number) => Mirada) | null } = { leer: null };
 export function abrirNota() {
@@ -196,6 +202,13 @@ export function abrirPanel() {
   if (document.pointerLockElement) document.exitPointerLock();
 }
 export const cerrarPanel = () => setUi({ panel: false });
+
+export function abrirPresencia() {
+  entrada.teclas.clear();
+  setUi({ presencia: true, panel: false });
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+export const cerrarPresencia = () => setUi({ presencia: false });
 /** Abre «No quiero que salga mi casa», con la maqueta a la vista para señalarla. */
 export function abrirExcluir() {
   entrada.teclas.clear();

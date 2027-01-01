@@ -1,0 +1,128 @@
+.zocalo .presence-invitation {
+  display: inline-flex;
+  width: auto;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 0 12px;
+  background: transparent;
+  color: var(--portada-texto);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--portada-acento);
+}
+.presence-invitation .icono,
+.presence-hud .icono {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.presence-hud {
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top)) + var(--mini-map-size));
+  right: calc(24px + var(--mini-map-size));
+  z-index: 8;
+  display: grid;
+  gap: 3px;
+  min-height: 44px;
+  max-width: min(185px, calc(100vw - var(--mini-map-size) - 46px));
+  padding: 7px 10px 8px;
+  border: 0;
+  border-radius: var(--radio);
+  background: var(--cal);
+  color: var(--tinta);
+  box-shadow: var(--azulejo);
+  text-align: left;
+  transform: translateY(-100%);
+  touch-action: manipulation;
+  cursor: pointer;
+  font: inherit;
+}
+.presence-hud--large {
+  top: calc(max(12px, env(safe-area-inset-top)) + 11px);
+  left: 23px;
+  right: auto;
+  z-index: 16;
+  transform: none;
+}
+.presence-hud:focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 2px;
+}
+.presence-hud-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--anil);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.presence-hud-count {
+  color: var(--tinta);
+  font-size: 12px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.ajustes.presence-dialog {
+  inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) auto;
+  width: min(350px, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 4px solid var(--anil);
+  border-radius: var(--radio);
+  box-shadow: var(--azulejo);
+}
+.presence-dialog::backdrop {
+  background: rgba(var(--tinta-rgb), 0.26);
+}
+.presence-dialog .presence {
+  margin: 0;
+}
+.presence-dialog h2 {
+  padding: 6px 0;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .presence-hud--vehicle:not(.presence-hud--large) {
+    right: calc(76px + var(--mini-map-size));
+  }
+}
+
+.presence-hud kbd {
+  margin-left: auto;
+  padding: 1px 3px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 10px;
+}
+
+@media (min-width: 700px), (orientation: landscape) and (max-height: 500px) {
+  .titular .zocalo:has(.presence-invitation) {
+    grid-template-areas: 'marca boton' 'bienvenida invitacion' 'nota web';
+  }
+  .titular .presence-invitation {
+    grid-area: invitacion;
+    justify-self: center;
+    min-width: 0;
+    margin: 0;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 600px) {
+  .presence-hud:not(.presence-hud--large) {
+    top: calc(max(12px, env(safe-area-inset-top)) + var(--mini-map-size) + 8px);
+  }
+}
+
+@media (orientation: portrait) and (max-width: 360px) {
+  .presence-hud:not(.presence-hud--large) {
+    top: calc(max(12px, env(safe-area-inset-top)) + var(--mini-map-size) + 38px);
+  }
+}

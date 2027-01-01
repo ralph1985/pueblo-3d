@@ -25,7 +25,7 @@ En pantalla quedan «Vista aérea» («Bajar a la calle» en aérea, en dron y e
 
 ## Contador de presencia
 
-En Palomares, Ajustes muestra cuántas sesiones se han apuntado al contador. «Soy de Palomares» guarda la elección en el navegador y suma tu sesión mientras el visor esté visible. Pulsa de nuevo para desmarcarte.
+En Palomares, «Explora con otros vecinos» abre el panel de presencia desde la portada. Al entrar puedes abrirlo con «Vecinos», junto al minimapa y también en el plano grande. En escritorio también se abre con P. El botón muestra el recuento en directo. En el panel, «Soy de Palomares» guarda la elección en el navegador y suma tu sesión mientras el visor esté visible. Pulsa de nuevo para desmarcarte.
 
 Con «Compartir mi posición en la maqueta» aparecen figuras azules cerca de ti en la maqueta y puntos azules en el plano y el minimapa. Cada figura representa a alguien que también está compartiendo. Se ve como persona al andar, pájaro en vista aérea, dron al volar o coche al conducir. Las figuras que vuelan se dibujan a la altura virtual del vecino. Solo se conserva la última posición virtual. Tu navegador recuerda si quieres compartirla al volver. Usar «Mi ubicación» pausa la posición compartida durante esa visita.
 

@@ -23,6 +23,8 @@ import Icono from './ui/Icono';
 import { TEMA } from './ui/tema';
 import Creditos, { ForecastCredit } from './ui/Creditos';
 import { useForecast } from './weather/useForecast';
+import { PresenceBadge, PresenceInvitation, ViewerPresence, useViewerPresence } from './presence/ViewerPresence';
+import type { PresenceConfig } from './presence/config';
 
 const Inspector = lazy(() => import('./ui/Inspector'));
 const Notas = lazy(() => import('./ui/Notas'));
@@ -32,6 +34,8 @@ const CampoResalte = lazy(() => import('./ui/CampoResalte'));
 const Excluir = lazy(() => import('./ui/Excluir'));
 
 declare const __MUNICIPIO__: ConfiguracionEscena;
+declare const __PRESENCE__: PresenceConfig | null;
+const PRESENCE = CAMPO ? null : __PRESENCE__;
 
 export default function App() {
   const [escena, setEscena] = useState<EscenaPreparada & { pueblo: Pueblo }>();
@@ -107,16 +111,8 @@ export default function App() {
       )}
       {TACTIL || CAMPO ? <MandosTactiles /> : <RatonEscritorio />}
       <Rotulo />
-      {datos && <Mapa datos={datos} />}
+      <ViewerControls datos={datos} forecastStatus={forecast.status} />
       {datos && <Vuelo />}
-      {datos && (
-        <Ajustes
-          lat={datos.origen.lat}
-          lon={datos.origen.lon}
-          atribucion={datos.attribution}
-          forecastStatus={forecast.status}
-        />
-      )}
       {datos && <Tutorial />}
       {datos && excluir && (
         <Suspense fallback={null}>
@@ -158,6 +154,51 @@ export default function App() {
         <Entrada nombre={datos?.origen.nombre} />
       )}
       <Perdido />
+    </>
+  );
+}
+
+function ViewerControls({
+  datos,
+  forecastStatus,
+}: {
+  datos: Datos | undefined;
+  forecastStatus: ReturnType<typeof useForecast>['status'];
+}) {
+  const inside = useUi((u) => u.dentro && u.cargado);
+  const open = useUi((u) => u.presencia);
+  const presence = useViewerPresence(PRESENCE, inside);
+  const config = PRESENCE;
+  return (
+    <>
+      {datos && (
+        <>
+          <Mapa
+            datos={datos}
+            controls={
+              config
+                ? (large, onVehicle) => (
+                    <PresenceBadge
+                      config={config}
+                      total={presence.total}
+                      joined={presence.joined}
+                      large={large}
+                      onVehicle={onVehicle}
+                    />
+                  )
+                : undefined
+            }
+          />
+          <Ajustes
+            lat={datos.origen.lat}
+            lon={datos.origen.lon}
+            atribucion={datos.attribution}
+            forecastStatus={forecastStatus}
+            presence={config ? presence : null}
+          />
+        </>
+      )}
+      {config && open && <ViewerPresence {...presence} config={config} />}
     </>
   );
 }
@@ -204,6 +245,7 @@ function Entrada({ nombre }: { nombre?: string }) {
                 : 'Bajar a la calle'
               : `Cargando ${porcentaje} %`}
         </button>
+        {PRESENCE && <PresenceInvitation />}
         {/* La portada entera entra en el pueblo: el enlace se queda el toque. */}
         {TEMA?.web && (
           <a className="web" href={TEMA.web.url} onClick={(e) => e.stopPropagation()}>

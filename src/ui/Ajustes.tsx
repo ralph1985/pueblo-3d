@@ -29,16 +29,13 @@ import type { useForecast } from '../weather/useForecast';
 import Icono, { type NombreIcono } from './Icono';
 import Novedades from './Novedades';
 import Privacidad from './Privacidad';
-import { ViewerPresence, useViewerPresence } from '../presence/ViewerPresence';
+import { ViewerMeasurement, type ViewerPresenceState } from '../presence/ViewerPresence';
 import PresenceStats, { type PresenceStatsData } from '../presence/PresenceStats';
 import type { AnalyticsSummary } from '../presence/client';
-import type { PresenceConfig } from '../presence/config';
 import './ajustes.css';
 
 // El suavizado de bordes se decide al crear el lienzo, con la calidad de partida.
 declare const __VERSION__: string;
-declare const __PRESENCE__: PresenceConfig | null;
-const PRESENCE = CAMPO ? null : __PRESENCE__;
 
 const SIN_SUAVIZADO = getAjustes().calidad === 'baja';
 const CALIDADES: [Calidad, string][] = [
@@ -67,23 +64,25 @@ const reloj = (h: number) =>
 
 type Lugar = { lat: number; lon: number };
 type ForecastStatus = ReturnType<typeof useForecast>['status'];
-type Props = Lugar & { atribucion: Datos['attribution']; forecastStatus: ForecastStatus };
+type Props = Lugar & {
+  atribucion: Datos['attribution'];
+  forecastStatus: ForecastStatus;
+  presence: ViewerPresenceState | null;
+};
 /** Apartados largos, que ocupan el panel entero. */
 const HOJAS = { estadisticas: 'Estadísticas de la maqueta', novedades: 'Novedades', creditos: 'Créditos' };
 type Hoja = keyof typeof HOJAS;
 
 export default function Ajustes(props: Props) {
   const abierto = useUi((u) => u.panel && u.dentro);
-  const inside = useUi((u) => u.dentro && u.cargado);
-  const presence = useViewerPresence(PRESENCE, inside);
-  return abierto ? <Panel {...props} presence={PRESENCE && { ...presence, config: PRESENCE }} /> : null;
+  return abierto ? <Panel {...props} /> : null;
 }
 
 function ViewerStats({
   connection,
   unavailable,
 }: {
-  connection: ReturnType<typeof useViewerPresence>['connection'];
+  connection: ViewerPresenceState['connection'];
   unavailable: boolean;
 }) {
   const [summary, setSummary] = useState<AnalyticsSummary | null | undefined>();
@@ -147,14 +146,7 @@ function Interruptor({
   );
 }
 
-function Panel({
-  atribucion,
-  forecastStatus,
-  presence,
-  ...lugar
-}: Props & {
-  presence: React.ComponentProps<typeof ViewerPresence> | null;
-}) {
+function Panel({ atribucion, forecastStatus, presence, ...lugar }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [hoja, setHoja] = useState<Hoja | null>(null);
   const anterior = useRef<Hoja | null>(null);
@@ -237,7 +229,7 @@ function Panel({
           No quiero que salga mi casa
           <Icono nombre="siguiente" />
         </button>
-        {presence && <ViewerPresence {...presence} />}
+        {presence && <ViewerMeasurement {...presence} />}
         <Privacidad
           clearPresence={
             presence

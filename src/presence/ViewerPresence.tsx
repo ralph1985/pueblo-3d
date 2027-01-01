@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { openPresence } from './client';
 import {
   rememberAnalytics,
@@ -8,7 +8,10 @@ import {
   remembersPresence,
   remembersSharedPosition,
 } from '../preferencias';
-import { useUi } from '../entrada';
+import { abrirPresencia, cerrarPresencia, getUi, useUi } from '../entrada';
+import { TACTIL } from '../parametros';
+import Icono from '../ui/Icono';
+import './presence-controls.css';
 import { setSharedPositions } from './positions';
 import { newSessionId } from './session';
 import { useSharedPositions } from './useSharedPositions';
@@ -121,19 +124,35 @@ export function useViewerPresence(config: PresenceConfig | null, inside: boolean
   return { joined, total, setParticipation, sharing, setSharing, gpsUsed, analytics, setMeasurement, connection };
 }
 
-export function ViewerPresence({
+export type ViewerPresenceState = ReturnType<typeof useViewerPresence>;
+
+export function PresenceBadge({
   config,
-  joined,
   total,
-  setParticipation,
-  sharing,
-  setSharing,
-  gpsUsed,
-  analytics,
-  setMeasurement,
-}: ReturnType<typeof useViewerPresence> & {
+  joined,
+  large,
+  onVehicle,
+}: {
   config: PresenceConfig;
+  total: ViewerPresenceState['total'];
+  joined: boolean;
+  large: boolean;
+  onVehicle: boolean;
 }) {
+  useEffect(() => {
+    if (TACTIL) return;
+    const shortcut = (event: KeyboardEvent) => {
+      if (event.code !== 'KeyP' || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+      if ((event.target as HTMLElement | null)?.closest('input, textarea, select, [contenteditable=true]')) return;
+      const ui = getUi();
+      if (ui.nota || ui.excluir) return;
+      event.preventDefault();
+      if (ui.presencia) cerrarPresencia();
+      else abrirPresencia();
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, []);
   const totalText =
     total === undefined
       ? 'Consultando el contador…'
@@ -141,38 +160,120 @@ export function ViewerPresence({
         ? 'Contador no disponible.'
         : `Hay ${total} ${total === 1 ? config.singular : config.plural} viendo el pueblo`;
   return (
-    <section className="presence" aria-label="Presencia en el pueblo">
-      <p>{totalText}</p>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={joined}
-        aria-describedby="presence-help"
-        onClick={() => setParticipation(!joined)}
-      >
-        {config.join}
-        <i aria-hidden="true" />
-      </button>
-      <p id="presence-help">
-        Si lo activas, sumas al contador mientras ves el pueblo. Recordamos tu elección en este navegador. Puedes
-        desmarcarte cuando quieras.
-      </p>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={sharing}
-        aria-describedby="sharing-help"
-        disabled={!joined}
-        onClick={() => setSharing(!sharing)}
-      >
-        Compartir mi posición en la maqueta
-        <i aria-hidden="true" />
-      </button>
-      <p id="sharing-help">
-        {gpsUsed
-          ? 'Has usado Mi ubicación. Compartir la posición virtual queda en pausa hasta que recargues el visor.'
-          : 'Márcate como vecino y comparte tu posición virtual. Verás a quienes también la comparten en la maqueta y en el plano. El navegador recuerda tu elección al volver.'}
-      </p>
+    <button
+      type="button"
+      aria-label="Vecinos"
+      aria-haspopup="dialog"
+      aria-keyshortcuts={TACTIL ? undefined : 'P'}
+      aria-describedby="presence-count"
+      className={`presence-hud${large ? ' presence-hud--large' : ''}${onVehicle ? ' presence-hud--vehicle' : ''}`}
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={abrirPresencia}
+    >
+      <span className="presence-hud-title">
+        <Icono nombre="vecinos" />
+        {joined ? 'Vecinos' : 'Explora con vecinos'}
+        {!TACTIL && <kbd aria-hidden="true">P</kbd>}
+      </span>
+      <span className="presence-hud-count" id="presence-count">
+        {totalText}
+      </span>
+    </button>
+  );
+}
+
+export function PresenceInvitation() {
+  return (
+    <button
+      type="button"
+      className="presence-invitation"
+      aria-haspopup="dialog"
+      onClick={(event) => {
+        event.stopPropagation();
+        abrirPresencia();
+      }}
+    >
+      <Icono nombre="vecinos" /> Explora con otros vecinos
+    </button>
+  );
+}
+
+export function ViewerPresence({
+  config,
+  joined,
+  setParticipation,
+  sharing,
+  setSharing,
+  gpsUsed,
+}: ViewerPresenceState & {
+  config: PresenceConfig;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      className="ajustes presence-dialog"
+      aria-labelledby="presence-panel-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        cerrarPresencia();
+      }}
+    >
+      <header>
+        <h2 id="presence-panel-title">Vecinos en la maqueta</h2>
+        <button type="button" className="ajustes-cerrar" aria-label="Cerrar panel de vecinos" onClick={cerrarPresencia}>
+          <Icono nombre="cerrar" />
+        </button>
+      </header>
+      <div className="ajustes-cuerpo">
+        <section className="presence" aria-label="Presencia en el pueblo">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={joined}
+            aria-describedby="presence-help"
+            onClick={() => setParticipation(!joined)}
+          >
+            {config.join}
+            <i aria-hidden="true" />
+          </button>
+          <p id="presence-help">Suma al contador mientras ves el pueblo. Recordamos tu elección en este navegador.</p>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={sharing}
+            aria-describedby="sharing-help"
+            disabled={!joined}
+            onClick={() => setSharing(!sharing)}
+          >
+            Compartir mi posición en la maqueta
+            <i aria-hidden="true" />
+          </button>
+          <p id="sharing-help">
+            {gpsUsed
+              ? 'Has usado Mi ubicación. Compartir la posición virtual queda en pausa hasta que recargues el visor.'
+              : joined
+                ? 'Compartid vuestra posición virtual para veros en la maqueta y en el plano. Puedes desmarcarte cuando quieras.'
+                : 'Activa «Soy de Palomares» para poder compartir tu posición virtual.'}
+          </p>
+        </section>
+      </div>
+    </dialog>
+  );
+}
+
+export function ViewerMeasurement({
+  analytics,
+  setMeasurement,
+}: Pick<ViewerPresenceState, 'analytics' | 'setMeasurement'>) {
+  return (
+    <section className="presence" aria-label="Medición de la visita">
       <button
         type="button"
         role="switch"

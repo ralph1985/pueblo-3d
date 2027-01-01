@@ -17,6 +17,11 @@ const abrirAjustes = async (page: import('@playwright/test').Page) => {
   return page.getByRole('dialog', { name: 'Ajustes' });
 };
 
+const abrirVecinos = async (page: import('@playwright/test').Page) => {
+  await page.getByRole('button', { name: 'Vecinos' }).click();
+  return page.getByRole('dialog', { name: 'Vecinos en la maqueta' });
+};
+
 async function nuevaVentanaPublica(browser: import('@playwright/test').Browser) {
   const origin = new URL(scene).origin;
   const context = await browser.newContext({
@@ -41,14 +46,21 @@ async function nuevaVentanaPublica(browser: import('@playwright/test').Browser) 
 test('el resumen público está disponible con las dos participaciones apagadas', async ({ page }) => {
   await page.goto(`${scene}/?go&calidad=baja`);
   const ajustes = await abrirAjustes(page);
-  const presencia = ajustes.getByLabel('Presencia en el pueblo');
-  const vecindad = presencia.getByRole('switch', { name: 'Soy de Palomares' });
-  const estadisticas = presencia.getByRole('switch', { name: 'Contribuir a las estadísticas' });
 
+  await expect(ajustes.getByRole('switch', { name: 'Soy de Palomares' })).toHaveCount(0);
+  await ajustes.getByRole('button', { name: 'Cerrar ajustes' }).click();
+  const vecinos = await abrirVecinos(page);
+  const vecindad = vecinos.getByRole('switch', { name: 'Soy de Palomares' });
   await expect(vecindad).toHaveAttribute('aria-checked', 'false');
-  await expect(estadisticas).toHaveAttribute('aria-checked', 'false');
-  await expect(presencia.getByRole('switch', { name: 'Compartir mi posición en la maqueta' })).toBeDisabled();
-  await ajustes.getByRole('button', { name: 'Estadísticas de la maqueta' }).click();
+  await expect(vecinos.getByRole('switch', { name: 'Compartir mi posición en la maqueta' })).toBeDisabled();
+  await vecinos.getByRole('button', { name: 'Cerrar panel de vecinos' }).click();
+  await page.getByRole('button', { name: /^Ajustes/ }).click();
+  const ajustesActuales = page.getByRole('dialog', { name: 'Ajustes' });
+  await expect(ajustesActuales.getByRole('switch', { name: 'Contribuir a las estadísticas' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
+  await ajustesActuales.getByRole('button', { name: 'Estadísticas de la maqueta' }).click();
 
   const panel = page.getByRole('dialog', { name: 'Estadísticas de la maqueta' });
   await expect(panel.getByRole('heading', { name: 'Visitas a la maqueta' })).toBeVisible({ timeout: 30_000 });
@@ -62,13 +74,10 @@ test('una visita consentida y un paseo aparecen en el panel de un contexto nuevo
   test.setTimeout(150_000);
   await page.goto(`${scene}/?go&calidad=baja`);
   const ajustes = await abrirAjustes(page);
-  const presencia = ajustes.getByLabel('Presencia en el pueblo');
-  const vecindad = presencia.getByRole('switch', { name: 'Soy de Palomares' });
-  const compartir = presencia.getByRole('switch', { name: 'Compartir mi posición en la maqueta' });
-  const estadisticas = presencia.getByRole('switch', { name: 'Contribuir a las estadísticas' });
-
-  await expect(vecindad).toHaveAttribute('aria-checked', 'false');
-  await expect(compartir).toBeDisabled();
+  await ajustes.getByRole('button', { name: 'Cerrar ajustes' }).click();
+  const vecinos = await abrirVecinos(page);
+  await expect(vecinos.getByRole('switch', { name: 'Soy de Palomares' })).toHaveAttribute('aria-checked', 'false');
+  await expect(vecinos.getByRole('switch', { name: 'Compartir mi posición en la maqueta' })).toBeDisabled();
   const getTotals = async () => {
     const response = await request.post(new URL('/api/query', endpoint).href, {
       data: { path: 'analytics:summary', args: { municipalityId: 'palomares', days: 7 } },
@@ -79,11 +88,22 @@ test('una visita consentida y un paseo aparecen en el panel de un contexto nuevo
     return result.value.allTime;
   };
   const baseline = await getTotals();
-  await estadisticas.click();
-  await expect(estadisticas).toHaveAttribute('aria-checked', 'true');
-  await expect(vecindad).toHaveAttribute('aria-checked', 'false');
-  await expect(compartir).toBeDisabled();
-  await ajustes.getByRole('button', { name: 'Cerrar ajustes' }).click();
+  await vecinos.getByRole('button', { name: 'Cerrar panel de vecinos' }).click();
+  await page.getByRole('button', { name: /^Ajustes/ }).click();
+  const settings = page.getByRole('dialog', { name: 'Ajustes' });
+  const analyticsSwitch = settings.getByRole('switch', { name: 'Contribuir a las estadísticas' });
+  await analyticsSwitch.click();
+  await expect(analyticsSwitch).toHaveAttribute('aria-checked', 'true');
+  await settings.getByRole('button', { name: 'Cerrar ajustes' }).click();
+  const vecinosConPreferencia = await abrirVecinos(page);
+  await expect(vecinosConPreferencia.getByRole('switch', { name: 'Soy de Palomares' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
+  await expect(
+    vecinosConPreferencia.getByRole('switch', { name: 'Compartir mi posición en la maqueta' }),
+  ).toBeDisabled();
+  await vecinosConPreferencia.getByRole('button', { name: 'Cerrar panel de vecinos' }).click();
 
   // Mantiene el visor visible más de un pulso y avanza a pie para enviar tiempo y distancia.
   await page.keyboard.down('w');
@@ -183,10 +203,11 @@ test('la posición compartida aparece como un avatar 3D y desaparece al quitar e
   await call('mutation', 'presence:heartbeat', peer);
   try {
     await call('mutation', 'position:publish', { ...peer, x, z });
-    const ajustes = await abrirAjustes(page);
     expect(await avatarMesh(page)).toBeNull();
-    await ajustes.getByRole('switch', { name: 'Soy de Palomares' }).click();
-    const compartir = ajustes.getByRole('switch', { name: 'Compartir mi posición en la maqueta' });
+    const vecinos = await abrirVecinos(page);
+    expect(await avatarMesh(page)).toBeNull();
+    await vecinos.getByRole('switch', { name: 'Soy de Palomares' }).click();
+    const compartir = vecinos.getByRole('switch', { name: 'Compartir mi posición en la maqueta' });
     await compartir.click();
     await expect.poll(() => avatarMesh(page)).toMatchObject({ x: expect.closeTo(x, 1), z: expect.closeTo(z, 1) });
     expect(Math.abs((await avatarMesh(page))!.y - spawn.y)).toBeLessThan(9);
@@ -207,10 +228,10 @@ test('la presencia cambia entre pájaro, dron y radiocontrol con su altura virtu
   const spawn = await page.evaluate(() => (window as TestScene).__jugador!);
   const x = Math.round(spawn.x + 12);
   const z = Math.round(spawn.z + 8);
-  const ajustes = await abrirAjustes(page);
-  await ajustes.getByRole('switch', { name: 'Soy de Palomares' }).click();
-  await ajustes.getByRole('switch', { name: 'Compartir mi posición en la maqueta' }).click();
-  await ajustes.getByRole('button', { name: 'Cerrar ajustes' }).click();
+  const vecinos = await abrirVecinos(page);
+  await vecinos.getByRole('switch', { name: 'Soy de Palomares' }).click();
+  await vecinos.getByRole('switch', { name: 'Compartir mi posición en la maqueta' }).click();
+  await vecinos.getByRole('button', { name: 'Cerrar panel de vecinos' }).click();
   await call('mutation', 'presence:heartbeat', peer);
   const publishPeer = (mode: string, height: number) =>
     call('mutation', 'position:publish', {
@@ -254,14 +275,14 @@ test('la presencia cambia entre pájaro, dron y radiocontrol con su altura virtu
 
 test('la posición compartida se recuerda al volver y desmarcarse borra la elección', async ({ page }) => {
   await page.goto(`${scene}/?go&calidad=baja`);
-  let ajustes = await abrirAjustes(page);
-  const compartir = () => ajustes.getByRole('switch', { name: 'Compartir mi posición en la maqueta' });
-  const soyVecino = () => ajustes.getByRole('switch', { name: 'Soy de Palomares' });
+  let vecinos = await abrirVecinos(page);
+  const compartir = () => vecinos.getByRole('switch', { name: 'Compartir mi posición en la maqueta' });
+  const soyVecino = () => vecinos.getByRole('switch', { name: 'Soy de Palomares' });
   await soyVecino().click();
   await expect(compartir()).toHaveAttribute('aria-checked', 'false');
   await compartir().click();
   await page.reload();
-  ajustes = await abrirAjustes(page);
+  vecinos = await abrirVecinos(page);
   await expect(compartir()).toHaveAttribute('aria-checked', 'true');
   await soyVecino().click();
   await expect(compartir()).toBeDisabled();
@@ -270,6 +291,6 @@ test('la posición compartida se recuerda al volver y desmarcarse borra la elecc
   await compartir().click();
   await compartir().click();
   await page.reload();
-  ajustes = await abrirAjustes(page);
+  vecinos = await abrirVecinos(page);
   await expect(compartir()).toHaveAttribute('aria-checked', 'false');
 });
