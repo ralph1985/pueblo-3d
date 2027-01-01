@@ -8,6 +8,8 @@ import type { Mirada } from './notas';
 import { CAMPO, MEDIR, NOTAS, TACTIL, URL_ } from './parametros';
 import { recordarTutorial, tutorialVisto } from './preferencias';
 
+export const EYE_HEIGHT = 1.65;
+
 export const entrada = {
   yaw: 0,
   pitch: 0,

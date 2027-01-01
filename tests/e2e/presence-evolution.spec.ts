@@ -160,14 +160,14 @@ test('Convex solo entrega posiciones a quien comparte y las retira al desmarcars
 
 type TestScene = Window & { __escena?: Scene; __jugador?: { x: number; y: number; z: number } };
 
-const avatarHead = (page: Page) =>
-  page.evaluate(() => {
+const avatarMesh = (page: Page, name = 'resident-avatar-heads') =>
+  page.evaluate((meshName) => {
     const scene = (window as TestScene).__escena;
-    const mesh = scene?.getObjectByName('resident-avatar-heads') as InstancedMesh | undefined;
+    const mesh = scene?.getObjectByName(meshName) as InstancedMesh | undefined;
     if (!mesh?.count) return null;
     const data = mesh.instanceMatrix.array;
     return { x: data[12], y: data[13], z: data[14] };
-  });
+  }, name);
 
 test('la posición compartida aparece como un avatar 3D y desaparece al quitar el permiso', async ({
   page,
@@ -184,16 +184,69 @@ test('la posición compartida aparece como un avatar 3D y desaparece al quitar e
   try {
     await call('mutation', 'position:publish', { ...peer, x, z });
     const ajustes = await abrirAjustes(page);
-    expect(await avatarHead(page)).toBeNull();
+    expect(await avatarMesh(page)).toBeNull();
     await ajustes.getByRole('switch', { name: 'Soy de Palomares' }).click();
     const compartir = ajustes.getByRole('switch', { name: 'Compartir mi posición en la maqueta' });
     await compartir.click();
-    await expect.poll(() => avatarHead(page)).toMatchObject({ x: expect.closeTo(x, 1), z: expect.closeTo(z, 1) });
-    expect(Math.abs((await avatarHead(page))!.y - spawn.y)).toBeLessThan(9);
+    await expect.poll(() => avatarMesh(page)).toMatchObject({ x: expect.closeTo(x, 1), z: expect.closeTo(z, 1) });
+    expect(Math.abs((await avatarMesh(page))!.y - spawn.y)).toBeLessThan(9);
     await call('mutation', 'position:publish', { ...peer, x: x + 4, z });
-    await expect.poll(() => avatarHead(page)).toMatchObject({ x: expect.closeTo(x + 4, 1), z: expect.closeTo(z, 1) });
+    await expect.poll(() => avatarMesh(page)).toMatchObject({ x: expect.closeTo(x + 4, 1), z: expect.closeTo(z, 1) });
     await compartir.click();
-    await expect.poll(() => avatarHead(page)).toBeNull();
+    await expect.poll(() => avatarMesh(page)).toBeNull();
+  } finally {
+    await call('mutation', 'presence:leave', peer);
+  }
+});
+
+test('la presencia cambia entre pájaro, dron y radiocontrol con su altura virtual', async ({ page, request }) => {
+  const peer = { municipalityId: 'palomares', sessionId: randomUUID() };
+  const call = convexCalls(request);
+  await page.goto(`${scene}/?go&perf&calidad=baja`);
+  await expect.poll(() => page.evaluate(() => Boolean((window as TestScene).__jugador))).toBe(true);
+  const spawn = await page.evaluate(() => (window as TestScene).__jugador!);
+  const x = Math.round(spawn.x + 12);
+  const z = Math.round(spawn.z + 8);
+  const ajustes = await abrirAjustes(page);
+  await ajustes.getByRole('switch', { name: 'Soy de Palomares' }).click();
+  await ajustes.getByRole('switch', { name: 'Compartir mi posición en la maqueta' }).click();
+  await ajustes.getByRole('button', { name: 'Cerrar ajustes' }).click();
+  await call('mutation', 'presence:heartbeat', peer);
+  const publishPeer = (mode: string, height: number) =>
+    call('mutation', 'position:publish', {
+      ...peer,
+      x,
+      z,
+      pose: { mode, height, yaw: 0 },
+    });
+  try {
+    await publishPeer('walk', 0);
+    await expect.poll(() => avatarMesh(page)).not.toBeNull();
+    const walkingY = (await avatarMesh(page))!.y;
+    for (const [mode, key, height, mesh] of [
+      ['bird', 'v', 25, 'resident-avatar-birds'],
+      ['drone', 'f', 14, 'resident-avatar-drones'],
+      ['car', 'k', 0, 'resident-avatar-cars'],
+    ] as const) {
+      await page.keyboard.press(key);
+      await publishPeer(mode, height);
+      await expect
+        .poll(async () => {
+          const peers = (await call('query', 'position:list', peer)) as Array<{
+            pose?: { mode: string; height: number };
+          }>;
+          const pose = peers[0]?.pose;
+          return pose?.mode === mode && (mode === 'car' ? pose.height === 0 : pose.height > 0);
+        })
+        .toBe(true);
+      await expect
+        .poll(async () => {
+          const position = await avatarMesh(page, mesh);
+          return position !== null && Math.abs(position.y - walkingY - height) < 3;
+        })
+        .toBe(true);
+      expect(await avatarMesh(page)).toBeNull();
+    }
   } finally {
     await call('mutation', 'presence:leave', peer);
   }

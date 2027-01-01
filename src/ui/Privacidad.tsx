@@ -52,8 +52,9 @@ export default function Privacidad({ clearPresence }: { clearPresence?: () => vo
           </p>
           <p>
             <strong>Si compartes tu posición en la maqueta.</strong> Convex muestra tu punto anónimo a quienes también
-            comparten el suyo. Solo se conserva la última posición virtual y se retira al desactivar la opción o dejar
-            de enviar señales. Si activas Mi ubicación, se apaga la posición compartida durante esa visita.
+            comparten el suyo. Se conserva temporalmente la posición, la altura, la orientación y el modo de movimiento
+            más recientes dentro de la maqueta. Al desactivar la opción o dejar de enviar señales, el punto y la figura
+            desaparecen. Si activas Mi ubicación, se apaga la posición compartida durante esa visita.
           </p>
           <p>
             <strong>Si contribuyes a las estadísticas.</strong> Tu navegador recuerda la elección. Convex suma la

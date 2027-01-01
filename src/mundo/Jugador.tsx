@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Vector3, type DirectionalLight, type PerspectiveCamera } from 'three';
 import { dentro, type Datos } from '../datos';
 import { ANDAR as ANDAR_JOY, ayudaPulgar } from '../ui/joystick';
-import { aplicarGiro, entrada, getUi, setUi } from '../entrada';
+import { aplicarGiro, entrada, EYE_HEIGHT as OJOS, getUi, setUi } from '../entrada';
 import { MEDIR, TACTIL, URL_ } from '../parametros';
 import { camaraPortada } from './portada';
 import { sombrasDe, vigilarSombras } from './sombras';
@@ -13,8 +13,7 @@ import { crearVuelo, type Vuelo } from '../dron/vuelo';
 import { createDriving, type Driving } from '../rc-car/driving';
 
 const { casilla, refresco } = sombrasDe(TACTIL);
-const OJOS = 1.65,
-  RADIO = 0.35,
+const RADIO = 0.35,
   ANDAR = 4.5,
   CORRER = 8.5,
   RAPIDO = 18,

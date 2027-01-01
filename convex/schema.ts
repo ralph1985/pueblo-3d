@@ -2,6 +2,11 @@ import { defineSchema, defineTable, type DataModelFromSchemaDefinition } from 'c
 import { v } from 'convex/values';
 
 export const municipalityValidator = v.union(v.literal('palomares'), v.literal('belmontejo'));
+export const positionPoseValidator = v.object({
+  mode: v.union(v.literal('walk'), v.literal('bird'), v.literal('drone'), v.literal('car')),
+  height: v.number(),
+  yaw: v.number(),
+});
 
 const schema = defineSchema({
   residentPresence: defineTable({
@@ -16,6 +21,7 @@ const schema = defineSchema({
     sessionId: v.string(),
     x: v.number(),
     z: v.number(),
+    pose: v.optional(positionPoseValidator),
     expiresAt: v.number(),
   })
     .index('by_municipality_session', ['municipalityId', 'sessionId'])

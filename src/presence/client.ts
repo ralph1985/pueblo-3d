@@ -1,13 +1,15 @@
 import { ConvexClient } from 'convex/browser';
 import { makeFunctionReference } from 'convex/server';
-import type { SharedPosition } from './positions';
+import type { SharedPosition, SharedPose } from './positions';
 
 type MunicipalityArgs = { municipalityId: string };
 type SessionArgs = MunicipalityArgs & { sessionId: string };
 const count = makeFunctionReference<'query', MunicipalityArgs, number>('presence:count');
 const heartbeat = makeFunctionReference<'mutation', SessionArgs, null>('presence:heartbeat');
 const leave = makeFunctionReference<'mutation', SessionArgs, null>('presence:leave');
-const publish = makeFunctionReference<'mutation', SessionArgs & { x: number; z: number }, null>('position:publish');
+const publish = makeFunctionReference<'mutation', SessionArgs & { x: number; z: number; pose: SharedPose }, null>(
+  'position:publish',
+);
 const hide = makeFunctionReference<'mutation', SessionArgs, null>('position:hide');
 const positions = makeFunctionReference<'query', SessionArgs, SharedPosition[]>('position:list');
 
@@ -49,9 +51,9 @@ export function openPresence(url: string, municipalityId: string, updateCount: (
     onConnectionChange,
     heartbeat: (sessionId: string) => void client.mutation(heartbeat, { municipalityId, sessionId }).catch(() => {}),
     leave: (sessionId: string) => void client.mutation(leave, { municipalityId, sessionId }).catch(() => {}),
-    publishPosition: (sessionId: string, x: number, z: number) => {
+    publishPosition: (sessionId: string, x: number, z: number, pose: SharedPose) => {
       if (client.connectionState().isWebSocketConnected)
-        void client.mutation(publish, { municipalityId, sessionId, x, z }).catch(() => {});
+        void client.mutation(publish, { municipalityId, sessionId, x, z, pose }).catch(() => {});
     },
     hidePosition: (sessionId: string) => void client.mutation(hide, { municipalityId, sessionId }).catch(() => {}),
     subscribePositions: (sessionId: string, update: (positions: SharedPosition[]) => void) => {

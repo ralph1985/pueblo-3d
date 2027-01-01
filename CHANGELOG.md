@@ -6,7 +6,7 @@ Historia de Pueblo 3D contada para quien lo visita. La versión 1.0.0 es el proy
 
 ### Añadido
 - Palomares: en Ajustes puedes ver cuántos palomareños están viendo el pueblo y sumarte al contador con «Soy de Palomares».
-- Palomares: si compartes tu posición virtual, verás a otros palomareños que también la comparten como avatares en las calles y puntos azules en el plano.
+- Palomares: si compartes tu posición virtual, verás a otros palomareños que también la comparten como avatares, pájaros, drones o coches según el modo en el que estén. En el plano aparecen como puntos azules.
 - Palomares: el panel público de Ajustes reúne las visitas voluntarias, el tiempo en la maqueta y los metros recorridos a pie, con un gráfico de los últimos siete días.
 
 ## [2.12.0] - 2027-01-01
