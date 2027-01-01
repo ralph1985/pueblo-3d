@@ -118,12 +118,15 @@ for (const [nombre, interceptar] of [
 }
 
 test('una consulta lenta vuelve al cielo decorativo', async ({ page }) => {
-  await page.clock.setFixedTime('2026-04-12T14:25:00Z');
+  await page.clock.install({ time: new Date('2026-04-12T14:25:00Z') });
   await instalarFixture(page);
   await page.route('https://api.open-meteo.com/**', () => {
     // Deja la petición pendiente para que el visor la aborte por su tiempo límite.
   });
+  const solicitud = page.waitForRequest('https://api.open-meteo.com/**');
   await page.goto(`${scene}/?go&calidad=baja`);
+  await solicitud;
+  await page.clock.fastForward(5_001);
   await ajustes(page).click();
   await expect(dialogo(page).getByText('Previsión no disponible')).toBeVisible({ timeout: 15_000 });
   await expect(modo(page, 'Previsión')).toHaveAttribute('aria-pressed', 'true');
