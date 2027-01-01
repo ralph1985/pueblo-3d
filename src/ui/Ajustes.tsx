@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { EFECTOS, getAjustes, setAjustes, useAjustes, type Calidad, type Efecto } from '../ajustes';
+import type { ChristmasMode } from '../christmas/season';
 import {
   INCLINACIONES,
   abrirExcluir,
@@ -38,6 +39,11 @@ const CALIDADES: [Calidad, string][] = [
   ['automatica', 'Automática'],
   ['normal', 'Alta'],
   ['baja', 'Ligera'],
+];
+const NAVIDAD: [ChristmasMode, string][] = [
+  ['automatica', 'Automática'],
+  ['siempre', 'Siempre'],
+  ['nunca', 'Nunca'],
 ];
 const NOMBRES: Record<Efecto, string> = {
   sombras: 'Sombras',
@@ -173,6 +179,7 @@ function Panel({ atribucion, forecastStatus, ...lugar }: Props) {
         <Coche />
         <Hora {...lugar} />
         <Tiempo forecastStatus={forecastStatus} />
+        <Navidad />
         <Imagen />
         <button type="button" className="ajustes-enlace" onClick={verTutorial}>
           <Icono nombre="ayuda" />
@@ -438,6 +445,23 @@ function Tiempo({ forecastStatus }: { forecastStatus: ForecastStatus }) {
           {forecastStatus === 'ready' && <ForecastCredit />}
         </>
       )}
+    </section>
+  );
+}
+
+function Navidad() {
+  const navidad = useAjustes((a) => a.navidad);
+  return (
+    <section aria-labelledby="ajustes-navidad">
+      <h3 id="ajustes-navidad">Navidad</h3>
+      <div className="ajustes-tira" role="group" aria-label="Decoración de Navidad">
+        {NAVIDAD.map(([modo, nombre]) => (
+          <Opcion key={modo} elegida={navidad === modo} alElegir={() => setAjustes({ navidad: modo })}>
+            {nombre}
+          </Opcion>
+        ))}
+      </div>
+      <p>En automática, la decoración sale del 8 de diciembre al 6 de enero.</p>
     </section>
   );
 }

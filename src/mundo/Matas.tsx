@@ -7,7 +7,7 @@ import { Box3, type BufferGeometry, Color, InstancedMesh, type Material, Matrix4
 import { TACTIL } from '../parametros';
 import { azar, type Datos } from '../datos';
 import { mataMonte } from './matas-geometria';
-import { puestosMatas } from './suelo-vegetal';
+import { despejarPlano, planoSuelo, puestosMatas } from './suelo-vegetal';
 import { materialHojas } from './vegetacion';
 
 /**
@@ -19,17 +19,26 @@ const TROZO = 48,
   LEJOS = TACTIL ? 100 : 160;
 const TONOS = ['#7d8a4a', '#6f7d44', '#8e8f5a', '#9a9468', '#6a7a3e'].map((h) => new Color(h));
 
-export function Matas({ datos, suelo }: { datos: Datos; suelo: (x: number, z: number) => number }) {
+export function Matas({
+  datos,
+  despejado,
+  suelo,
+}: {
+  datos: Datos;
+  despejado: number[][];
+  suelo: (x: number, z: number) => number;
+}) {
+  const plano = useMemo(() => despejarPlano(planoSuelo(datos), despejado), [datos, despejado]);
   const geos = useMemo(() => [mataMonte(TACTIL ? 30 : 48), mataMonte(6, 3.4)] as const, []);
   const material = useMemo(() => materialHojas({ suelta: true, encoge: [LEJOS - 40, LEJOS] }), []);
   const trozos = useMemo(() => {
     const zonas = new Map<string, [number, number, number][]>();
-    for (const p of puestosMatas(datos, TACTIL ? 0.65 : 1)) {
+    for (const p of puestosMatas(datos, TACTIL ? 0.65 : 1, plano)) {
       const k = `${Math.floor(p[0] / TROZO)},${Math.floor(p[1] / TROZO)}`;
       (zonas.get(k) ?? zonas.set(k, []).get(k)!).push(p);
     }
     return [...zonas.values()].map((lista) => trozo(lista, geos[1], material, suelo));
-  }, [datos, suelo, geos, material]);
+  }, [datos, plano, suelo, geos, material]);
 
   useEffect(
     () => () => {

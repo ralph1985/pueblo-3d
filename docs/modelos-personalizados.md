@@ -10,6 +10,7 @@ El visor puede mejorar un inmueble catastral con una malla LiDAR o con un modelo
 | `scripts/modelo_lidar.py`, `requirements-lidar.txt` | Herramienta GIS local para producir mallas a partir de Catastro y LiDAR. |
 | `src/lidar.ts`, `scripts/validate-models.mjs` | Validación de mallas y vinculación con la escena. El navegador y la comprobación de CI usan el mismo validador. |
 | `src/modelos/<municipio>/index.ts` | Módulo de geometría municipal cargado bajo demanda. Sus referencias, medidas y dependencias locales quedan en la carpeta del pueblo. |
+| `src/modelos/<municipio>/navidad.ts` | Decoración de Navidad propia del pueblo (`DecorateTown`, en `src/christmas/contract.ts`), opcional y cargada solo con la decoración puesta y el modelo personalizado. |
 | `src/modelos/modelo.ts`, `src/modelos/geometria.ts` | Contrato del módulo, carga opcional y montaje aislado de sus mallas. |
 | `src/geografia.ts`, `src/mundo/{malla,piezas,aparejo}.ts` | Transformación entre orígenes, acumulación de triángulos, primitivas y materiales compartidos. |
 | `docs/municipios/<id>.md` | Registro de fuentes, anclajes, licencias, decisiones y limitaciones de cada escena. |

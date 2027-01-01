@@ -208,3 +208,7 @@ Los árboles de hoja caduca de `parques` se representan sin hoja, como en las fo
 **Tapias.** Las 12 respuestas «No existe» se aplicaron con `aplicar-muros.mjs`: 359,2 m en `sin-tapias.json`. Además se retiran, solo si se dibuja su pieza, la tapia alta del parque de arena, sustituida por un murete, la malla del lado sur de la ermita, sustituida por una verja, un tramo ante el hastial de la bóveda y otro ante la torre del Ayuntamiento.
 
 **Límites.** El motor no permite todavía quitar desde un modelo los árboles ni las matas generados: algunos se cuelan en los solados y tapan parte de la ermita y de la isleta norte.
+
+## Decoración de Navidad
+
+Los adornos de `src/modelos/palomares/navidad.ts` (árboles, luces, guirnaldas, coronas y nieve) son de fantasía: no son un dato del pueblo ni proceden de ninguna fuente.

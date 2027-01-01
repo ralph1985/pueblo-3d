@@ -7,8 +7,10 @@ const MOLDURA = '#ccad8e';
 const MADERA = '#44372e';
 const FONDO = '#645044';
 
+export const CENTRO_PORTADA = 14.0;
+
 // Proyecta cada elemento sobre el borde de la huella que mira hacia la portada.
-function fachadaSur(planta: Planta[], u: number) {
+export function fachadaSur(planta: Planta[], u: number) {
   let v = Infinity;
   for (const [i, a] of planta.entries()) {
     const b = planta[(i + 1) % planta.length];
@@ -94,7 +96,7 @@ function columna(m: Malla, [u, v]: Planta, y0: number, y1: number, radio: number
 
 export function portada(m: Malla, planta: Planta[], suelo: (x: number, z: number) => number) {
   // La posición relativa entre torre, contrafuertes y óculo se toma de la vista frontal.
-  const centro = 14.0,
+  const centro = CENTRO_PORTADA,
     v = fachadaSur(planta, centro);
   const [x, , z] = vertice([centro, v - 1.1], 0);
   const base = suelo(x, z),

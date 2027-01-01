@@ -70,6 +70,8 @@ Se empieza viéndolo desde fuera. Si vuelca, a los pocos segundos vuelve solo al
 
 El sol sigue la fecha, la hora peninsular y las coordenadas del pueblo, y con él cambian el cielo, la niebla y la luz. De noche queda una claridad suave para poder pasear. Las farolas se encienden tras la puesta de sol: todas muestran su halo y las más cercanas iluminan su alrededor (cuatro en pantallas táctiles, dos en calidad baja y ocho en el resto). Esa luz no proyecta sombras, así que puede atravesar paredes. La luna sale donde le toca, con su fase, y aclara algo la noche. Algunas ventanas de las viviendas se encienden de noche: muchas a la hora de cenar y casi ninguna de madrugada. Cuáles lo hacen es ambientación y no indica qué casas están habitadas. En **Ajustes > Cielo** puedes elegir Despejado, Nublado, Niebla, Lluvia o Nieve. El viento mueve más la vegetación cuando eliges Lluvia o Nieve. «Decorativo» deja las nubes de ambientación, que cambian cada día. «Previsión» es la opción inicial. Usa el pronóstico horario de Open-Meteo para el pueblo, guardado hasta 24 horas en el navegador. La hora del pronóstico sigue el reloj real aunque cambies la hora del sol. Si falta el pronóstico, se ve el cielo decorativo. Si el sistema pide reducir el movimiento, las nubes y la vegetación se quedan quietas y se ocultan las partículas. Añade `?hora=21:30` a la dirección para fijar una hora del día actual.
 
+La decoración de Navidad sale sola del 8 de diciembre al 6 de enero, según el calendario peninsular. En **Ajustes > Navidad** puedes elegir Automática, Siempre o Nunca, y el navegador lo recuerda. Con `?perf`, Automática equivale a apagada para que mediciones y capturas no dependan del día.
+
 Con lluvia, los suelos se oscurecen y aparecen charcos en las zonas pavimentadas más planas. Con nieve, se blanquea el terreno y las caras inclinadas hacia arriba, incluidos los tejados. La cobertura sigue el tiempo seleccionado; el visor no calcula cuánto lleva lloviendo o nevando.
 
 ## Calidad
@@ -91,6 +93,7 @@ En el móvil, **Ajustes > Fotografiar casas** permite hacer fotos a las fachadas
 | `?go` | Entra directamente, sin portada |
 | `?hora=21:30` | Fija una hora del día actual |
 | `?tiempo=decorativo`, `?tiempo=despejado`, `?tiempo=nublado`, `?tiempo=niebla`, `?tiempo=lluvia` o `?tiempo=nieve` | Elige el cielo en lugar de la previsión. |
+| `?navidad=siempre`, `?navidad=nunca` o `?navidad=automatica` | Decoración de Navidad. Manda sobre lo elegido en Ajustes. |
 | `?sin=precipitacion` | Oculta las gotas y los copos |
 | `?sin=superficies` | Quita el suelo mojado, los charcos y la nieve posada |
 | `?calidad=normal` o `baja` | No recorta nada, o reduce el detalle desde el principio |

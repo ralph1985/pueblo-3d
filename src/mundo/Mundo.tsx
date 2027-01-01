@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
   BufferGeometry,
@@ -13,6 +13,7 @@ import {
 } from 'three';
 import { type Datos } from '../datos';
 import { setAjustes, useAjustes, useCalidadBaja, useEfecto } from '../ajustes';
+import { christmasYear, onReturn } from '../christmas/season';
 import { setUi, useUi } from '../entrada';
 import { CAMPO, MEDIR, NOTAS, TACTIL } from '../parametros';
 import { Precipitation } from '../weather/Precipitation';
@@ -33,6 +34,14 @@ import { aplicarOclusion } from './oclusion';
 import { Matas } from './Matas';
 import { Mirada } from './Mirada';
 import { Hierba } from './Hierba';
+
+// Solo se descarga con la decoración puesta. Si no llega, el pueblo se queda sin ella.
+const Christmas = lazy(() =>
+  import('../christmas/Christmas').catch((error) => {
+    console.warn('Decoración de Navidad omitida', error);
+    return { default: () => null };
+  }),
+);
 
 /** Materiales del pueblo: farolas y oclusión, y sobre ellas el aspecto de cada superficie. `liso`: sin relieve ni ruido. */
 function materialesPueblo(liso: boolean, superficies: ReturnType<typeof surfaceUniforms> | null) {
@@ -246,12 +255,15 @@ export function Mundo({
   pueblo,
   tapias = pueblo.tapias,
   forecast,
+  modeloId,
   alCompilar,
 }: {
   datos: Datos;
   pueblo: Pueblo;
   tapias?: BufferGeometry[];
   forecast: Weather | null;
+  /** El modelo municipal, solo si se ha cargado. */
+  modeloId?: string;
   alCompilar: () => void;
 }) {
   const sol = useRef<DirectionalLight>(null);
@@ -279,6 +291,9 @@ export function Mundo({
   const calidad = useAjustes((a) => a.calidad),
     relieve = useEfecto('relieve');
   const excluir = useUi((u) => u.excluir);
+  const navidad = useAjustes((a) => a.navidad);
+  const felizAno = useSyncExternalStore(onReturn, () => christmasYear(navidad, Date.now(), MEDIR));
+  const [despejado, setDespejado] = useState<number[][]>([]);
   const conSuperficies = useEfecto('superficies');
   const superficies = useMemo(surfaceUniforms, []);
   const materiales = useMemo(
@@ -303,6 +318,20 @@ export function Mundo({
       <Ambiente estado={ambiente} sol={sol} sombras={sombras} />
       {precipitacion && <Precipitation estado={ambiente} />}
       <Farolas faroles={faroles} estado={ambiente} />
+      {felizAno !== null && (
+        <Suspense fallback={null}>
+          <Christmas
+            data={datos}
+            town={pueblo}
+            sky={ambiente}
+            walls={paredes}
+            modelId={modeloId}
+            year={felizAno}
+            shadows={sombras && !TACTIL}
+            onClear={setDespejado}
+          />
+        </Suspense>
+      )}
       {calidad === 'automatica' && <CalidadAutomatica forecast={forecast} />}
       {(NOTAS || CAMPO || excluir) && <Mirada datos={datos} />}
       <Contexto />
@@ -332,8 +361,8 @@ export function Mundo({
         <lineBasicMaterial color="#2a2623" />
       </lineSegments>
       <Arboles datos={datos} suelo={suelo} sombras={sombras} />
-      {calidad !== 'baja' && <Matas datos={datos} suelo={suelo} />}
-      {conHierba && <Hierba datos={datos} suelo={suelo} />}
+      {calidad !== 'baja' && <Matas datos={datos} despejado={despejado} suelo={suelo} />}
+      {conHierba && <Hierba datos={datos} despejado={despejado} suelo={suelo} />}
       <Jugador
         datos={datos}
         suelo={suelo}

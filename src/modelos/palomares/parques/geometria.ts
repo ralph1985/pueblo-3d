@@ -373,6 +373,24 @@ export function parqueNorte(m: Malla, datos: Datos) {
   return colisiones(o);
 }
 
+/** Murete y verja del jardín de la iglesia; el último lado es la cancela. */
+export const CERCA: Punto[] = [
+  [-15.9, -204.6],
+  [-11.4, -206.9],
+  [-10.4, -211],
+  [-14, -215.6],
+  [-19.8, -209],
+  [-17.4, -205.2],
+];
+export const CRUZ: Punto = [-14.2, -206.7];
+export const CRUZ_EJE: Punto = [0.86, -0.5];
+/** Los tres árboles del jardín: posición, alto, radio y color. */
+export const ARBOLES_JARDIN: [Punto, number, number, string][] = [
+  [[-18, -209.1], cipresPlaza.valor, 2.1, '#33452c'],
+  [[-15.9, -211.6], cipresPlaza.valor - 2, 1.7, '#2f402a'],
+  [[-12.4, -209.4], 6.8, 1.6, '#7b6a34'],
+];
+
 /** Plaza ante la portada: adoquín, jardín cercado con cruz de piedra y cipreses (fotos 33 y 34). */
 export function jardinIglesia(m: Malla, datos: Datos) {
   const o = obra(m, datos),
@@ -414,14 +432,6 @@ export function jardinIglesia(m: Malla, datos: Datos) {
     [-13, -217.6],
   ];
   solado(o, ACERA, '#a7a49c', 0.16);
-  const CERCA: Punto[] = [
-    [-15.9, -204.6],
-    [-11.4, -206.9],
-    [-10.4, -211],
-    [-14, -215.6],
-    [-19.8, -209],
-    [-17.4, -205.2],
-  ];
   solado(o, CERCA, '#64703f', 0.3);
   banda(o, CERCA, 0.75, 0.35, '#c9b48c', '#d5c6a4', 2);
   verja(o, CERCA, 0.75, 1.45);
@@ -429,10 +439,8 @@ export function jardinIglesia(m: Malla, datos: Datos) {
   verja(o, [CERCA[5], CERCA[0]], 0.1, 1.45);
   const paso = [CERCA[5], CERCA[0]].map((p) => c.vertice(p, 0));
   o.segmentos.push([paso[0][0], paso[0][2], paso[1][0], paso[1][2]]);
-  const cruz: Punto = [-14.2, -206.7],
-    [x, y, z] = c.vertice(cruz, c.suelo(cruz)),
-    ux = 0.86,
-    uz = -0.5;
+  const [x, y, z] = c.vertice(CRUZ, c.suelo(CRUZ)),
+    [ux, uz] = CRUZ_EJE;
   for (const [l, y0, y1] of [
     [1.2, 0.2, 0.7],
     [0.85, 0.7, 1.6],
@@ -441,9 +449,7 @@ export function jardinIglesia(m: Malla, datos: Datos) {
   ] as const)
     prisma(m, x, z, ux, uz, l, Math.min(l, 0.8), y + y0, y + y1, '#c3bcab');
   prisma(m, x, z, ux, uz, 1.05, 0.22, y + 2.9, y + 3.14, '#c3bcab');
-  perenne(o, [-18, -209.1], cipresPlaza.valor, 2.1, '#33452c');
-  perenne(o, [-15.9, -211.6], cipresPlaza.valor - 2, 1.7, '#2f402a');
-  perenne(o, [-12.4, -209.4], 6.8, 1.6, '#7b6a34');
+  for (const [p, alto, radio, color] of ARBOLES_JARDIN) perenne(o, p, alto, radio, color);
   arbolDesnudo(o, [-11.4, -214.6], 11, { apertura: 0.9, cruz: 0.3 });
   farola(o, [-15.8, -202.8], 3.8);
   farola(o, [-29.5, -201.6], 3.8);

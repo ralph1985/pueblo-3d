@@ -1,5 +1,6 @@
 import { crearAlmacen } from './almacen.ts';
 import type { Recorte } from './calidad.ts';
+import { readChristmasMode, type ChristmasMode } from './christmas/season.ts';
 import { leerHora } from './mundo/hora.ts';
 import { MEDIR, TACTIL, URL_ } from './parametros.ts';
 import { borrarPreferencias, guardarPreferencias, leerPreferencias, type Preferencias } from './preferencias.ts';
@@ -27,10 +28,12 @@ export type Ajustes = {
   /** Tiempo elegido, o null para la previsión. */
   tiempo: WeatherSelection;
   efectos: Readonly<Record<Efecto, boolean>>;
+  /** Decoración de Navidad: en temporada, siempre o nunca. */
+  navidad: ChristmasMode;
 };
 
 /**
- * Ajustes de partida: `?calidad=`, `?hora=`, `?tiempo=` y lo que se quita con `?sin=sombras,hierba,…`.
+ * Ajustes de partida: `?calidad=`, `?hora=`, `?tiempo=`, `?navidad=` y lo que se quita con `?sin=sombras,hierba,…`.
  * La dirección manda sobre lo recordado.
  */
 export function leerAjustes(p: URLSearchParams, guardado: Preferencias = {}): Ajustes {
@@ -43,6 +46,7 @@ export function leerAjustes(p: URLSearchParams, guardado: Preferencias = {}): Aj
     efectos: Object.fromEntries(
       EFECTOS.map((e) => [e, p.has('sin') ? !sin.has(e) : (guardado.efectos?.[e] ?? true)]),
     ) as Ajustes['efectos'],
+    navidad: readChristmasMode(p.get('navidad')) ?? guardado.navidad ?? 'automatica',
   };
 }
 
@@ -66,7 +70,7 @@ export const getAjustes = almacen.leer,
   useAjustes = almacen.usar;
 
 function aplicar(p: Partial<Ajustes>) {
-  // Cambiar solo la hora o el tiempo no deshace lo que haya recortado la calidad automática ni rehace la escena.
+  // Cambiar solo la hora, el tiempo o la Navidad no deshace lo que haya recortado la calidad automática ni rehace la escena.
   if (!p.calidad && !p.efectos) {
     almacen.poner(p);
     return;
@@ -80,8 +84,8 @@ export function setAjustes(p: Partial<Ajustes>) {
   const cambiados = Object.fromEntries(
     EFECTOS.filter((e) => p.efectos && p.efectos[e] !== efectos[e]).map((e) => [e, p.efectos![e]]),
   );
-  if (!MEDIR && (p.calidad || Object.keys(cambiados).length))
-    guardarPreferencias({ calidad: p.calidad, efectos: cambiados });
+  if (!MEDIR && (p.calidad || p.navidad || Object.keys(cambiados).length))
+    guardarPreferencias({ calidad: p.calidad, efectos: cambiados, navidad: p.navidad });
   aplicar(p);
 }
 /** Borra lo recordado en este navegador y vuelve a los ajustes de partida. */

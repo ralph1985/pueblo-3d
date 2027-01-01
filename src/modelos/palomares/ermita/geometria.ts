@@ -14,7 +14,7 @@ import {
 } from '../primitivas';
 import { ficha } from './ficha';
 
-const HUELLA: Punto[] = [
+export const HUELLA: Punto[] = [
   [-353.6, 35],
   [-356.5, 35.4],
   [-356.8, 33.5],
