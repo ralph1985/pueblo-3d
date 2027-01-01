@@ -251,3 +251,25 @@ test('la presencia cambia entre pájaro, dron y radiocontrol con su altura virtu
     await call('mutation', 'presence:leave', peer);
   }
 });
+
+test('la posición compartida se recuerda al volver y desmarcarse borra la elección', async ({ page }) => {
+  await page.goto(`${scene}/?go&calidad=baja`);
+  let ajustes = await abrirAjustes(page);
+  const compartir = () => ajustes.getByRole('switch', { name: 'Compartir mi posición en la maqueta' });
+  const soyVecino = () => ajustes.getByRole('switch', { name: 'Soy de Palomares' });
+  await soyVecino().click();
+  await expect(compartir()).toHaveAttribute('aria-checked', 'false');
+  await compartir().click();
+  await page.reload();
+  ajustes = await abrirAjustes(page);
+  await expect(compartir()).toHaveAttribute('aria-checked', 'true');
+  await soyVecino().click();
+  await expect(compartir()).toBeDisabled();
+  await soyVecino().click();
+  await expect(compartir()).toHaveAttribute('aria-checked', 'false');
+  await compartir().click();
+  await compartir().click();
+  await page.reload();
+  ajustes = await abrirAjustes(page);
+  await expect(compartir()).toHaveAttribute('aria-checked', 'false');
+});

@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { openPresence } from './client';
-import { rememberAnalytics, rememberPresence, remembersAnalytics, remembersPresence } from '../preferencias';
+import {
+  rememberAnalytics,
+  rememberPresence,
+  rememberSharedPosition,
+  remembersAnalytics,
+  remembersPresence,
+  remembersSharedPosition,
+} from '../preferencias';
 import { useUi } from '../entrada';
 import { setSharedPositions } from './positions';
 import { newSessionId } from './session';
@@ -25,7 +32,7 @@ export function useViewerPresence(config: PresenceConfig | null, inside: boolean
   const [residentSession, setResidentSession] = useState(() =>
     config && remembersPresence() ? (sessionStorageId() ?? newSessionId()) : null,
   );
-  const [share, setShare] = useState(false);
+  const [share, setShare] = useState(() => config !== null && remembersPresence() && remembersSharedPosition());
   const [analytics, setAnalytics] = useState(() => config !== null && remembersAnalytics());
   const gpsUsed = useUi((u) => u.gpsUsado);
   const [total, setTotal] = useState<number | null | undefined>();
@@ -56,11 +63,10 @@ export function useViewerPresence(config: PresenceConfig | null, inside: boolean
     if (!config) return;
     const sync = () => {
       const active = remembersPresence();
-      if (!active) {
-        sessionStorageId(null);
-        setSharedPositions([]);
-        setShare(false);
-      }
+      const wantsSharing = active && remembersSharedPosition();
+      if (!active) sessionStorageId(null);
+      if (!wantsSharing) setSharedPositions([]);
+      setShare(wantsSharing);
       setResidentSession((current) => (active ? (current ?? sessionStorageId() ?? newSessionId()) : null));
       setAnalytics(remembersAnalytics());
     };
@@ -91,11 +97,12 @@ export function useViewerPresence(config: PresenceConfig | null, inside: boolean
   }, [connection, inside, residentSession]);
 
   const joined = residentSession !== null;
-  const sharing = share && joined && !gpsUsed;
-  useSharedPositions(inside ? connection : undefined, residentSession, sharing);
+  const sharing = share && joined;
+  useSharedPositions(inside ? connection : undefined, residentSession, sharing && !gpsUsed);
   useVisitAnalytics(connection, inside && analytics);
 
   const setSharing = (active: boolean) => {
+    rememberSharedPosition(active);
     if (!active) setSharedPositions([]);
     setShare(active);
   };
@@ -155,7 +162,7 @@ export function ViewerPresence({
         role="switch"
         aria-checked={sharing}
         aria-describedby="sharing-help"
-        disabled={!joined || gpsUsed}
+        disabled={!joined}
         onClick={() => setSharing(!sharing)}
       >
         Compartir mi posición en la maqueta
@@ -163,8 +170,8 @@ export function ViewerPresence({
       </button>
       <p id="sharing-help">
         {gpsUsed
-          ? 'Has usado Mi ubicación. Recarga el visor para compartir una posición virtual.'
-          : 'Márcate como vecino y comparte tu posición virtual. Verás en la maqueta y como puntos azules en el plano a quienes también la comparten.'}
+          ? 'Has usado Mi ubicación. Compartir la posición virtual queda en pausa hasta que recargues el visor.'
+          : 'Márcate como vecino y comparte tu posición virtual. Verás a quienes también la comparten en la maqueta y en el plano. El navegador recuerda tu elección al volver.'}
       </p>
       <button
         type="button"
