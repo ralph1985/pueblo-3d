@@ -37,7 +37,7 @@ export function useViewerPresence(config: PresenceConfig | null, inside: boolean
     void import('./client')
       .then(({ openPresence }) => {
         if (cancelled) return;
-        const client = openPresence(new URL(config.url, location.origin).origin, setTotal);
+        const client = openPresence(new URL(config.url, location.origin).origin, config.municipalityId, setTotal);
         currentConnection.current = client;
         setConnection(client);
       })

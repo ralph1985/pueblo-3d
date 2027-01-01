@@ -1,7 +1,11 @@
 export type PresenceLabels = { join: string; singular: string; plural: string };
-export type PresenceConfig = PresenceLabels & { url: string };
+export type PresenceConfig = PresenceLabels & { municipalityId: string; url: string };
 
-export function presenceConfig(labels: unknown, url: string | undefined): PresenceConfig | null {
+export function presenceConfig(
+  municipalityId: string,
+  labels: unknown,
+  url: string | undefined,
+): PresenceConfig | null {
   if (labels === false || labels === undefined) return null;
   if (typeof labels !== 'object' || labels === null) throw new Error('presencia: se esperaban textos');
   const { join, singular, plural } = labels as Partial<PresenceLabels>;
@@ -15,7 +19,7 @@ export function presenceConfig(labels: unknown, url: string | undefined): Presen
   )
     throw new Error('presencia: faltan los textos join, singular o plural');
   if (!url) return null;
-  if (url === '/') return { join, singular, plural, url };
+  if (url === '/') return { municipalityId, join, singular, plural, url };
   const endpoint = new URL(url);
   if (endpoint.href !== `${endpoint.origin}/`) throw new Error('VITE_PRESENCE_CONVEX_URL debe indicar un origen');
   if (
@@ -24,5 +28,5 @@ export function presenceConfig(labels: unknown, url: string | undefined): Presen
   ) {
     throw new Error('VITE_PRESENCE_CONVEX_URL debe usar HTTPS fuera de localhost');
   }
-  return { join, singular, plural, url: endpoint.href.replace(/\/$/, '') };
+  return { municipalityId, join, singular, plural, url: endpoint.href.replace(/\/$/, '') };
 }

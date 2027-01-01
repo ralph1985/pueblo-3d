@@ -65,6 +65,7 @@ export default defineConfig(({ mode }) => {
     ? ['Zoe Prueba', 'Nuria Inventada', 'Álvaro de Mentira', 'Ñeca Ficticia']
     : validarColaboradores((municipio as { colaboradores?: unknown }).colaboradores ?? []);
   const presence = presenceConfig(
+    municipio.id,
     (municipio as { presencia?: unknown }).presencia,
     loadEnv(mode, import.meta.dirname).VITE_PRESENCE_CONVEX_URL,
   );

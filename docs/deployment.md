@@ -74,4 +74,20 @@ Hobby limita, entre otras cosas, el uso personal no comercial, los repositorios 
 
 La clave `presencia` de cada `config.json` admite los textos `join`, `singular` y `plural`. Con `false` o sin esa clave, el visor oculta el botón y el contador y no se conecta a Convex. Palomares lo habilita y Belmontejo lo deshabilita.
 
-Para Palomares, configura `VITE_PRESENCE_CONVEX_URL` con la URL pública del proyecto Convex dedicado al visor. Sin la URL, la opción queda oculta. Para una vista local con un proxy de WebSocket al backend, `VITE_PRESENCE_CONVEX_URL=/` usa el mismo origen que el visor. Convex se prepara por separado, con `npx convex dev` para pruebas locales. Para usarlo en producción, primero hay que autorizar y desplegar `convex/` en el proyecto elegido y configurar la URL en Vercel.
+Pueblo 3D usa un proyecto Convex compartido para los municipios. Las sesiones y los recuentos se aíslan por identificador municipal. El proyecto de la web `palomares-del-campo` es independiente de Pueblo 3D.
+
+Configura `VITE_PRESENCE_CONVEX_URL` con la URL pública del despliegue compartido en el proyecto Vercel de Palomares. Belmontejo podrá usar la misma URL cuando se active su configuración. Sin la URL, la opción queda oculta. Para una vista local con un proxy de WebSocket al backend, `VITE_PRESENCE_CONVEX_URL=/` usa el mismo origen que el visor. Convex se prepara por separado, con `npx convex dev` para pruebas locales. Para usarlo en producción, primero hay que autorizar y desplegar `convex/` en el proyecto compartido y configurar la URL en Vercel.
+
+## Copias de Convex
+
+El crontab de esta máquina puede descargar un ZIP diario del despliegue compartido. El ZIP incluye las tablas y los archivos almacenados. El script excluye `residentPresence` del archivo local porque las sesiones del contador caducan. El código y el esquema se conservan en Git. Las variables del despliegue se gestionan por separado y quedan fuera del ZIP.
+
+Usa una clave propia del despliegue de producción con los permisos mínimos de exportación. Empieza por los permisos para crear, consultar y descargar copias. Comprueba que la clave funciona con una exportación manual antes de instalar el cron. Guarda `CONVEX_DEPLOY_KEY` en un fichero privado de esta máquina, fuera del repositorio y con permisos `0600`. El directorio de copias debe ser privado. El script conserva las copias anteriores. Define la retención antes de programar su borrado.
+
+Para una copia diaria a las 03:17, prepara el directorio de salida con permisos `0700`. Ajusta la ruta del binario de Node a la versión de `.nvmrc` instalada en la máquina.
+
+```cron
+17 3 * * * PATH="$HOME/.nvm/versions/node/v26.15.1/bin:/usr/bin:/bin" /bin/bash "$HOME/dev/pueblo-3d/scripts/backup-convex.sh" --env-file "$HOME/.config/pueblo-3d/convex-backup.env" --output-dir "$HOME/.local/share/pueblo-3d/convex-backups"
+```
+
+Antes de depender de una copia para recuperar datos, prueba a importarla en un despliegue de desarrollo separado. [Copias y restauración en Convex](https://docs.convex.dev/database/backup-restore) · [Permisos del despliegue](https://docs.convex.dev/team-management/role-actions#backups)
