@@ -10,7 +10,31 @@ const AJUSTES = 'pueblo-ajustes',
   MIRA = 'pueblo-mira',
   ENVIO = 'pueblo-campo-envio',
   CAMPO_TUTORIAL = 'pueblo-campo-tutorial',
-  COLABORADOR = 'pueblo-campo-colaborador';
+  COLABORADOR = 'pueblo-campo-colaborador',
+  RESIDENT_PRESENCE = 'pueblo-presencia',
+  SHARED_POSITION = 'pueblo-posicion-compartida',
+  VIEWER_ANALYTICS = 'pueblo-estadisticas';
+
+export const remembersPresence = () => probar((storage) => storage.getItem(RESIDENT_PRESENCE) === '1', false);
+export const rememberPresence = (active: boolean) =>
+  probar(
+    (storage) => (active ? storage.setItem(RESIDENT_PRESENCE, '1') : storage.removeItem(RESIDENT_PRESENCE)),
+    undefined,
+  );
+
+export const remembersSharedPosition = () => probar((storage) => storage.getItem(SHARED_POSITION) === '1', false);
+export const rememberSharedPosition = (active: boolean) =>
+  probar(
+    (storage) => (active ? storage.setItem(SHARED_POSITION, '1') : storage.removeItem(SHARED_POSITION)),
+    undefined,
+  );
+
+export const remembersAnalytics = () => probar((storage) => storage.getItem(VIEWER_ANALYTICS) === '1', false);
+export const rememberAnalytics = (active: boolean) =>
+  probar(
+    (storage) => (active ? storage.setItem(VIEWER_ANALYTICS, '1') : storage.removeItem(VIEWER_ANALYTICS)),
+    undefined,
+  );
 
 /** Con el almacenamiento bloqueado o en navegación privada, el visor funciona igual pero no recuerda. */
 const probar = <T>(f: (a: Almacen) => T, siFalla: T, almacen?: Almacen): T => {
@@ -87,7 +111,18 @@ export const guardarColaborador = (nombre: string | null, almacen?: Almacen) =>
 /** Olvida todo lo anterior. Las notas de corrección son trabajo de quien las escribe y no se tocan. */
 export const borrarPreferencias = (almacen?: Almacen) =>
   probar(
-    (a) => [AJUSTES, TUTORIAL, MIRA, ENVIO, CAMPO_TUTORIAL, COLABORADOR].forEach((k) => a.removeItem(k)),
+    (a) =>
+      [
+        AJUSTES,
+        TUTORIAL,
+        MIRA,
+        ENVIO,
+        CAMPO_TUTORIAL,
+        COLABORADOR,
+        RESIDENT_PRESENCE,
+        SHARED_POSITION,
+        VIEWER_ANALYTICS,
+      ].forEach((k) => a.removeItem(k)),
     undefined,
     almacen,
   );

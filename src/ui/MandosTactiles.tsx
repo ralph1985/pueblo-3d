@@ -28,7 +28,7 @@ export default function MandosTactiles() {
     coche = useUi((u) => u.coche),
     guiado = useUi((u) => u.guiado),
     panel = useUi((u) => u.panel);
-  const tapado = useUi((u) => u.mapa || u.nota);
+  const tapado = useUi((u) => u.mapa || u.nota || u.presencia);
   const volante = useRef<HTMLDivElement>(null);
   const izquierdo = useRef<HTMLDivElement>(null),
     derecho = useRef<HTMLDivElement>(null);
@@ -190,7 +190,10 @@ export default function MandosTactiles() {
     if (!history.state?.paseo) history.pushState({ paseo: true }, '');
     const atras = () => {
       const u = getUi();
-      if (u.mapa || u.nota || u.panel || u.excluir) {
+      if (u.presencia) {
+        setUi({ presencia: false });
+        history.pushState({ paseo: true }, '');
+      } else if (u.mapa || u.nota || u.panel || u.excluir) {
         setUi({ mapa: false, nota: false, panel: false, excluir: false });
         history.pushState({ paseo: true }, '');
       } else setUi({ dentro: false });

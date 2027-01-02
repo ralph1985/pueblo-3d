@@ -1,0 +1,128 @@
+.presence-stats {
+  margin: 0 0 16px;
+  padding: 10px;
+  border: 1px solid var(--control);
+  border-radius: var(--radio);
+  background: color-mix(in srgb, var(--cal) 76%, var(--control));
+}
+.presence-stats h3 {
+  margin: 0 0 4px;
+  color: var(--anil);
+  font-size: 15px;
+}
+.presence-stats-note {
+  margin: 0 0 8px;
+  color: var(--tenue);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.presence-stats-message {
+  margin: 6px 0 0;
+  color: var(--tenue);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.presence-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin: 0;
+}
+.presence-stats-grid > div {
+  min-width: 0;
+  padding: 7px;
+  border-radius: var(--radio);
+  background: var(--control);
+}
+.presence-stats-grid dt,
+.presence-stats-exploration dt {
+  color: var(--tenue);
+  font-size: 10px;
+  line-height: 1.25;
+}
+.presence-stats-grid dd {
+  margin: 3px 0 0;
+  color: var(--tinta);
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.presence-stats-exploration,
+.presence-stats-history {
+  margin-top: 9px;
+}
+.presence-stats-exploration h4,
+.presence-stats-history h4 {
+  margin: 0 0 5px;
+  color: var(--tinta);
+  font-size: 11px;
+  font-weight: 600;
+}
+.presence-stats-exploration dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin: 0;
+}
+.presence-stats-exploration dl > div {
+  min-width: 0;
+  padding: 6px;
+  border-radius: var(--radio);
+  background: var(--control);
+}
+.presence-stats-exploration dd {
+  margin: 2px 0 0;
+  color: var(--tinta);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.presence-stats-activity {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  height: 54px;
+}
+.presence-stats-day {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.presence-stats-bar-wrap {
+  display: flex;
+  width: 100%;
+  flex: 1;
+  align-items: flex-end;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--control);
+}
+.presence-stats-bar {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  border-radius: 3px 3px 0 0;
+  background: var(--anil);
+}
+.presence-stats-day-label {
+  color: var(--tenue);
+  font-size: 9px;
+  line-height: 1;
+}
+@media (max-width: 360px) {
+  .presence-stats {
+    padding: 8px;
+  }
+  .presence-stats-grid {
+    gap: 4px;
+  }
+  .presence-stats-grid > div,
+  .presence-stats-exploration dl > div {
+    padding: 5px;
+  }
+  .presence-stats-grid dd {
+    font-size: 13px;
+  }
+}

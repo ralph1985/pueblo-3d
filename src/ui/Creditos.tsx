@@ -12,6 +12,7 @@ const SOFTWARE = [
   ['React y React DOM', 'MIT', 'https://react.dev'],
   ['Three.js', 'MIT', 'https://threejs.org'],
   ['React Three Fiber', 'MIT', 'https://github.com/pmndrs/react-three-fiber'],
+  ['Convex', 'Apache-2.0', 'https://www.convex.dev'],
 ];
 
 /** La licencia va dentro del enlace: una sola fila que tocar. */

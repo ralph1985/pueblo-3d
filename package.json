@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@react-three/fiber": "9.8.2",
+    "convex": "1.52.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "0.186.1"
@@ -42,5 +43,10 @@
     "vite": "8.4.4"
   },
   "author": "noentiendox",
-  "license": "PolyForm-Noncommercial-1.0.0"
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "overrides": {
+    "convex": {
+      "ws": "8.23.4"
+    }
+  }
 }

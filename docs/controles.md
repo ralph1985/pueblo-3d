@@ -23,6 +23,14 @@ Si en el móvil andas un rato sin mirar con el otro dedo, el mando también gira
 
 En pantalla quedan «Vista aérea» («Bajar a la calle» en aérea, en dron y en coche), «Ajustes» y, volando o conduciendo, «Reiniciar». El panel de Ajustes reúne el modo de moverse, las opciones del dron y del coche, la hora, el cielo y la imagen (calidad y efectos), y al final tiene el tutorial, la privacidad, las novedades (salen de `CHANGELOG.md`), los créditos y la versión (la de `package.json`). La calidad y los efectos se recuerdan en el navegador; la hora y el cielo recuperan sus valores de partida al recargar.
 
+## Contador de presencia
+
+En Palomares, «Explora con otros vecinos» abre el panel de presencia desde la portada. Al entrar puedes abrirlo con «Vecinos», junto al minimapa y también en el plano grande. En escritorio también se abre con P. El botón muestra el recuento en directo. En el panel, «Soy de Palomares» guarda la elección en el navegador y suma tu sesión mientras el visor esté visible. Pulsa de nuevo para desmarcarte.
+
+Con «Compartir mi posición en la maqueta» aparecen figuras azules cerca de ti en la maqueta y puntos azules en el plano y el minimapa. Cada figura representa a alguien que también está compartiendo. Se ve como persona al andar, pájaro en vista aérea, dron al volar o coche al conducir. Las figuras que vuelan se dibujan a la altura virtual del vecino. Solo se conserva la última posición virtual. Tu navegador recuerda si quieres compartirla al volver. Usar «Mi ubicación» pausa la posición compartida durante esa visita.
+
+«Estadísticas de la maqueta» está en Ajustes y se puede consultar sin participar en el contador ni compartir la posición. «Contribuir a las estadísticas» recuerda tu elección y suma de forma voluntaria una visita por apertura de la maqueta, tiempo con el visor visible, metros recorridos a pie y si usaste el plano, el dron o el coche. La distancia excluye los desplazamientos por vista aérea, dron, coche o GPS. El panel muestra los totales y la actividad de los últimos siete días.
+
 ## Modo GPS
 
 Para recorrer el pueblo real con el móvil: la posición en la escena sigue a la del dispositivo y la mirada se sigue manejando arrastrando. La precisión habitual es de varios metros, así que puede situarte en la acera o la calle de al lado. Fuera del escenario, o con un error de más de 50 m, no te mueve.

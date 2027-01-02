@@ -4,7 +4,7 @@ import { SENS_RATON, capturarRaton, cerrarPanel, getUi, girar, setUi, useUi, ven
 export default function RatonEscritorio() {
   const dentro = useUi((u) => u.dentro),
     raton = useUi((u) => u.raton),
-    ventana = useUi((u) => u.nota || u.panel || u.excluir),
+    ventana = useUi((u) => u.nota || u.panel || u.presencia || u.excluir),
     coche = useUi((u) => u.coche);
   useEffect(() => {
     const mover = (e: MouseEvent) => {

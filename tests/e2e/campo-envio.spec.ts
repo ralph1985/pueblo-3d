@@ -536,6 +536,25 @@ test('la fila de Ajustes lleva al modo campo solo en el móvil con cámara', asy
   }
 });
 
+test('Ajustes explica por qué la cámara no se puede usar por HTTP', async ({ browser }) => {
+  const { context, page } = await movil(browser, TODO);
+  try {
+    await context.route('http://pueblo-fotos.test/**', async (route) => {
+      const { pathname, search } = new URL(route.request().url());
+      const response = await route.fetch({ url: `${scene}${pathname}${search}` });
+      await route.fulfill({ response });
+    });
+    await page.goto('http://pueblo-fotos.test/?go&calidad=baja');
+    expect(await page.evaluate(() => window.isSecureContext)).toBe(false);
+    await page.getByRole('button', { name: /^Ajustes/ }).tap();
+    const ajustes = page.getByRole('dialog', { name: 'Ajustes' });
+    await expect(ajustes.getByText('Fotografiar casas requiere HTTPS para acceder a la cámara.')).toBeVisible();
+    await expect(ajustes.getByRole('link', { name: 'Fotografiar casas' })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
 test('los permisos denegados se pueden reintentar sin recargar', async ({ browser }) => {
   const { context, page } = await movil(browser, TODO);
   try {

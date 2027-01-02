@@ -8,6 +8,8 @@ import type { Mirada } from './notas';
 import { CAMPO, MEDIR, NOTAS, TACTIL, URL_ } from './parametros';
 import { recordarTutorial, tutorialVisto } from './preferencias';
 
+export const EYE_HEIGHT = 1.65;
+
 export const entrada = {
   yaw: 0,
   pitch: 0,
@@ -26,6 +28,8 @@ export const entrada = {
   z: 0,
   /** Metros sobre la altura normal de los ojos. */
   altura: 0,
+  medirPaseo: false,
+  metrosEstadisticas: 0,
   joy2X: 0,
   joy2Y: 0,
   ratonX: 0,
@@ -75,10 +79,12 @@ type Ui = {
   /** Desde dónde se ve el vehículo que se maneja. No se recuerda entre visitas, como el resto del vuelo. */
   vista: 'dentro' | 'fuera';
   gps: EstadoGps | null;
+  gpsUsado: boolean;
   guiado: boolean;
   brujula: EstadoBrujula | null;
   nota: boolean;
   panel: boolean;
+  presencia: boolean;
   excluir: boolean;
   tutorial: boolean;
   perdido: boolean;
@@ -100,10 +106,12 @@ const almacen = crearAlmacen<Ui>({
   camara: 25,
   vista: 'dentro',
   gps: null,
+  gpsUsado: false,
   guiado: false,
   brujula: null,
   nota: false,
   panel: false,
+  presencia: false,
   excluir: false,
   tutorial: false,
   perdido: false,
@@ -111,7 +119,8 @@ const almacen = crearAlmacen<Ui>({
 });
 export const getUi = almacen.leer,
   setUi = almacen.poner,
-  useUi = almacen.usar;
+  useUi = almacen.usar,
+  subscribeUi = almacen.suscribir;
 
 const MOVIMIENTO = new Set([
   'KeyW',
@@ -126,6 +135,7 @@ const MOVIMIENTO = new Set([
   'ShiftRight',
 ]);
 addEventListener('keydown', (e) => {
+  if (getUi().presencia) return;
   const t = e.target as HTMLElement | null;
   // En los campos de formulario las teclas son suyas: las flechas cambian la opción del selector.
   if (t?.tagName === 'TEXTAREA' || t?.tagName === 'INPUT' || t?.tagName === 'SELECT') return;
@@ -174,7 +184,10 @@ export function capturarRaton() {
   }
 }
 /** Con una nota o los ajustes abiertos, el ratón se suelta a propósito y no se vuelve a la portada. */
-export const ventanaAbierta = () => getUi().nota || getUi().panel || getUi().excluir;
+export const ventanaAbierta = () => {
+  const { nota, panel, presencia, excluir } = getUi();
+  return nota || panel || presencia || excluir;
+};
 /** Punto y edificio que se están mirando. Lo pone la escena. */
 export const mirada: { leer: ((x?: number, y?: number) => Mirada) | null } = { leer: null };
 export function abrirNota() {
@@ -189,6 +202,13 @@ export function abrirPanel() {
   if (document.pointerLockElement) document.exitPointerLock();
 }
 export const cerrarPanel = () => setUi({ panel: false });
+
+export function abrirPresencia() {
+  entrada.teclas.clear();
+  setUi({ presencia: true });
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+export const cerrarPresencia = () => setUi({ presencia: false });
 /** Abre «No quiero que salga mi casa», con la maqueta a la vista para señalarla. */
 export function abrirExcluir() {
   entrada.teclas.clear();
@@ -255,7 +275,7 @@ export function alternarGps() {
     return;
   }
   if (getUi().dron || getUi().coche) setUi({ dron: false, coche: false });
-  setUi({ gps: { estado: 'buscando' } });
+  setUi({ gps: { estado: 'buscando' }, gpsUsado: true });
   let fallo = false;
   const detener = seguirPosicion(
     (l) => {

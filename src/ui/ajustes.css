@@ -190,7 +190,8 @@
   border-radius: 50%;
   background: var(--cal);
 }
-.ajustes details button[role='switch'] {
+.ajustes details button[role='switch'],
+.ajustes .presence button[role='switch'] {
   display: flex;
   width: 100%;
   align-items: center;
@@ -199,7 +200,8 @@
   font-size: 14px;
   font-weight: 400;
 }
-.ajustes details i {
+.ajustes details i,
+.ajustes .presence i {
   width: 40px;
   height: 24px;
   padding: 3px;
@@ -207,7 +209,8 @@
   background: var(--apagado);
   transition: background 0.15s;
 }
-.ajustes details i::before {
+.ajustes details i::before,
+.ajustes .presence i::before {
   content: '';
   display: block;
   width: 18px;
@@ -323,7 +326,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .ajustes details i,
-  .ajustes details i::before {
+  .ajustes details i::before,
+  .ajustes .presence i,
+  .ajustes .presence i::before {
     transition: none;
   }
 }

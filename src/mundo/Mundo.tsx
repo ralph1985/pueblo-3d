@@ -34,6 +34,9 @@ import { aplicarOclusion } from './oclusion';
 import { Matas } from './Matas';
 import { Mirada } from './Mirada';
 import { Hierba } from './Hierba';
+import { hasSharedPositions, subscribeSharedPositions } from '../presence/positions';
+
+const ResidentAvatars = lazy(() => import('../presence/ResidentAvatars'));
 
 // Solo se descarga con la decoración puesta. Si no llega, el pueblo se queda sin ella.
 const Christmas = lazy(() =>
@@ -291,6 +294,7 @@ export function Mundo({
   const calidad = useAjustes((a) => a.calidad),
     relieve = useEfecto('relieve');
   const excluir = useUi((u) => u.excluir);
+  const residents = useSyncExternalStore(subscribeSharedPositions, hasSharedPositions);
   const navidad = useAjustes((a) => a.navidad);
   const felizAno = useSyncExternalStore(onReturn, () => christmasYear(navidad, Date.now(), MEDIR));
   const [despejado, setDespejado] = useState<number[][]>([]);
@@ -363,6 +367,11 @@ export function Mundo({
       <Arboles datos={datos} suelo={suelo} sombras={sombras} />
       {calidad !== 'baja' && <Matas datos={datos} despejado={despejado} suelo={suelo} />}
       {conHierba && <Hierba datos={datos} despejado={despejado} suelo={suelo} />}
+      {residents && (
+        <Suspense fallback={null}>
+          <ResidentAvatars ground={suelo} />
+        </Suspense>
+      )}
       <Jugador
         datos={datos}
         suelo={suelo}

@@ -17,5 +17,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "vite.config.ts", "playwright.config.ts", "playwright.capturas.config.ts", "tests/e2e", "tests/capturas"]
+  "include": ["convex", "src", "vite.config.ts", "playwright.config.ts", "playwright.capturas.config.ts", "tests/e2e", "tests/capturas"]
 }

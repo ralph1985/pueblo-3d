@@ -4,6 +4,14 @@ Historia de Pueblo 3D contada para quien lo visita. La versión 1.0.0 es el proy
 
 ## [Sin publicar]
 
+### Añadido
+- Palomares: el botón «Vecinos» muestra cuántos palomareños están viendo el pueblo, junto al minimapa y en el plano grande. Puedes activar o dejar de compartir tu posición en el panel de Vecinos. Ábrelo desde el botón o desde «Explora con otros vecinos» en la portada.
+- Palomares: si compartes tu posición virtual, verás a otros palomareños que también la comparten como avatares, pájaros, drones o coches según el modo en el que estén. En el plano aparecen como puntos azules y la opción de compartir se recuerda en el navegador.
+- Palomares: el panel público de Ajustes reúne las visitas voluntarias, el tiempo en la maqueta y los metros recorridos a pie, con un gráfico de los últimos siete días.
+
+### Corregido
+- En el móvil, Ajustes explica cuándo necesitas abrir la maqueta por HTTPS para fotografiar casas.
+
 ## [2.12.0] - 2027-01-01
 ### Añadido
 - Decoración de Navidad en el pueblo, del 8 de diciembre al 6 de enero de cada año: coronas en las farolas, árbol y felicitación en la nieve. En Palomares se visten el jardín y la portada de la iglesia, la Plaza del Coso, el Ayuntamiento y la ermita; en Belmontejo, la iglesia, el Ayuntamiento y la Plaza de la Fuente. En Ajustes puedes dejarla siempre puesta o quitarla.
