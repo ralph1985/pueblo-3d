@@ -277,6 +277,9 @@ function Fotografiar() {
       () => {},
     );
   }, []);
+  if (!CAMPO && TACTIL && !window.isSecureContext) {
+    return <p className="ajustes-enlace">Fotografiar casas requiere HTTPS para acceder a la cámara.</p>;
+  }
   if (!hay) return null;
   const url = new URL(location.href);
   url.searchParams.set('campo', '1');
