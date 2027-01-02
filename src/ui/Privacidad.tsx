@@ -45,19 +45,6 @@ export default function Privacidad({ clearPresence }: { clearPresence?: () => vo
       {clearPresence && (
         <>
           <p>
-            <strong>Contador de presencia.</strong> Convex sirve el total y recibe datos técnicos de la conexión, como
-            la IP. Si eliges participar, enviamos un identificador temporal de la sesión mientras tienes el visor
-            visible. El identificador se guarda en la pestaña. El registro de presencia caduca tras un minuto sin señal.
-            Solo se muestra el total. La elección se guarda en tu navegador hasta que te desmarcas o borras lo guardado.
-          </p>
-          <p>
-            <strong>Si compartes tu posición en la maqueta.</strong> Convex muestra tu punto anónimo a quienes también
-            comparten el suyo. Se conserva temporalmente la posición, la altura, la orientación y el modo de movimiento
-            más recientes dentro de la maqueta. Al desactivar la opción o dejar de enviar señales, el punto y la figura
-            desaparecen. El navegador recuerda tu elección hasta que te desmarcas o borras lo guardado. Si activas Mi
-            ubicación, compartir la posición se pausa durante esa visita.
-          </p>
-          <p>
             <strong>Si contribuyes a las estadísticas.</strong> Tu navegador recuerda la elección. Convex suma la
             visita, el tiempo con el visor visible, los metros a pie y el uso del plano, el dron y el coche. El panel
             público presenta totales. La medición utiliza un identificador temporal propio y solo funciona mientras

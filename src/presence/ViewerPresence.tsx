@@ -231,39 +231,53 @@ export function ViewerPresence({
           <Icono nombre="cerrar" />
         </button>
       </header>
-      <div className="ajustes-cuerpo">
-        <section className="presence" aria-label="Presencia en el pueblo">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={joined}
-            aria-describedby="presence-help"
-            onClick={() => setParticipation(!joined)}
-          >
-            {config.join}
-            <i aria-hidden="true" />
-          </button>
-          <p id="presence-help">Suma al contador mientras ves el pueblo. Recordamos tu elección en este navegador.</p>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={sharing}
-            aria-describedby="sharing-help"
-            disabled={!joined}
-            onClick={() => setSharing(!sharing)}
-          >
-            Compartir mi posición en la maqueta
-            <i aria-hidden="true" />
-          </button>
-          <p id="sharing-help">
-            {gpsUsed
-              ? 'Has usado Mi ubicación. Compartir la posición virtual queda en pausa hasta que recargues el visor.'
-              : joined
-                ? 'Compartid vuestra posición virtual para veros en la maqueta y en el plano. Puedes desmarcarte cuando quieras.'
-                : 'Activa «Soy de Palomares» para poder compartir tu posición virtual.'}
+      <section className="presence" aria-label="Presencia en el pueblo">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={joined}
+          aria-describedby="presence-help"
+          onClick={() => setParticipation(!joined)}
+        >
+          {config.join}
+          <i aria-hidden="true" />
+        </button>
+        <p id="presence-help">Suma al contador mientras ves el pueblo. Recordamos tu elección en este navegador.</p>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={sharing}
+          aria-describedby="sharing-help"
+          disabled={!joined}
+          onClick={() => setSharing(!sharing)}
+        >
+          Compartir mi posición en la maqueta
+          <i aria-hidden="true" />
+        </button>
+        <p id="sharing-help">
+          {gpsUsed
+            ? 'Has usado Mi ubicación. Compartir la posición virtual queda en pausa hasta que recargues el visor.'
+            : joined
+              ? 'Compartid vuestra posición virtual para veros en la maqueta y en el plano. Puedes desmarcarte cuando quieras.'
+              : 'Activa «Soy de Palomares» para poder compartir tu posición virtual.'}
+        </p>
+        <details>
+          <summary>Privacidad de Vecinos</summary>
+          <p>
+            <strong>Contador de presencia.</strong> Convex sirve el total y recibe datos técnicos de la conexión, como
+            la IP. Si eliges participar, enviamos un identificador temporal de la sesión mientras tienes el visor
+            visible. El identificador se guarda en la pestaña. El registro de presencia caduca tras un minuto sin señal.
+            Solo se muestra el total. Tu navegador recuerda tu elección hasta que te desmarcas o borras lo guardado.
           </p>
-        </section>
-      </div>
+          <p>
+            <strong>Si compartes tu posición en la maqueta.</strong> Convex muestra tu punto anónimo a quienes también
+            comparten el suyo. Se conserva temporalmente la posición, la altura, la orientación y el modo de movimiento
+            más recientes dentro de la maqueta. Al desactivar la opción o dejar de enviar señales, el punto y la figura
+            desaparecen. El navegador recuerda tu elección hasta que te desmarcas o borras lo guardado. Si activas Mi
+            ubicación, compartir la posición se pausa durante esa visita.
+          </p>
+        </details>
+      </section>
     </dialog>
   );
 }

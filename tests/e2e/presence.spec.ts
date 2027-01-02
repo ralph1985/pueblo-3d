@@ -18,6 +18,46 @@ test('la portada de Palomares invita a explorar con otros vecinos', async ({ pag
   await expect(page.locator('.portada')).toBeHidden();
 });
 
+test('Vecinos muestra las opciones y su explicación en una pantalla estrecha', async ({ page }) => {
+  test.skip(municipio.id !== 'palomares' || !endpoint, 'requiere Palomares y el servicio de presencia');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto(`${scene}/?calidad=baja&tiempo=decorativo`);
+  await page.getByRole('button', { name: 'Explora con otros vecinos' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Vecinos en la maqueta' });
+  for (const control of [
+    dialog.getByRole('switch', { name: 'Soy de Palomares' }),
+    dialog.getByRole('switch', { name: 'Compartir mi posición en la maqueta' }),
+    dialog.getByText('Activa «Soy de Palomares» para poder compartir tu posición virtual.'),
+    dialog.getByText('Privacidad de Vecinos', { exact: true }),
+  ]) {
+    await expect(control).toBeInViewport({ ratio: 1 });
+  }
+  await page.setViewportSize({ width: 568, height: 210 });
+  const privacidad = dialog.getByText('Privacidad de Vecinos', { exact: true });
+  await privacidad.click();
+  await expect(dialog.getByText('Contador de presencia.', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Cerrar panel de vecinos' })).toBeInViewport({ ratio: 1 });
+});
+
+test('Vecinos conserva el apartado de Ajustes al abrir y cerrar con el teclado', async ({ page }) => {
+  test.skip(municipio.id !== 'palomares' || !endpoint, 'requiere Palomares y el servicio de presencia');
+  await page.goto(`${scene}/?go&calidad=baja&tiempo=decorativo`);
+  await page.getByRole('button', { name: /^Ajustes/ }).click();
+  const ajustes = page.getByRole('dialog', { name: 'Ajustes' });
+  await expect(ajustes.getByRole('switch', { name: /Soy de Palomares|Compartir mi posición/ })).toHaveCount(0);
+  await ajustes.getByRole('button', { name: 'Novedades' }).click();
+  const volver = ajustes.getByRole('button', { name: 'Volver a los ajustes' });
+  await expect(volver).toBeFocused();
+  await page.keyboard.press('p');
+  const vecinos = page.getByRole('dialog', { name: 'Vecinos en la maqueta' });
+  await expect(vecinos).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(vecinos).toHaveCount(0);
+  await expect(volver).toBeFocused();
+  await volver.click();
+  await expect(ajustes.getByRole('switch', { name: 'Contribuir a las estadísticas' })).toBeVisible();
+});
+
 test('el recuento y el panel de vecinos están disponibles en los dos tamaños de plano', async ({ page }) => {
   test.skip(municipio.id !== 'palomares' || !endpoint, 'requiere Palomares y el servicio de presencia');
   await page.goto(`${scene}/?go&calidad=baja&tiempo=decorativo`);

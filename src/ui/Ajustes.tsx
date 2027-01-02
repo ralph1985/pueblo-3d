@@ -13,6 +13,7 @@ import {
   alternarRapido,
   alternarVista,
   cerrarPanel,
+  getUi,
   setUi,
   useUi,
   verTutorial,
@@ -165,7 +166,7 @@ function Panel({ atribucion, forecastStatus, presence, ...lugar }: Props) {
   }, []);
   useEffect(() => {
     const escape = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || getUi().presencia) return;
       if (hoja) setHoja(null);
       else cerrarPanel();
     };

@@ -205,7 +205,7 @@ export const cerrarPanel = () => setUi({ panel: false });
 
 export function abrirPresencia() {
   entrada.teclas.clear();
-  setUi({ presencia: true, panel: false });
+  setUi({ presencia: true });
   if (document.pointerLockElement) document.exitPointerLock();
 }
 export const cerrarPresencia = () => setUi({ presencia: false });
