@@ -264,18 +264,17 @@ export function ViewerPresence({
         <details>
           <summary>Privacidad de Vecinos</summary>
           <p>
-            <strong>Contador de presencia.</strong> Convex sirve el total y recibe datos técnicos de la conexión, como
-            la IP. Si eliges participar, enviamos un identificador temporal de la sesión mientras tienes el visor
-            visible. El identificador se guarda en la pestaña. El registro de presencia caduca tras un minuto sin señal.
-            Solo se muestra el total. Tu navegador recuerda tu elección hasta que te desmarcas o borras lo guardado.
+            <strong>Contador de presencia.</strong> Al consultar el contador, el servicio recibe datos técnicos de la
+            conexión, como la dirección IP. Si participas, tu pestaña envía un identificador temporal mientras tienes el
+            visor visible. Al cabo de un minuto sin señal, dejas de contar. Los demás visitantes solo ven el total.
           </p>
           <p>
-            <strong>Si compartes tu posición en la maqueta.</strong> Convex muestra tu punto anónimo a quienes también
-            comparten el suyo. Se conserva temporalmente la posición, la altura, la orientación y el modo de movimiento
-            más recientes dentro de la maqueta. Al desactivar la opción o dejar de enviar señales, el punto y la figura
-            desaparecen. El navegador recuerda tu elección hasta que te desmarcas o borras lo guardado. Si activas Mi
-            ubicación, compartir la posición se pausa durante esa visita.
+            <strong>Si compartes tu posición en la maqueta.</strong> Solo te ven quienes también comparten la suya.
+            Guardamos temporalmente tu última posición, altura, orientación y modo de movimiento dentro de la maqueta.
+            Tu figura aparece sin nombre y desaparece al dejar de compartir o cuando deja de llegar la señal. Si activas
+            «Mi ubicación», dejamos de compartir tu posición virtual durante esa visita.
           </p>
+          <p>Tu navegador recuerda estas elecciones hasta que las desactivas o borras lo guardado.</p>
         </details>
       </section>
     </dialog>

@@ -44,11 +44,12 @@ export default function Privacidad({ clearPresence }: { clearPresence?: () => vo
       </p>
       {clearPresence && (
         <>
+          <p>El servicio de presencia y estadísticas de la maqueta utiliza Convex.</p>
           <p>
-            <strong>Si contribuyes a las estadísticas.</strong> Tu navegador recuerda la elección. Convex suma la
-            visita, el tiempo con el visor visible, los metros a pie y el uso del plano, el dron y el coche. El panel
-            público presenta totales. La medición utiliza un identificador temporal propio y solo funciona mientras
-            eliges contribuir. Puedes retirar tu permiso en Ajustes o con «Borrar lo guardado».
+            <strong>Si contribuyes a las estadísticas.</strong> Tu navegador recuerda la elección. Medimos la visita, el
+            tiempo con el visor visible, los metros a pie y el uso del plano, el dron y el coche. El panel público
+            presenta totales. La medición utiliza un identificador temporal propio y solo funciona mientras eliges
+            contribuir. Puedes retirar tu permiso en Ajustes o con «Borrar lo guardado».
           </p>
         </>
       )}
